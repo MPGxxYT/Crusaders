@@ -1,4 +1,6 @@
 package me.mortaldev.crusaders.modules.match;
 
-public class Match {
+public interface Match {
+  void start();
+  void end();
 }
