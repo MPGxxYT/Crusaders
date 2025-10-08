@@ -19,7 +19,7 @@ public class Lobby implements CRUD.Identifiable {
   private final Gamemode gamemode;
   private final Map map;
   private final World world;
-  private Status status;
+  private LobbyStatus status;
   private HashSet<Profile> profiles;
   private Match match;
 
@@ -28,7 +28,7 @@ public class Lobby implements CRUD.Identifiable {
     this.gamemode = gamemode;
     this.map = map;
     this.world = world;
-    this.status = Status.LOADING;
+    this.status = LobbyStatus.LOADING;
     this.profiles = new HashSet<>();
   }
 
@@ -73,11 +73,11 @@ public class Lobby implements CRUD.Identifiable {
     return world;
   }
 
-  public Status getStatus() {
+  public LobbyStatus getStatus() {
     return status;
   }
 
-  public void setStatus(Status status) {
+  public void setStatus(LobbyStatus status) {
     this.status = status;
   }
 

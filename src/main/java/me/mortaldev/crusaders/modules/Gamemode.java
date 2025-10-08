@@ -1,6 +1,8 @@
 package me.mortaldev.crusaders.modules;
 
-public enum Gamemode {
+import me.mortaldev.crusaders.menus.basicmenu.MenuData;
+
+public enum Gamemode implements MenuData.IDisplayName {
   CTF("Capture the Flag", 12, 4),
   KOTH("King of the Hill", 12, 4),
   TEAM_DEATHMATCH("Team Deathmatch", 24, 10);

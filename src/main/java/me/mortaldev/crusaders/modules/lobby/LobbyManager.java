@@ -5,11 +5,14 @@ import me.mortaldev.crusaders.modules.Gamemode;
 import me.mortaldev.crusaders.modules.main.MainDataCRUD;
 import me.mortaldev.crusaders.modules.maps.Map;
 import me.mortaldev.crusaders.modules.maps.MapManager;
+import me.mortaldev.crusaders.utils.ItemStackHelper;
 import me.mortaldev.crusaders.utils.TextUtil;
 import org.bukkit.Bukkit;
+import org.bukkit.Material;
 import org.bukkit.WorldCreator;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
+import org.bukkit.inventory.ItemStack;
 
 import java.io.File;
 import java.util.ArrayList;
@@ -33,6 +36,35 @@ public class LobbyManager {
 
   private LobbyManager() {
     lobbies = new HashSet<>();
+  }
+
+  public ItemStack getLobbyDisplayStack(Lobby lobby) {
+    LobbyStatus status = lobby.getStatus();
+    ItemStackHelper.Builder itemStack =
+        ItemStackHelper.builder(getMaterialByStatus(status))
+            .name("&3&l" + lobby.getId())
+            .addLore()
+            .addLore("&fStatus: " + status.getColor() + status.getDisplayName())
+            .addLore("&fMode: &6&l" + lobby.getGamemode().getDisplayName())
+            .addLore("&fMap: &d" + lobby.getMap().getDisplayName())
+            .addLore(
+                "&fPlayers: &3"
+                    + lobby.getProfiles().size()
+                    + "&7/&3"
+                    + lobby.getGamemode().getMaxPlayers())
+            .addLore()
+            .addLore("&7Click to manage this lobby.");
+    return itemStack.build();
+  }
+
+  private Material getMaterialByStatus(LobbyStatus status) {
+    return switch (status) {
+      case LOADING -> Material.GRAY_STAINED_GLASS_PANE;
+      case OPEN -> Material.LIME_STAINED_GLASS_PANE;
+      case STARTING -> Material.GREEN_STAINED_GLASS_PANE;
+      case ACTIVE -> Material.YELLOW_STAINED_GLASS_PANE;
+      case CLOSED -> Material.RED_STAINED_GLASS_PANE;
+    };
   }
 
   public void joinLobby(Player player, Gamemode gamemode) {
@@ -77,8 +109,8 @@ public class LobbyManager {
     return world;
   }
 
-  private String generateLobbyId() {
-    final String characters = "abcdefghijklmnopqrstuvwxyz0123456789";
+  public String generateLobbyId() {
+    final String characters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
     final Random random = new Random();
     String id;
     do {
@@ -93,7 +125,7 @@ public class LobbyManager {
   }
 
   private void killLobby(Lobby lobby) {
-    lobby.setStatus(Status.CLOSED);
+    lobby.setStatus(LobbyStatus.CLOSED);
     lobby
         .getWorld()
         .getPlayers()
@@ -152,8 +184,8 @@ public class LobbyManager {
     return lobbies.stream()
         .filter(
             (lobby) ->
-                lobby.getStatus().equals(Status.OPEN)
-                    || (lobby.getStatus().equals(Status.STARTING)
+                lobby.getStatus().equals(LobbyStatus.OPEN)
+                    || (lobby.getStatus().equals(LobbyStatus.STARTING)
                         && lobby.getGamemode().getMaxPlayers() < lobby.getProfiles().size()))
         .collect(Collectors.toSet());
   }

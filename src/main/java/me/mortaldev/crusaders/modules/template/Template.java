@@ -7,12 +7,19 @@ import org.bukkit.World;
 
 import java.util.HashSet;
 
-public record Template(String getId, HashSet<TemplatePoint> points) implements CRUD.Identifiable {
+public class Template implements CRUD.Identifiable {
+  private final String id;
+  private final HashSet<TemplatePoint> points;
+
+  public Template(String id, HashSet<TemplatePoint> points) {
+    this.id = id;
+    this.points = points;
+  }
 
   public TemplatePoint getPoint(String id, World world) {
     TemplatePoint templatePoint = points.stream().filter(point -> point.getId().equals(id)).findFirst().orElse(null);
     if (templatePoint == null) {
-      Main.warn("No point found with id " + id + " in template: " + this.getId);
+      Main.warn("No point found with id " + id + " in template: " + this.getId());
       return null;
     }
     templatePoint.getLocation().setWorld(world);
@@ -22,7 +29,7 @@ public record Template(String getId, HashSet<TemplatePoint> points) implements C
   public TemplatePoint getPoint(String id) {
     TemplatePoint templatePoint = points.stream().filter(point -> point.getId().equals(id)).findFirst().orElse(null);
     if (templatePoint == null) {
-      Main.warn("No point found with id " + id + " in template: " + this.getId);
+      Main.warn("No point found with id " + id + " in template: " + this.getId());
       return null;
     }
     return templatePoint;
@@ -49,5 +56,10 @@ public record Template(String getId, HashSet<TemplatePoint> points) implements C
     if (point != null) {
       point.setLocation(location);
     }
+  }
+
+  @Override
+  public String getId() {
+    return id;
   }
 }

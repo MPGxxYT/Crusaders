@@ -6,8 +6,10 @@ import java.time.ZonedDateTime;
 import java.util.HashSet;
 
 import co.aikar.commands.PaperCommandManager;
+import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import me.mortaldev.YAML;
 import me.mortaldev.crudapi.loading.CRUDRegistry;
+import me.mortaldev.crusaders.commands.CrusaderCommand;
 import me.mortaldev.menuapi.GUIListener;
 import me.mortaldev.menuapi.GUIManager;
 import org.bukkit.Bukkit;
@@ -152,8 +154,8 @@ public final class Main extends JavaPlugin {
     //    ShopManager.getInstance().loadShops();
 
     //  - CRUD BASED
-    CRUDRegistry.getInstance()
-        .scanAndRegister(this.getClass().getClassLoader(), "me.mortaldev.crusaders");
+    CRUDRegistry registry = CRUDRegistry.getInstance();
+    registry.scanAndRegister(this.getClass().getClassLoader(), "me.mortaldev.crusaders");
     CRUDRegistry.getInstance().initialize();
 
     // GUI Manager
@@ -162,19 +164,19 @@ public final class Main extends JavaPlugin {
 
     // Events
 
-//    getServer().getPluginManager().registerEvents(new DropPartyEvent(), this);
+    //    getServer().getPluginManager().registerEvents(new DropPartyEvent(), this);
 
     // COMMANDS
-//    commandManager
-//        .getCommandCompletions()
-//        .registerCompletion(
-//            "dropparties",
-//            c ->
-//                DropPartyManager.getInstance().getSet().stream()
-//                    .map(DropParty::getId)
-//                    .collect(Collectors.toList()));
+    //    commandManager
+    //        .getCommandCompletions()
+    //        .registerCompletion(
+    //            "dropparties",
+    //            c ->
+    //                DropPartyManager.getInstance().getSet().stream()
+    //                    .map(DropParty::getId)
+    //                    .collect(Collectors.toList()));
 
-//    commandManager.registerCommand(new DropPartyCommand());
+    commandManager.registerCommand(new CrusaderCommand());
 
     getLogger().info(LABEL + " Enabled");
   }
