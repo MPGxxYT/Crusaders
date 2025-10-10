@@ -16,6 +16,15 @@ public class MenuData implements Serializable {
   private Map<String, Enum<?>> enumFilters = new HashMap<>();
   private int activeFilterIndex = 0;
 
+  public void reset() {
+    this.search = "";
+    this.page = 1;
+    this.orderId = null;
+    this.direction = Direction.ASCENDING;
+    this.enumFilters = new HashMap<>();
+    this.activeFilterIndex = 0;
+  }
+
   public String getSearch() {
     return search;
   }
@@ -75,8 +84,7 @@ public class MenuData implements Serializable {
       this.orderId = options.getFirst().getId();
       return;
     }
-    int currentIndex =
-        options.stream().map(OrderOption::getId).toList().indexOf(this.orderId);
+    int currentIndex = options.stream().map(OrderOption::getId).toList().indexOf(this.orderId);
 
     // Cycle to the next one, or wrap around to the start
     int nextIndex = (currentIndex + 1) % options.size();

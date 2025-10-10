@@ -2,9 +2,9 @@ package me.mortaldev.crusaders.menus.basicmenu;
 
 import java.util.*;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
-import me.mortaldev.crudapi.CRUD;
 import me.mortaldev.crusaders.Main;
 import me.mortaldev.crusaders.utils.ItemStackHelper;
 import me.mortaldev.crusaders.utils.TextUtil;
@@ -38,9 +38,9 @@ import org.bukkit.inventory.ItemStack;
  * defining the available sorting and filtering options.
  *
  * @param <T> The type of identifiable data object this menu manages.
- * @version 1.0.5
+ * @version 1.0.6
  */
-public abstract class BasicMenu<T extends CRUD.Identifiable> extends InventoryGUI {
+public abstract class BasicMenu<T> extends InventoryGUI {
 
   /**
    * The state object for the menu, storing the current page, search query, sorting, and filter
@@ -50,6 +50,10 @@ public abstract class BasicMenu<T extends CRUD.Identifiable> extends InventoryGU
 
   /** The complete, unfiltered set of data to be displayed in the menu. */
   protected final Set<T> dataSet;
+
+  public Set<T> getDataSet() {
+    return dataSet;
+  }
 
   /**
    * Constructs a new BasicMenu.
@@ -111,20 +115,15 @@ public abstract class BasicMenu<T extends CRUD.Identifiable> extends InventoryGU
   /**
    * Filters the dataset based on the search query in {@link MenuData}.
    *
-   * <p>This method requires that the generic type {@code T} implements the {@link Identifiable}
-   * interface.
-   *
    * @param dataSet The set of data to filter by search query.
    * @return A new set containing only the items that match the search query.
    */
   private Set<T> applySearch(Set<T> dataSet) {
-    String search = menuData.getSearch();
+    String search = menuData.getSearch() != null ? menuData.getSearch().toLowerCase() : null;
     if (search == null || search.isEmpty()) {
       return dataSet;
     }
-    return dataSet.stream()
-        .filter(data -> data.getId().toLowerCase().contains(search.toLowerCase()))
-        .collect(Collectors.toSet());
+    return dataSet.stream().filter(getSearchPredicate(search)).collect(Collectors.toSet());
   }
 
   /**
@@ -369,6 +368,35 @@ public abstract class BasicMenu<T extends CRUD.Identifiable> extends InventoryGU
    */
   public abstract Runnable createNewData(
       String textEntry, InventoryClickEvent event, MenuData menuData);
+
+  /**
+   * Checks if a given ID already exists in the dataset.
+   *
+   * <p>Used only when creating new data.
+   *
+   * <p><b>Example:</b>
+   *
+   * <pre>{@code
+   * @Override
+   * public boolean isDuplicate(String id) {
+   *   return dataSet.stream().anyMatch(lobby -> lobby.getId().equalsIgnoreCase(id));
+   * }
+   * }</pre>
+   */
+  public abstract boolean isDuplicate(String id);
+
+  /**
+   * @param searchQuery The user-provided search string, already converted to lowercase.
+   * @return A {@link Predicate} that returns true for items that match the query.
+   *     <p><b>Example:</b>
+   *     <pre>{@code
+   * @Override
+   * public Predicate<Lobby> getSearchPredicate(String searchQuery) {
+   *   return lobby -> lobby.getId().toLowerCase().contains(searchQuery);
+   * }
+   * }</pre>
+   */
+  public abstract Predicate<T> getSearchPredicate(String searchQuery);
 
   /**
    * Creates the {@link ItemStack} used to represent a single data item in the menu.
@@ -705,23 +733,19 @@ public abstract class BasicMenu<T extends CRUD.Identifiable> extends InventoryGU
                         if (slot == 2) {
                           String textEntry = stateSnapshot.getText().trim();
                           if (textEntry.isBlank()) {
-                            player.sendMessage("&cMust enter an id!");
+                            player.sendMessage(TextUtil.format("&cMust enter an id!"));
                             player.playSound(player.getLocation(), getDenySound(), 0.5f, 0.75f);
                             GUIManager.getInstance()
                                 .openGUI(getNewInstance(menuData, dataSet), player);
                             return Collections.emptyList();
                           }
-                          String finalTextEntry = textEntry;
-                          // Assumes T implements Identifiable
-                          if (dataSet.stream()
-                              .anyMatch(d -> d.getId().equalsIgnoreCase(finalTextEntry))) {
-                            player.sendMessage("&cAn entry with that ID already exists!");
+                          if (isDuplicate(textEntry)) {
+                            player.sendMessage(
+                                TextUtil.format("&cAn entry with that ID already exists!"));
                             player.playSound(player.getLocation(), getDenySound(), 0.5f, 0.75f);
-                            GUIManager.getInstance()
-                                .openGUI(getNewInstance(menuData, dataSet), player);
                             return Collections.emptyList();
                           }
-                          textEntry = textEntry.toLowerCase().replaceAll("[^a-z0-9_]+", "_");
+                          textEntry = sanitizeText(textEntry);
                           createNewData(textEntry, event, menuData).run();
                           return Collections.emptyList();
                         }
@@ -729,6 +753,10 @@ public abstract class BasicMenu<T extends CRUD.Identifiable> extends InventoryGU
                       })
                   .open(player);
             });
+  }
+
+  public String sanitizeText(String text) {
+    return text.toLowerCase().replaceAll("[^a-z0-9_]+", "_");
   }
 
   /**
@@ -850,27 +878,5 @@ public abstract class BasicMenu<T extends CRUD.Identifiable> extends InventoryGU
               });
     }
     return Collections.emptyList();
-  }
-
-  /**
-   * A contract for data objects that can be uniquely identified by a string ID. This is required
-   * for features like searching and duplicate-checking on creation.
-   *
-   * <p><b>Example:</b>
-   *
-   * <pre>{@code
-   * public class Lobby implements BasicMenu.Identifiable {
-   *   private final String id;
-   *   // ...
-   *   @Override
-   *   public String getId() { return this.id; }
-   * }
-   * }</pre>
-   */
-  public interface Identifiable {
-    /**
-     * @return The unique string ID of the object.
-     */
-    String getId();
   }
 }

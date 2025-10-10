@@ -1,0 +1,111 @@
+package me.mortaldev.crusaders.utils;
+
+import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.World;
+import org.bukkit.block.Block;
+import org.bukkit.block.data.BlockData;
+
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.Set;
+import java.util.Map;
+
+public class Utils {
+
+  /**
+   * Sets blocks within a specified region, optionally expanding the region by a given thickness.
+   * Only blocks matching the materials in {@code materialsToReplace} will be changed.
+   *
+   * @param loc1 The first corner of the region.
+   * @param loc2 The second corner of the region.
+   * @param replacementMaterial The material to set the blocks to.
+   * @param materialsToReplace A set of materials that will be replaced. If a block's material is
+   *     not in this set, it will not be changed.
+   * @param thickness The amount to expand the region in all directions (X, Y, Z). A thickness of 0
+   *     means no expansion. A thickness of 1 expands by 1 block on each side, effectively adding 2
+   *     blocks to each dimension. For example, if the original region is 1x1x1 and thickness is 1,
+   *     the new region will be 3x3x3.
+   * @throws IllegalArgumentException if loc1 or loc2 are null, or if they are in different worlds,
+   *     or if replacementMaterial is null, or if thickness is negative.
+   */
+  public static Map<Location, BlockData> setBlocksInRegion(
+      Location loc1,
+      Location loc2,
+      Material replacementMaterial,
+      Set<Material> materialsToReplace,
+      int thickness) {
+
+    if (loc1 == null || loc2 == null) {
+      throw new IllegalArgumentException("Locations cannot be null.");
+    }
+    if (!loc1.getWorld().equals(loc2.getWorld())) {
+      throw new IllegalArgumentException("Locations must be in the same world.");
+    }
+    if (replacementMaterial == null) {
+      throw new IllegalArgumentException("Replacement material cannot be null.");
+    }
+    if (materialsToReplace == null || materialsToReplace.isEmpty()) {
+      // If no specific materials are provided, the request implies no blocks should be replaced.
+      return Collections.emptyMap();
+    }
+    if (thickness < 0) {
+      throw new IllegalArgumentException("Thickness cannot be negative.");
+    }
+
+    World world = loc1.getWorld();
+
+    Map<Location, BlockData> originalBlocks = new HashMap<>();
+    BlockData replacementData = replacementMaterial.createBlockData();
+
+    // Determine the min and max coordinates of the original region
+    int minX = Math.min(loc1.getBlockX(), loc2.getBlockX());
+    int minY = Math.min(loc1.getBlockY(), loc2.getBlockY());
+    int minZ = Math.min(loc1.getBlockZ(), loc2.getBlockZ());
+
+    int maxX = Math.max(loc1.getBlockX(), loc2.getBlockX());
+    int maxY = Math.max(loc1.getBlockY(), loc2.getBlockY());
+    int maxZ = Math.max(loc1.getBlockZ(), loc2.getBlockZ());
+
+    // Apply thickness expansion and clamp Y coordinates to world limits
+    minX -= thickness;
+    minY = Math.max(world.getMinHeight(), minY - thickness);
+    minZ -= thickness;
+
+    maxX += thickness;
+    maxY = Math.min(world.getMaxHeight() - 1, maxY + thickness); // Max height is exclusive, so -1
+    maxZ += thickness;
+
+    // Iterate through the expanded region and set blocks
+    for (int x = minX; x <= maxX; x++) {
+      for (int y = minY; y <= maxY; y++) {
+        for (int z = minZ; z <= maxZ; z++) {
+          Block block = world.getBlockAt(x, y, z);
+          if (materialsToReplace.contains(block.getType())) {
+            originalBlocks.put(block.getLocation(), block.getBlockData());
+            block.setBlockData(replacementData, false); // false = no physics update, faster
+          }
+        }
+      }
+    }
+    return originalBlocks;
+  }
+
+  /**
+   * Reverts a set of blocks to their original state.
+   *
+   * @param originalBlocks A map where the key is the block's location and the value is the
+   *     original BlockData to restore.
+   */
+  public static void revertBlocks(Map<Location, BlockData> originalBlocks) {
+    if (originalBlocks == null || originalBlocks.isEmpty()) {
+      return;
+    }
+
+    for (Map.Entry<Location, BlockData> entry : originalBlocks.entrySet()) {
+      Location loc = entry.getKey();
+      BlockData originalData = entry.getValue();
+      loc.getBlock().setBlockData(originalData, false); // false = no physics update, faster
+    }
+  }
+}

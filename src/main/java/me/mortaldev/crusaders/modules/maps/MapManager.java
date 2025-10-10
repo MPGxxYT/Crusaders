@@ -6,6 +6,9 @@ import me.mortaldev.crudapi.loading.AutoRegister;
 import me.mortaldev.crudapi.loading.CRUDRegistry;
 import me.mortaldev.crusaders.Main;
 import me.mortaldev.crusaders.modules.Gamemode;
+import me.mortaldev.crusaders.utils.ItemStackHelper;
+import org.bukkit.Material;
+import org.bukkit.inventory.ItemStack;
 
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -24,8 +27,40 @@ public class MapManager extends CRUDManager<Map> {
     CRUDRegistry.getInstance().register(this);
   }
 
-  public Set<Map> getByGamemode(Gamemode gamemode){
-    return getSet().stream().filter(map -> map.getGamemode().equals(gamemode)).collect(Collectors.toSet());
+  public ItemStack getMapItemStack(Map map) {
+    ItemStackHelper.Builder stack =
+        ItemStackHelper.builder(Material.MAP)
+            .name("&3&l" + map.getDisplayName())
+            .addLore("&fID: &3" + map.getId())
+            .addLore(
+                "&fMode: &6&l"
+                    + (map.getGamemode() == null
+                        ? "&7[unassigned]"
+                        : map.getGamemode().getDisplayName()))
+            .addLore(
+                "&fWorld: &b"
+                    + (map.getWorld() == null ? "&7[unassigned]" : map.getWorld().getName()))
+            .addLore(
+                "&fTemplate: &2"
+                    + (map.getTemplate() == null ? "&7[unassigned]" : map.getTemplate().getId()))
+            .addLore("&fRating: &e" + map.getRatings().getAverageRating())
+            .addLore()
+            .addLore("&7( left-click to manage )")
+            .addLore("&7( right-click to delete )");
+    return stack.build();
+  }
+
+  public Set<Map> getByGamemode(Gamemode gamemode) {
+    return getSet().stream()
+        .filter(map -> map.getGamemode().equals(gamemode) && mapIsPlayReady(map))
+        .collect(Collectors.toSet());
+  }
+
+  private Boolean mapIsPlayReady(Map map) {
+    return map.getGamemode() != null
+        && map.getTemplate() != null
+        && map.getWorld() != null
+        && map.getTemplate().allPointsValid();
   }
 
   @Override

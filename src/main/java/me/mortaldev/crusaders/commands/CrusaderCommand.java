@@ -1,17 +1,92 @@
 package me.mortaldev.crusaders.commands;
 
 import co.aikar.commands.BaseCommand;
-import co.aikar.commands.annotation.CommandAlias;
-import co.aikar.commands.annotation.Default;
+import co.aikar.commands.annotation.*;
+import me.mortaldev.crusaders.configs.MainConfig;
 import me.mortaldev.crusaders.menus.AdminMenu;
+import me.mortaldev.crusaders.menus.basicmenu.MenuData;
+import me.mortaldev.crusaders.menus.lobbies.LobbiesMenu;
+import me.mortaldev.crusaders.menus.maps.MapsManageMenu;
+import me.mortaldev.crusaders.menus.maps.MapsMenu;
+import me.mortaldev.crusaders.menus.template.TemplateManageMenu;
+import me.mortaldev.crusaders.menus.template.TemplatesMenu;
+import me.mortaldev.crusaders.modules.maps.Map;
+import me.mortaldev.crusaders.modules.maps.MapManager;
+import me.mortaldev.crusaders.modules.template.Template;
+import me.mortaldev.crusaders.modules.template.TemplateManager;
+import me.mortaldev.crusaders.utils.TextUtil;
 import me.mortaldev.menuapi.GUIManager;
 import org.bukkit.entity.Player;
 
-@CommandAlias(("crusaders"))
+import java.util.Optional;
+
+@CommandAlias("crusaders||crus")
 public class CrusaderCommand extends BaseCommand {
 
   @Default
   public void adminMenu(Player player) {
     GUIManager.getInstance().openGUI(new AdminMenu(), player);
+  }
+
+  @Subcommand("lobbies")
+  public void lobbies(Player player) {
+    GUIManager.getInstance().openGUI(new LobbiesMenu(new MenuData()), player);
+  }
+
+  @Subcommand("reload")
+  public void reload(Player player) {
+    MainConfig.getInstance().reload();
+    player.sendMessage("reloaded main config");
+  }
+
+  @Subcommand("map")
+  class MapSubcommand extends BaseCommand {
+
+    @Default
+    public void maps(Player player) {
+      GUIManager.getInstance().openGUI(new MapsMenu(new MenuData()), player);
+    }
+
+    @Subcommand("edit")
+    @Syntax("<map>")
+    @CommandCompletion("@maps @nothing")
+    public void edit(Player player, String[] maps) {
+      if (maps.length < 1) {
+        player.sendMessage(TextUtil.format("&cNo map specified!"));
+        return;
+      }
+      Optional<Map> mapOptional = MapManager.getInstance().getByID(maps[0]);
+      if (mapOptional.isEmpty()) {
+        player.sendMessage(TextUtil.format("&cMap by id " + maps[0] + " not found!"));
+        return;
+      }
+      Map map = mapOptional.get();
+      GUIManager.getInstance().openGUI(new MapsManageMenu(new MenuData(), map), player);
+    }
+  }
+
+  @Subcommand("template")
+  class TemplateSubcommand extends BaseCommand {
+    @Default
+    public void template(Player player) {
+      GUIManager.getInstance().openGUI(new TemplatesMenu(new MenuData()), player);
+    }
+
+    @Subcommand("edit")
+    @Syntax("<template>")
+    @CommandCompletion("@templates @nothing")
+    public void edit(Player player, String[] datas) {
+      if (datas.length < 1) {
+        player.sendMessage(TextUtil.format("&cNo template specified!"));
+        return;
+      }
+      Optional<Template> templateOptional = TemplateManager.getInstance().getByID(datas[0]);
+      if (templateOptional.isEmpty()) {
+        player.sendMessage(TextUtil.format("&cMap by id " + datas[0] + " not found!"));
+        return;
+      }
+      Template template = templateOptional.get();
+      GUIManager.getInstance().openGUI(new TemplateManageMenu(new MenuData(), template), player);
+    }
   }
 }

@@ -1,0 +1,23 @@
+lobby-sidebar-title: "&2&lCapture The Flag"
+lobby-sidebar-text:
+  - "&7&l&m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯"
+  - "&7&o      Map: %map_name%"
+  - "&6&lPlayers:&7 %player_count%/%max_players%"
+  - "&7&7"
+  - "%updating_message%"
+  - "&7"
+  - "&7&l&m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯"
+  - "&fIP: womp-womp.net"
+
+active-sidebar-title: "&l&2Capture The Flag"
+active-sidebar-text:
+  - "&7&m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯"
+  - "&7&oMap: %map_name%"
+  - "&c&lRed: %red_score%"
+  - "&9&lBlue: %blue_score%"
+  - "&7&7"
+  - "&c&lRed Flag: %red_flag_status%"
+  - "&9&lBlue Flag: %blue_flag_status%"
+  - "&7"
+  - "&7&m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯"
+  - "&7IP: womp-womp.net"

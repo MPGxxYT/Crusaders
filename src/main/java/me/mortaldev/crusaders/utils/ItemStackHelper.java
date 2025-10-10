@@ -1,18 +1,22 @@
 package me.mortaldev.crusaders.utils;
 
-
 import java.util.*;
 
+import com.google.common.collect.HashMultimap;
+import com.google.common.collect.Multimap;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Material;
+import org.bukkit.attribute.Attribute;
+import org.bukkit.attribute.AttributeModifier;
 import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.ItemStack;
+import org.jetbrains.annotations.NotNull;
 
 /**
  * Utility class for handling ItemStack objects, including serialization, deserialization, and
  * building with custom properties.
-
- * v1.0.1
+ *
+ * <p>v1.1.1
  */
 public class ItemStackHelper {
 
@@ -44,25 +48,33 @@ public class ItemStackHelper {
    * @param itemStack The ItemStack to convert.
    * @return The grammatically correct item name string.
    */
-  public static String grammarItem(ItemStack itemStack) {
+  public static String grammarItem(@NotNull ItemStack itemStack) {
     String name = itemName(itemStack);
-    String type = String.valueOf(name.charAt(name.length() - 1));
-    if (itemStack.getAmount() > 1) {
-      if (type.equalsIgnoreCase("s") || type.equalsIgnoreCase("z")) {
-        return itemStack.getAmount() + " " + name + "s";
+    if (itemStack.getAmount() > 1 && !name.isEmpty()) {
+      String lowerName = name.toLowerCase();
+      char lastChar = lowerName.charAt(lowerName.length() - 1);
+      if (lastChar == 's'
+          || lastChar == 'x'
+          || lastChar == 'z'
+          || (lowerName.endsWith("sh") || lowerName.endsWith("ch"))) {
+        return itemStack.getAmount() + " " + name + "es";
       } else {
-        return itemStack.getAmount() + " " + name;
+        return itemStack.getAmount() + " " + name + "s";
       }
     } else {
-      if (type.equals("s") || type.equals("z")) {
+      if (name.isEmpty()) {
+        return "an Item";
+      }
+      char lastChar = name.toLowerCase().charAt(name.length() - 1);
+      if (lastChar == 's') { // Only check for 's' for singular, as "a grass" is fine.
         return name;
       } else {
-        type = String.valueOf(name.charAt(0));
-        if (type.equalsIgnoreCase("a")
-            || type.equalsIgnoreCase("e")
-            || type.equalsIgnoreCase("i")
-            || type.equalsIgnoreCase("o")
-            || type.equalsIgnoreCase("u")) {
+        char firstChar = name.toLowerCase().charAt(0);
+        if (firstChar == 'a'
+            || firstChar == 'e'
+            || firstChar == 'i'
+            || firstChar == 'o'
+            || firstChar == 'u') {
           return "an " + name;
         } else {
           return "a " + name;
@@ -78,7 +90,7 @@ public class ItemStackHelper {
    * @param item The ItemStack to retrieve the name from.
    * @return A NameHolder record containing the string name and Component display name (if present).
    */
-  public static NameHolder getName(ItemStack item) {
+  public static NameHolder getName(@NotNull ItemStack item) {
     if (item.hasItemMeta()) {
       Component displayName = item.getItemMeta().displayName();
       if (item.getItemMeta().hasDisplayName() && displayName != null) {
@@ -97,10 +109,10 @@ public class ItemStackHelper {
    * @param itemStack The ItemStack to convert.
    * @return The formatted item name string.
    */
-  public static String itemName(ItemStack itemStack) {
-    String name = itemStack.getType().getKey().getKey().replaceAll("_", " ").toLowerCase();
-    String[] strings = name.split(" ");
-    StringBuilder stringBuilder = new StringBuilder(name.length());
+  public static String itemName(@NotNull ItemStack itemStack) {
+    String key = itemStack.getType().getKey().getKey();
+    String[] strings = key.split("_");
+    StringBuilder stringBuilder = new StringBuilder();
     for (String string : strings) {
       if (!string.isEmpty())
         stringBuilder
@@ -117,7 +129,7 @@ public class ItemStackHelper {
    * @param itemStack The ItemStack object to be serialized.
    * @return A Base64 encoded string representation of the serialized ItemStack object.
    */
-  public static String serialize(ItemStack itemStack) {
+  public static String serialize(@NotNull ItemStack itemStack) {
     byte[] itemStackAsBytes = itemStack.serializeAsBytes();
     return Base64.getEncoder().encodeToString(itemStackAsBytes);
   }
@@ -128,7 +140,7 @@ public class ItemStackHelper {
    * @param string The Base64 encoded string to be deserialized.
    * @return The deserialized ItemStack object.
    */
-  public static ItemStack deserialize(String string) {
+  public static ItemStack deserialize(@NotNull String string) {
     byte[] bytes = Base64.getDecoder().decode(string);
     return ItemStack.deserializeBytes(bytes);
   }
@@ -150,21 +162,21 @@ public class ItemStackHelper {
    * @param asHover Whether to format the returned string for a Hover ShowItem Event.
    * @return The converted SNBT string.
    */
-  public static String toSNBT(ItemStack itemStack, boolean asHover) {
-    String string = "";
+  public static String toSNBT(@NotNull ItemStack itemStack, boolean asHover) {
+    StringBuilder sb = new StringBuilder();
     if (asHover) {
-      string += itemStack.getType().getKey().getKey();
-      string += ":" + itemStack.getAmount();
+      sb.append(itemStack.getType().getKey().getKey());
+      sb.append(":").append(itemStack.getAmount());
       if (itemStack.hasItemMeta()) {
         String meta = itemStack.getItemMeta().getAsString().replace("\"", "\\\"");
-        return string + (":\"" + meta + "\"");
+        sb.append(":\"").append(meta).append("\"");
       }
     } else {
       if (itemStack.hasItemMeta()) {
-        return itemStack.getItemMeta().getAsString();
+        sb.append(itemStack.getItemMeta().getAsString());
       }
     }
-    return string;
+    return sb.toString();
   }
 
   /**
@@ -173,7 +185,7 @@ public class ItemStackHelper {
    * @param itemStack The ItemStack to be used in the Builder.
    * @return A new instance of the Builder class.
    */
-  public static Builder builder(ItemStack itemStack) {
+  public static Builder builder(@NotNull ItemStack itemStack) {
     return new Builder(itemStack);
   }
 
@@ -183,7 +195,7 @@ public class ItemStackHelper {
    * @param material The Material to be used in the Builder.
    * @return A new instance of the Builder class.
    */
-  public static Builder builder(Material material) {
+  public static Builder builder(@NotNull Material material) {
     return new Builder(material);
   }
 
@@ -192,11 +204,11 @@ public class ItemStackHelper {
 
     ItemStack itemStack;
 
-    private Builder(ItemStack itemStack) {
+    private Builder(@NotNull ItemStack itemStack) {
       this.itemStack = itemStack;
     }
 
-    private Builder(Material material) {
+    private Builder(@NotNull Material material) {
       this.itemStack = new ItemStack(material);
     }
 
@@ -206,26 +218,8 @@ public class ItemStackHelper {
      * @param lore The list of Components to set as the lore.
      * @return The builder instance.
      */
-    public Builder lore(List<Component> lore) {
-      ItemStack cloneItemStack = itemStack.clone();
-      cloneItemStack.editMeta(itemMeta -> itemMeta.lore(lore));
-
-      this.itemStack = cloneItemStack;
-      return this;
-    }
-
-    /**
-     * Sets the item flags of the item.
-     *
-     * @param itemFlags The array of item flags to set.
-     * @return The builder instance.
-     */
-    public Builder itemFlags(ItemFlag... itemFlags) {
-      Set<ItemFlag> currentItemFlags = itemStack.getItemFlags();
-      for (ItemFlag flag : currentItemFlags) {
-        itemStack.removeItemFlags(flag);
-      }
-      itemStack.addItemFlags(itemFlags);
+    public Builder lore(@NotNull List<Component> lore) {
+      this.itemStack.editMeta(itemMeta -> itemMeta.lore(lore));
       return this;
     }
 
@@ -235,8 +229,16 @@ public class ItemStackHelper {
      * @param itemFlags The array of item flags to add.
      * @return The builder instance.
      */
-    public Builder addItemFlag(ItemFlag... itemFlags) {
-      itemStack.addItemFlags(itemFlags);
+    public Builder addItemFlags(@NotNull ItemFlag... itemFlags) {
+      this.itemStack.editMeta(
+          meta -> {
+            Multimap<Attribute, AttributeModifier> modifiers = meta.getAttributeModifiers();
+            if (modifiers == null) {
+              modifiers = HashMultimap.create();
+              meta.setAttributeModifiers(modifiers);
+            }
+            meta.addItemFlags(itemFlags);
+          });
       return this;
     }
 
@@ -246,8 +248,8 @@ public class ItemStackHelper {
      * @param itemFlags The item flags to remove from the item.
      * @return The updated builder instance.
      */
-    public Builder removeItemFlag(ItemFlag... itemFlags) {
-      itemStack.removeItemFlags(itemFlags);
+    public Builder removeItemFlag(@NotNull ItemFlag... itemFlags) {
+      this.itemStack.editMeta(itemMeta -> itemMeta.removeItemFlags(itemFlags));
       return this;
     }
 
@@ -266,21 +268,21 @@ public class ItemStackHelper {
      * @param components The Components to add as the lore.
      * @return The builder instance.
      */
-    public Builder addLore(Component... components) {
+    public Builder addLore(@NotNull Component... components) {
       for (Component component : components) {
         addLore(component);
       }
       return this;
     }
 
-    public Builder addLore(String... strings) {
+    public Builder addLore(@NotNull String... strings) {
       for (String string : strings) {
         addLore(TextUtil.format(string));
       }
       return this;
     }
 
-    public Builder addLore(List<String> strings) {
+    public Builder addLore(@NotNull List<String> strings) {
       for (String string : strings) {
         addLore(TextUtil.format(string));
       }
@@ -293,13 +295,16 @@ public class ItemStackHelper {
      * @param lore The Component to add as the lore.
      * @return The builder instance.
      */
-    public Builder addLore(Component lore) {
-      List<Component> loreList = this.itemStack.lore();
-      if (loreList == null) {
-        loreList = new ArrayList<>();
-      }
-      loreList.add(lore);
-      this.itemStack.lore(loreList);
+    public Builder addLore(@NotNull Component lore) {
+      this.itemStack.editMeta(
+          itemMeta -> {
+            List<Component> loreList = itemMeta.lore();
+            if (loreList == null) {
+              loreList = new ArrayList<>();
+            }
+            loreList.add(lore);
+            itemMeta.lore(loreList);
+          });
       return this;
     }
 
@@ -310,16 +315,18 @@ public class ItemStackHelper {
      * @param index The index at which to insert the lore component.
      * @return The builder instance.
      */
-    public Builder insertLore(Component lore, int index) {
-      List<Component> loreList = this.itemStack.lore();
-      if (loreList == null) {
-        return this;
-      }
-      if (loreList.size() < index + 1) {
-        return this;
-      }
-      loreList.add(index, lore);
-      this.itemStack.lore(loreList);
+    public Builder insertLore(@NotNull Component lore, int index) {
+      this.itemStack.editMeta(
+          itemMeta -> {
+            List<Component> loreList = itemMeta.lore();
+            if (loreList == null) {
+              loreList = new ArrayList<>();
+            }
+            if (index >= 0 && index <= loreList.size()) {
+              loreList.add(index, lore);
+            }
+            itemMeta.lore(loreList);
+          });
       return this;
     }
 
@@ -330,18 +337,20 @@ public class ItemStackHelper {
      * @param indexes The indexes of the lore items to be set.
      * @return The builder instance.
      */
-    public Builder setLore(Component lore, int... indexes) {
-      List<Component> loreList = this.itemStack.lore();
-      if (loreList == null) {
-        return this;
-      }
-      for (int i : indexes) {
-        if (loreList.size() < i + 1) {
-          continue;
-        }
-        loreList.set(i, lore);
-      }
-      this.itemStack.lore(loreList);
+    public Builder setLore(@NotNull Component lore, int... indexes) {
+      this.itemStack.editMeta(
+          itemMeta -> {
+            List<Component> loreList = itemMeta.lore();
+            if (loreList == null) {
+              return;
+            }
+            for (int i : indexes) {
+              if (i >= 0 && i < loreList.size()) {
+                loreList.set(i, lore);
+              }
+            }
+            itemMeta.lore(loreList);
+          });
       return this;
     }
 
@@ -351,8 +360,25 @@ public class ItemStackHelper {
      * @param lore The Component to remove from the item's lore.
      * @return The updated builder instance.
      */
-    public Builder removeLore(String lore) {
+    public Builder removeLore(@NotNull String lore) {
       return removeLore(TextUtil.format(lore));
+    }
+
+    public Builder removeLastLore(int amount) {
+      this.itemStack.editMeta(
+          itemMeta -> {
+            List<Component> lore = itemMeta.lore();
+            if (lore == null || lore.isEmpty()) {
+              return;
+            }
+            for (int i = 0; i < amount; i++) {
+              if (!lore.isEmpty()) {
+                lore.removeLast();
+              }
+            }
+            itemMeta.lore(lore);
+          });
+      return this;
     }
 
     /**
@@ -361,13 +387,16 @@ public class ItemStackHelper {
      * @param lore The Component to remove from the item's lore.
      * @return The updated builder instance.
      */
-    public Builder removeLore(Component lore) {
-      List<Component> loreList = this.itemStack.lore();
-      if (loreList == null) {
-        return this;
-      }
-      loreList.remove(lore);
-      this.itemStack.lore(loreList);
+    public Builder removeLore(@NotNull Component lore) {
+      this.itemStack.editMeta(
+          itemMeta -> {
+            List<Component> loreList = itemMeta.lore();
+            if (loreList == null) {
+              return;
+            }
+            loreList.remove(lore);
+            itemMeta.lore(loreList);
+          });
       return this;
     }
 
@@ -378,12 +407,17 @@ public class ItemStackHelper {
      * @return The updated builder instance.
      */
     public Builder removeLore(int index) {
-      List<Component> loreList = this.itemStack.lore();
-      if (loreList == null) {
-        return this;
-      }
-      loreList.remove(index);
-      this.itemStack.lore(loreList);
+      this.itemStack.editMeta(
+          itemMeta -> {
+            List<Component> loreList = itemMeta.lore();
+            if (loreList == null) {
+              return;
+            }
+            if (index >= 0 && index < loreList.size()) {
+              loreList.remove(index);
+            }
+            itemMeta.lore(loreList);
+          });
       return this;
     }
 
@@ -395,7 +429,7 @@ public class ItemStackHelper {
      * @param lores The array of Components representing the lore components to be replaced.
      * @return The updated builder instance.
      */
-    public Builder replaceAllLore(String replacement, Component... lores) {
+    public Builder replaceAllLore(@NotNull String replacement, @NotNull Component... lores) {
       return replaceAllLore(TextUtil.format(replacement), lores);
     }
 
@@ -407,10 +441,10 @@ public class ItemStackHelper {
      * @param lores The array of Components representing the lore components to be replaced.
      * @return The updated builder instance.
      */
-    public Builder replaceAllLore(String replacement, String... lores) {
+    public Builder replaceAllLore(@NotNull String replacement, @NotNull String... lores) {
       Component[] components = new Component[lores.length];
       for (int i = 0; i < lores.length; i++) {
-        components[i] = TextUtil.format(lores[1]);
+        components[i] = TextUtil.format(lores[i]);
       }
       return replaceAllLore(TextUtil.format(replacement), components);
     }
@@ -423,10 +457,10 @@ public class ItemStackHelper {
      * @param lores The array of Components representing the lore components to be replaced.
      * @return The updated builder instance.
      */
-    public Builder replaceAllLore(Component replacement, String... lores) {
+    public Builder replaceAllLore(@NotNull Component replacement, @NotNull String... lores) {
       Component[] components = new Component[lores.length];
       for (int i = 0; i < lores.length; i++) {
-        components[i] = TextUtil.format(lores[1]);
+        components[i] = TextUtil.format(lores[i]);
       }
       return replaceAllLore(replacement, components);
     }
@@ -439,19 +473,22 @@ public class ItemStackHelper {
      * @param lores The array of Components representing the lore components to be replaced.
      * @return The updated builder instance.
      */
-    public Builder replaceAllLore(Component replacement, Component... lores) {
-      List<Component> loreList = this.itemStack.lore();
-      if (loreList == null) {
-        return this;
-      }
-      for (Component loreToCompare : lores) {
-        for (int i = 0; i < loreList.size(); i++) {
-          if (loreList.get(i).equals(loreToCompare)) {
-            loreList.set(i, replacement);
-          }
-        }
-      }
-      this.itemStack.lore(loreList);
+    public Builder replaceAllLore(@NotNull Component replacement, @NotNull Component... lores) {
+      this.itemStack.editMeta(
+          itemMeta -> {
+            List<Component> loreList = itemMeta.lore();
+            if (loreList == null) {
+              return;
+            }
+            for (Component loreToCompare : lores) {
+              for (int i = 0; i < loreList.size(); i++) {
+                if (loreList.get(i).equals(loreToCompare)) {
+                  loreList.set(i, replacement);
+                }
+              }
+            }
+            itemMeta.lore(loreList);
+          });
       return this;
     }
 
@@ -464,18 +501,22 @@ public class ItemStackHelper {
      * @param offset The starting index to search for the lore component in the lore list.
      * @return The updated builder instance.
      */
-    public Builder replaceFirstLore(Component lore, Component replacement, int offset) {
-      List<Component> loreList = this.itemStack.lore();
-      if (loreList == null) {
-        return this;
-      }
-      for (int i = offset; i < loreList.size(); i++) {
-        if (loreList.get(i).equals(lore)) {
-          loreList.set(i, replacement);
-          break;
-        }
-      }
-      this.itemStack.lore(loreList);
+    public Builder replaceFirstLore(
+        @NotNull Component lore, @NotNull Component replacement, int offset) {
+      this.itemStack.editMeta(
+          itemMeta -> {
+            List<Component> loreList = itemMeta.lore();
+            if (loreList == null) {
+              return;
+            }
+            for (int i = offset; i < loreList.size(); i++) {
+              if (loreList.get(i).equals(lore)) {
+                loreList.set(i, replacement);
+                break;
+              }
+            }
+            itemMeta.lore(loreList);
+          });
       return this;
     }
 
@@ -487,7 +528,7 @@ public class ItemStackHelper {
      * @param replacement The Component to replace the existing lore component with.
      * @return The updated builder instance.
      */
-    public Builder replaceFirstLore(Component lore, Component replacement) {
+    public Builder replaceFirstLore(@NotNull Component lore, @NotNull Component replacement) {
       return replaceFirstLore(lore, replacement, 0);
     }
 
@@ -499,7 +540,7 @@ public class ItemStackHelper {
      * @param replacement The Component to replace the existing lore component with.
      * @return The updated builder instance.
      */
-    public Builder replaceFirstLore(String lore, Component replacement) {
+    public Builder replaceFirstLore(@NotNull String lore, @NotNull Component replacement) {
       return replaceFirstLore(TextUtil.format(lore), replacement);
     }
 
@@ -512,7 +553,8 @@ public class ItemStackHelper {
      * @param offset The starting index to search for the lore component in the lore list.
      * @return The updated builder instance.
      */
-    public Builder replaceFirstLore(String lore, Component replacement, int offset) {
+    public Builder replaceFirstLore(
+        @NotNull String lore, @NotNull Component replacement, int offset) {
       return replaceFirstLore(TextUtil.format(lore), replacement, offset);
     }
 
@@ -524,7 +566,7 @@ public class ItemStackHelper {
      * @param replacement The Component to replace the existing lore component with.
      * @return The updated builder instance.
      */
-    public Builder replaceFirstLore(String lore, String replacement) {
+    public Builder replaceFirstLore(@NotNull String lore, @NotNull String replacement) {
       return replaceFirstLore(TextUtil.format(lore), TextUtil.format(replacement));
     }
 
@@ -537,7 +579,7 @@ public class ItemStackHelper {
      * @param offset The starting index to search for the lore component in the lore list.
      * @return The updated builder instance.
      */
-    public Builder replaceFirstLore(String lore, String replacement, int offset) {
+    public Builder replaceFirstLore(@NotNull String lore, @NotNull String replacement, int offset) {
       return replaceFirstLore(TextUtil.format(lore), TextUtil.format(replacement), offset);
     }
 
@@ -549,7 +591,7 @@ public class ItemStackHelper {
      * @param replacement The Component to replace the existing lore component with.
      * @return The updated builder instance.
      */
-    public Builder replaceFirstLore(Component lore, String replacement) {
+    public Builder replaceFirstLore(@NotNull Component lore, @NotNull String replacement) {
       return replaceFirstLore(lore, TextUtil.format(replacement));
     }
 
@@ -562,7 +604,8 @@ public class ItemStackHelper {
      * @param offset The starting index to search for the lore component in the lore list.
      * @return The updated builder instance.
      */
-    public Builder replaceFirstLore(Component lore, String replacement, int offset) {
+    public Builder replaceFirstLore(
+        @NotNull Component lore, @NotNull String replacement, int offset) {
       return replaceFirstLore(lore, TextUtil.format(replacement), offset);
     }
 
@@ -591,7 +634,7 @@ public class ItemStackHelper {
      * @param name The Component to set as the name.
      * @return The builder instance.
      */
-    public Builder name(String name) {
+    public Builder name(@NotNull String name) {
       return name(TextUtil.format(name));
     }
 
@@ -601,7 +644,7 @@ public class ItemStackHelper {
      * @param name The Component to set as the name.
      * @return The builder instance.
      */
-    public Builder name(Component name) {
+    public Builder name(@NotNull Component name) {
       this.itemStack.editMeta(itemMeta -> itemMeta.displayName(name));
       return this;
     }

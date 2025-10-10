@@ -14,6 +14,7 @@ import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.kyori.adventure.text.serializer.gson.GsonComponentSerializer;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 
+import org.bukkit.ChatColor;
 /**
  * * Utility class for handling text formatting and manipulation using MiniMessage. Provides methods
  * for formatting strings, removing color and decoration tags, serializing and deserializing
@@ -24,6 +25,16 @@ import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
  * <p>Remade formatting system.
  */
 public class TextUtil {
+
+  /**
+   * Translates a string using an alternate color code character into a string that uses the
+   * internal {@link ChatColor#COLOR_CHAR} code.
+   * @param textToTranslate the string to translate.
+   * @return the translated string.
+   */
+  public static String colorize(String textToTranslate) {
+    return ChatColor.translateAlternateColorCodes('&', textToTranslate);
+  }
 
   /**
    * Formats the given string by trimming, removing edge special characters, and replacing non-word

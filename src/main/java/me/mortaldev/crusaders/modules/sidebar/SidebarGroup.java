@@ -1,0 +1,77 @@
+package me.mortaldev.crusaders.modules.sidebar;
+
+import me.mortaldev.crusaders.configs.MainConfig;
+import org.bukkit.entity.Player;
+
+import java.util.Map;
+import java.util.Optional;
+import java.util.concurrent.ConcurrentHashMap;
+
+/**
+ * Manages a group of sidebars for a specific {@link ISidebarContext}.
+ * This class is responsible for creating, removing, and updating all sidebars within its group.
+ */
+public class SidebarGroup {
+
+  private final ISidebarContext context;
+  private final Map<Player, Sidebar> playerSidebars = new ConcurrentHashMap<>();
+
+  public SidebarGroup(ISidebarContext context) {
+    this.context = context;
+  }
+
+  /**
+   * Creates and assigns a new sidebar for a player entering the context.
+   *
+   * @param player The player to create the sidebar for.
+   */
+  public void addPlayer(Player player) {
+    PlaceholderData placeholderData = context.getInitialPlaceholderData(player);
+
+    Sidebar sidebar =
+        new Sidebar(
+            context.getContextId() + "_" + player.getName(), // Unique ID for the scoreboard objective
+            MainConfig.getInstance().getLobbySidebarTitle(), // Assuming title is globally configured for now
+            context.getSidebarLines(),
+            placeholderData);
+
+    playerSidebars.put(player, sidebar);
+    SidebarManager.getInstance().addPlayer(player, this);
+    player.setScoreboard(sidebar.getBoard());
+  }
+
+  /**
+   * Removes a player's sidebar when they leave the context.
+   *
+   * @param player The player to remove.
+   */
+  public void removePlayer(Player player) {
+    playerSidebars.remove(player);
+    SidebarManager.getInstance().removePlayer(player);
+  }
+
+  /**
+   * Updates a placeholder with a new value for all players in this group.
+   *
+   * @param placeholder The placeholder to update.
+   * @param value The new value.
+   */
+  public void updateAll(Placeholder placeholder, String value) {
+    for (Sidebar sidebar : playerSidebars.values()) {
+      sidebar.update(placeholder, value);
+    }
+  }
+
+  public void updatePlayer(Player player, Placeholder placeholder, String value) {
+    playerSidebars.get(player).update(placeholder, value);
+  }
+
+  /**
+   * Retrieves the specific sidebar instance for a given player in this group.
+   * @param player The player whose sidebar is requested.
+   * @return An Optional containing the player's {@link Sidebar}, or empty if not found.
+   */
+  public Optional<Sidebar> getPlayerSidebar(Player player) {
+    return Optional.ofNullable(playerSidebars.get(player));
+  }
+}

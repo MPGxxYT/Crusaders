@@ -1,20 +1,49 @@
 package me.mortaldev.crusaders.modules;
 
 import me.mortaldev.crusaders.menus.basicmenu.MenuData;
+import org.bukkit.Material;
+
+import java.util.List;
 
 public enum Gamemode implements MenuData.IDisplayName {
-  CTF("Capture the Flag", 12, 4),
-  KOTH("King of the Hill", 12, 4),
-  TEAM_DEATHMATCH("Team Deathmatch", 24, 10);
+  CTF(
+      "Capture the Flag",
+      12,
+      2, // IS 2 FOR TESTING, ACTUAL VALUE IS 4
+      Material.RED_BANNER,
+      List.of(
+          "&7Work with your team of 6 to capture",
+          "&7the enemy player's flag! Score 3 times to win!")),
+  KOTH(
+      "King of the Hill",
+      12,
+      4,
+      Material.GOLDEN_HELMET,
+      List.of("&7Lorem ipsum dolor sit amet, consectetur adipiscing elit.")),
+  TDM(
+      "Team Deathmatch",
+      24,
+      10,
+      Material.BEEHIVE,
+      List.of("&7lorem ipsum dolor sit amet consectetur adipiscing elit nam suscipit."));
 
   private final String displayName;
   private final int maxPlayers;
   private final int minPlayers;
+  private final Material displayMaterial;
+  private final List<String> description;
 
-  Gamemode(String displayName, int maxPlayers, int minPlayers) {
+  Gamemode(
+      String displayName,
+      int maxPlayers,
+      int minPlayers,
+      Material displayMaterial,
+      List<String> description) {
     this.displayName = displayName;
     this.maxPlayers = maxPlayers;
     this.minPlayers = minPlayers;
+    this.displayMaterial = displayMaterial;
+    this.description = description;
   }
 
   public String getDisplayName() {
@@ -27,5 +56,13 @@ public enum Gamemode implements MenuData.IDisplayName {
 
   public int getMinPlayers() {
     return minPlayers;
+  }
+
+  public Material getDisplayMaterial() {
+    return displayMaterial;
+  }
+
+  public List<String> getDescription() {
+    return description;
   }
 }

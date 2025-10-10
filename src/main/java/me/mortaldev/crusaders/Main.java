@@ -4,17 +4,33 @@ import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.util.HashSet;
+import java.util.stream.Collectors;
 
 import co.aikar.commands.PaperCommandManager;
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import me.mortaldev.YAML;
 import me.mortaldev.crudapi.loading.CRUDRegistry;
 import me.mortaldev.crusaders.commands.CrusaderCommand;
+import me.mortaldev.crusaders.commands.PlayCommand;
+import me.mortaldev.crusaders.commands.SpawnCommand;
+import me.mortaldev.crusaders.configs.MainConfig;
+import me.mortaldev.crusaders.listeners.DenyListener;
+import me.mortaldev.crusaders.listeners.LobbyListener;
+import me.mortaldev.crusaders.listeners.TemplatePointPrompt;
+import me.mortaldev.crusaders.listeners.PerWorldController;
+import me.mortaldev.crusaders.modules.lobby.LobbyManager;
+import me.mortaldev.crusaders.modules.maps.Map;
+import me.mortaldev.crusaders.modules.maps.MapManager;
+import me.mortaldev.crusaders.modules.template.Template;
+import me.mortaldev.crusaders.modules.template.TemplateManager;
+import me.mortaldev.crusaders.serializers.*;
 import me.mortaldev.menuapi.GUIListener;
 import me.mortaldev.menuapi.GUIManager;
 import org.bukkit.Bukkit;
+import org.bukkit.Location;
 import org.bukkit.Sound;
+import org.bukkit.World;
 import org.bukkit.entity.Player;
+import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.java.JavaPlugin;
 
 public final class Main extends JavaPlugin {
@@ -98,21 +114,21 @@ public final class Main extends JavaPlugin {
     return yamlInstance;
   }
 
-//  private static Economy economy = null;
-//
-//  private boolean setupEconomy() {
-//    RegisteredServiceProvider<Economy> registration =
-//        getServer().getServicesManager().getRegistration(Economy.class);
-//    if (registration == null) {
-//      return false;
-//    }
-//    economy = registration.getProvider();
-//    return true;
-//  }
+  //  private static Economy economy = null;
+  //
+  //  private boolean setupEconomy() {
+  //    RegisteredServiceProvider<Economy> registration =
+  //        getServer().getServicesManager().getRegistration(Economy.class);
+  //    if (registration == null) {
+  //      return false;
+  //    }
+  //    economy = registration.getProvider();
+  //    return true;
+  //  }
 
-//  public static Economy getEconomy() {
-//    return economy;
-//  }
+  //  public static Economy getEconomy() {
+  //    return economy;
+  //  }
 
   @Override
   public void onEnable() {
@@ -137,16 +153,17 @@ public final class Main extends JavaPlugin {
       return;
     }
 
-//    if (Bukkit.getPluginManager().getPlugin("Vault") != null) {
-//      log("Vault found! Hooking!");
-//      if (!setupEconomy()) {
-//        warn("No economy plugin found!");
-//      } else {
-//        log("Economy hooked!");
-//      }
-//    }
+    //    if (Bukkit.getPluginManager().getPlugin("Vault") != null) {
+    //      log("Vault found! Hooking!");
+    //      if (!setupEconomy()) {
+    //        warn("No economy plugin found!");
+    //      } else {
+    //        log("Economy hooked!");
+    //      }
+    //    }
 
     // CONFIGS
+    MainConfig.getInstance().load();
 
     // Managers (Loading data)
 
@@ -155,8 +172,19 @@ public final class Main extends JavaPlugin {
 
     //  - CRUD BASED
     CRUDRegistry registry = CRUDRegistry.getInstance();
+    registry
+        .getGlobalAdapters()
+        .addDeserializer(ItemStack.class, new ItemStackDeserializer())
+        .addSerializer(ItemStack.class, new ItemStackSerializer())
+        .addKeyDeserializer(ItemStack.class, new ItemStackKeyDeserializer())
+        .addKeySerializer(ItemStack.class, new ItemStackKeySerializer())
+        .addDeserializer(Location.class, new LocationDeserializer())
+        .addSerializer(Location.class, new LocationSerializer())
+        .addSerializer(World.class, new WorldSerializer())
+        .addDeserializer(World.class, new WorldDeserializer());
     registry.scanAndRegister(this.getClass().getClassLoader(), "me.mortaldev.crusaders");
     CRUDRegistry.getInstance().initialize();
+    TemplateManager.getInstance().preloadTemplates();
 
     // GUI Manager
     GUIListener guiListener = new GUIListener(GUIManager.getInstance()); // MenuAPI
@@ -164,19 +192,32 @@ public final class Main extends JavaPlugin {
 
     // Events
 
-    //    getServer().getPluginManager().registerEvents(new DropPartyEvent(), this);
+    getServer().getPluginManager().registerEvents(new TemplatePointPrompt(), this);
+    getServer().getPluginManager().registerEvents(new PerWorldController(this), this);
+    getServer().getPluginManager().registerEvents(new LobbyListener(), this);
+    getServer().getPluginManager().registerEvents(new DenyListener(), this);
 
     // COMMANDS
-    //    commandManager
-    //        .getCommandCompletions()
-    //        .registerCompletion(
-    //            "dropparties",
-    //            c ->
-    //                DropPartyManager.getInstance().getSet().stream()
-    //                    .map(DropParty::getId)
-    //                    .collect(Collectors.toList()));
+    commandManager
+        .getCommandCompletions()
+        .registerCompletion(
+            "maps",
+            c ->
+                MapManager.getInstance().getSet().stream()
+                    .map(Map::getId)
+                    .collect(Collectors.toList()));
+    commandManager
+        .getCommandCompletions()
+        .registerCompletion(
+            "templates",
+            c ->
+                TemplateManager.getInstance().getSet().stream()
+                    .map(Template::getId)
+                    .collect(Collectors.toList()));
 
     commandManager.registerCommand(new CrusaderCommand());
+    commandManager.registerCommand(new PlayCommand());
+    commandManager.registerCommand(new SpawnCommand());
 
     getLogger().info(LABEL + " Enabled");
   }
@@ -184,5 +225,6 @@ public final class Main extends JavaPlugin {
   @Override
   public void onDisable() {
     getLogger().info(LABEL + " Disabled");
+    LobbyManager.getInstance().closeAllLobbies();
   }
 }

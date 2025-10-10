@@ -15,15 +15,14 @@ import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 
 import java.io.File;
-import java.util.ArrayList;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Optional;
-import java.util.Random;
-import java.util.Set;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
+import java.util.*;
 import java.util.stream.Collectors;
 
 public class LobbyManager {
+
   private static class Singleton {
     private static final LobbyManager INSTANCE = new LobbyManager();
   }
@@ -37,6 +36,8 @@ public class LobbyManager {
   private LobbyManager() {
     lobbies = new HashSet<>();
   }
+
+  private Set<UUID> searchingForLobby = new HashSet<>();
 
   public ItemStack getLobbyDisplayStack(Lobby lobby) {
     LobbyStatus status = lobby.getStatus();
@@ -53,7 +54,8 @@ public class LobbyManager {
                     + "&7/&3"
                     + lobby.getGamemode().getMaxPlayers())
             .addLore()
-            .addLore("&7Click to manage this lobby.");
+            .addLore("&7( left-click to join )")
+            .addLore("&7( right-click to kill )");
     return itemStack.build();
   }
 
@@ -67,7 +69,46 @@ public class LobbyManager {
     };
   }
 
+  public void closeAllLobbies() {
+    for (Lobby lobby : lobbies) {
+      killLobby(lobby);
+    }
+  }
+
+  public Optional<Lobby> getLobbyByWorld(World fromWorld) {
+    return lobbies.stream().filter(lobby -> lobby.getWorld().equals(fromWorld)).findFirst();
+  }
+
+  public Set<Lobby> getLobbiesByStatus(LobbyStatus status) {
+    return lobbies.stream()
+        .filter(lobby -> lobby.getStatus() == status)
+        .collect(Collectors.toSet());
+  }
+
+  public void joinLobby(Player player, Lobby lobby) {
+    if (getAvailableLobbies().contains(lobby)) {
+      lobby.join(player);
+      return;
+    }
+    player.sendMessage(TextUtil.format("&cLobby doesnt exist anymore."));
+  }
+
+  public void joinLobby(Player player, String id) {
+    getAvailableLobbies().stream()
+        .filter(lobby -> lobby.getId().equalsIgnoreCase(id))
+        .findFirst()
+        .ifPresentOrElse(
+            lobby -> lobby.join(player),
+            () -> player.sendMessage(TextUtil.format("&cLobby not found!")));
+  }
+
   public void joinLobby(Player player, Gamemode gamemode) {
+    player.closeInventory();
+    if (searchingForLobby.contains(player.getUniqueId())) {
+      player.sendMessage(TextUtil.format("&cAlready searching for a lobby!"));
+      return;
+    }
+    searchingForLobby.add(player.getUniqueId());
     player.sendMessage(TextUtil.format("&7Finding lobby..."));
     Lobby lobby =
         getAvailableLobbies().stream()
@@ -75,6 +116,7 @@ public class LobbyManager {
             .findFirst()
             .orElseGet(() -> generateLobby(gamemode));
 
+    searchingForLobby.remove(player.getUniqueId());
     if (lobby == null) {
       player.sendMessage(
           TextUtil.format(
@@ -96,16 +138,41 @@ public class LobbyManager {
     World lobbyWorld = generateLobbyWorld(randomMap, id);
     Lobby lobby = new Lobby(id, gamemode, randomMap, lobbyWorld);
     addLobby(lobby);
+    lobby.setStatus(LobbyStatus.OPEN);
     return lobby;
   }
 
   private World generateLobbyWorld(Map map, String id) {
     World sourceWorld = map.getWorld();
-    if (sourceWorld == null) {
+    if (sourceWorld == null) { // Ensure the source world from the map object exists
+      Main.getInstance().getLogger().severe("Source world for map '" + map.getId() + "' is null!");
       return null;
     }
-    World world = new WorldCreator(id).copy(sourceWorld).createWorld();
-    world.setAutoSave(false);
+
+    // Save the source world to ensure all recent changes are written to disk
+    sourceWorld.save();
+
+    File sourceFolder = sourceWorld.getWorldFolder();
+    File destinationFolder = new File(Bukkit.getWorldContainer(), id);
+
+    try {
+      copyFolder(sourceFolder, destinationFolder);
+    } catch (IOException e) {
+      Main.getInstance().getLogger().severe("Failed to copy world folder for lobby '" + id + "'");
+      e.printStackTrace();
+      return null;
+    }
+
+    // IMPORTANT: Delete the uid.dat and session.lock files from the new world folder.
+    // This prevents Bukkit from thinking it's the same world and failing to load.
+    new File(destinationFolder, "uid.dat").delete();
+    new File(destinationFolder, "session.lock").delete();
+
+    // Now, create and load the world from the copied folder.
+    World world = new WorldCreator(id).createWorld();
+    if (world != null) {
+      world.setAutoSave(false);
+    }
     return world;
   }
 
@@ -120,32 +187,31 @@ public class LobbyManager {
               .mapToObj(characters::charAt)
               .collect(StringBuilder::new, StringBuilder::append, StringBuilder::append)
               .toString();
-    } while (hasLobby(id));
+    } while (hasLobby(id) || new File(Bukkit.getWorldContainer(), id).exists());
     return id;
   }
 
-  private void killLobby(Lobby lobby) {
+  public void killLobby(Lobby lobby) {
     lobby.setStatus(LobbyStatus.CLOSED);
     lobby
         .getWorld()
         .getPlayers()
         .forEach(
             player -> {
-              player.sendMessage(TextUtil.format("&c&lLobby is closing! Sending you to spawn!"));
-              player.teleport(MainDataCRUD.getInstance().get().getSpawnWorld().getSpawnLocation());
+              lobby.leave(player);
+              player.sendMessage(TextUtil.format("&c&lLobby is closing! &cSending you to spawn!"));
+              player.teleport(MainDataCRUD.getInstance().get().getSpawn());
             });
-    Bukkit.getScheduler()
-        .scheduleSyncDelayedTask(
-            Main.getInstance(),
-            () -> {
-              World world = lobby.getWorld();
-              if (world != null) {
-                Bukkit.unloadWorld(world, false);
-                deleteWorldFolder(world.getWorldFolder());
-              }
-              removeLobby(lobby);
-            },
-            20L);
+    World world = lobby.getWorld();
+    if (world != null) {
+      Bukkit.unloadWorld(world, false);
+      try {
+        deleteWorldFolder(world.getWorldFolder());
+      } catch (IOException e) {
+        Main.getInstance().getLogger().severe("Failed to delete world folder: " + world.getName());
+      }
+    }
+    removeLobby(lobby);
   }
 
   /**
@@ -154,7 +220,7 @@ public class LobbyManager {
    * @param path The File object for the folder to delete.
    * @return true if the folder was successfully deleted, false otherwise.
    */
-  private boolean deleteWorldFolder(File path) {
+  private boolean deleteWorldFolder(File path) throws IOException {
     if (path.exists()) {
       File[] files = path.listFiles();
       if (files != null) {
@@ -162,12 +228,33 @@ public class LobbyManager {
           if (file.isDirectory()) {
             deleteWorldFolder(file);
           } else {
-            file.delete();
+            Files.delete(file.toPath());
           }
         }
       }
     }
-    return path.delete();
+    return Files.deleteIfExists(path.toPath());
+  }
+
+  private void copyFolder(File source, File destination) throws IOException {
+    if (source.isDirectory()) {
+      if (!destination.exists()) {
+        destination.mkdirs();
+      }
+      String[] files = source.list();
+      if (files == null) return;
+      for (String file : files) {
+        // Skip files and folders that are session-specific or contain player data.
+        if (file.equals("session.lock") || file.equals("uid.dat") || file.equals("playerdata")) {
+          continue;
+        }
+        File srcFile = new File(source, file);
+        File destFile = new File(destination, file);
+        copyFolder(srcFile, destFile);
+      }
+    } else {
+      Files.copy(source.toPath(), destination.toPath(), StandardCopyOption.REPLACE_EXISTING);
+    }
   }
 
   public HashSet<Lobby> getLobbies() {
@@ -180,14 +267,24 @@ public class LobbyManager {
         .collect(Collectors.toSet());
   }
 
+  public Set<Lobby> getLobbyByGamemodeAndStatus(Gamemode gamemode, LobbyStatus status) {
+    return getAvailableLobbies().stream()
+        .filter((lobby) -> lobby.getGamemode().equals(gamemode) && lobby.getStatus().equals(status))
+        .collect(Collectors.toSet());
+  }
+
   public Set<Lobby> getAvailableLobbies() {
     return lobbies.stream()
         .filter(
             (lobby) ->
                 lobby.getStatus().equals(LobbyStatus.OPEN)
                     || (lobby.getStatus().equals(LobbyStatus.STARTING)
-                        && lobby.getGamemode().getMaxPlayers() < lobby.getProfiles().size()))
+                        && lobby.getProfiles().size() < lobby.getGamemode().getMaxPlayers()))
         .collect(Collectors.toSet());
+  }
+
+  public Set<World> getAllLobbyWorlds() {
+    return lobbies.stream().map(Lobby::getWorld).collect(Collectors.toSet());
   }
 
   public void addLobby(Lobby lobby) {

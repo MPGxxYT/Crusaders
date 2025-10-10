@@ -1,6 +1,9 @@
 package me.mortaldev.crusaders.menus;
 
 import me.mortaldev.crusaders.menus.basicmenu.MenuData;
+import me.mortaldev.crusaders.menus.lobbies.LobbiesMenu;
+import me.mortaldev.crusaders.menus.maps.MapsMenu;
+import me.mortaldev.crusaders.menus.template.TemplatesMenu;
 import me.mortaldev.crusaders.utils.ItemStackHelper;
 import me.mortaldev.crusaders.utils.TextUtil;
 import me.mortaldev.menuapi.GUIManager;
@@ -36,6 +39,7 @@ public class AdminMenu extends InventoryGUI {
         .consumer(
             event -> {
               Player player = (Player) event.getWhoClicked();
+              GUIManager.getInstance().openGUI(new MapsMenu(new MenuData()), player);
             });
   }
 
@@ -65,6 +69,7 @@ public class AdminMenu extends InventoryGUI {
         .consumer(
             event -> {
               Player player = (Player) event.getWhoClicked();
+              GUIManager.getInstance().openGUI(new TemplatesMenu(new MenuData()), player);
             });
   }
 }

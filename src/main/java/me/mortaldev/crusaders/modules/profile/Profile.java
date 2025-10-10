@@ -1,5 +1,7 @@
 package me.mortaldev.crusaders.modules.profile;
 
+import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import me.mortaldev.crudapi.CRUD;
 
 import java.util.function.Consumer;
@@ -9,9 +11,14 @@ public class Profile implements CRUD.Identifiable {
   private final StatsContainer stats;
   private long coins;
 
-  public Profile(String uuid, StatsContainer stats) {
+  @JsonCreator
+  public Profile(@JsonProperty("uuid") String uuid, @JsonProperty("stats") StatsContainer stats) {
     this.uuid = uuid;
     this.stats = stats == null ? new StatsContainer() : stats;
+  }
+
+  public static Profile create(String uuid) {
+    return new Profile(uuid, new StatsContainer());
   }
 
   public long getCoins() {
@@ -26,10 +33,6 @@ public class Profile implements CRUD.Identifiable {
     this.coins += coins;
   }
 
-  public static Profile create(String uuid) {
-    return new Profile(uuid, new StatsContainer());
-  }
-
   public StatsContainer getStats() {
     return stats;
   }
@@ -39,6 +42,7 @@ public class Profile implements CRUD.Identifiable {
   }
 
   @Override
+  @JsonProperty("uuid")
   public String getId() {
     return uuid;
   }
