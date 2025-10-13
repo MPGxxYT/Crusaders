@@ -7,16 +7,18 @@ import co.aikar.commands.annotation.Default;
 import co.aikar.commands.annotation.Subcommand;
 import me.mortaldev.crusaders.modules.lobby.LobbyManager;
 import me.mortaldev.crusaders.modules.main.MainDataCRUD;
+import me.mortaldev.crusaders.modules.spawn.SpawnManager;
 import org.bukkit.entity.Player;
 
 @CommandAlias("spawn")
 public class SpawnCommand extends BaseCommand {
+
   @Default
   public void spawn(Player player) {
     LobbyManager.getInstance()
         .getLobbyByWorld(player.getWorld())
         .ifPresent(lobby -> lobby.leave(player));
-    player.teleport(MainDataCRUD.getInstance().get().getSpawn());
+    SpawnManager.getInstance().teleportSpawn(player);
   }
 
   @Subcommand("set")

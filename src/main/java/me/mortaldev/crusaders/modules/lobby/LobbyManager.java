@@ -32,12 +32,14 @@ public class LobbyManager {
   }
 
   private final HashSet<Lobby> lobbies;
+  private Map lastGeneratedMap;
 
   private LobbyManager() {
     lobbies = new HashSet<>();
   }
 
-  private Set<UUID> searchingForLobby = new HashSet<>();
+  private final Set<UUID> searchingForLobby = new HashSet<>();
+  private final HashMap<Lobby, Integer> scheduledLobbies = new HashMap<>();
 
   public ItemStack getLobbyDisplayStack(Lobby lobby) {
     LobbyStatus status = lobby.getStatus();
@@ -70,7 +72,7 @@ public class LobbyManager {
   }
 
   public void closeAllLobbies() {
-    for (Lobby lobby : lobbies) {
+    for (Lobby lobby : new ArrayList<>(lobbies)) {
       killLobby(lobby);
     }
   }
@@ -127,6 +129,27 @@ public class LobbyManager {
     lobby.join(player);
   }
 
+  public void startDeleteTimer(Lobby lobby) {
+    scheduledLobbies.put(
+        lobby,
+        Bukkit.getScheduler()
+            .scheduleSyncRepeatingTask(
+                Main.getInstance(),
+                () -> {
+                  if (lobbies.contains(lobby) && lobby.getPlayers().isEmpty()) {
+                    killLobby(lobby);
+                  }
+                },
+                0,
+                20 * 15));
+  }
+
+  public void cancelDeleteTimer(Lobby lobby) {
+    if (scheduledLobbies.containsKey(lobby)) {
+      Bukkit.getScheduler().cancelTask(scheduledLobbies.remove(lobby));
+    }
+  }
+
   private Lobby generateLobby(Gamemode gamemode) {
     String id = generateLobbyId();
     Set<Map> maps = MapManager.getInstance().getByGamemode(gamemode);
@@ -135,10 +158,15 @@ public class LobbyManager {
     }
     List<Map> mapList = new ArrayList<>(maps);
     Map randomMap = mapList.get(new Random().nextInt(mapList.size()));
+    while (randomMap == lastGeneratedMap) {
+      randomMap = mapList.get(new Random().nextInt(mapList.size()));
+    }
+    lastGeneratedMap = randomMap;
     World lobbyWorld = generateLobbyWorld(randomMap, id);
     Lobby lobby = new Lobby(id, gamemode, randomMap, lobbyWorld);
     addLobby(lobby);
     lobby.setStatus(LobbyStatus.OPEN);
+    startDeleteTimer(lobby);
     return lobby;
   }
 
@@ -192,6 +220,7 @@ public class LobbyManager {
   }
 
   public void killLobby(Lobby lobby) {
+    lobby.getiMatch().end();
     lobby.setStatus(LobbyStatus.CLOSED);
     lobby
         .getWorld()
@@ -293,6 +322,9 @@ public class LobbyManager {
 
   public void removeLobby(Lobby lobby) {
     lobbies.remove(lobby);
+    if (scheduledLobbies.containsKey(lobby)) {
+      Bukkit.getScheduler().cancelTask(scheduledLobbies.remove(lobby));
+    }
   }
 
   public Optional<Lobby> getLobby(String id) {

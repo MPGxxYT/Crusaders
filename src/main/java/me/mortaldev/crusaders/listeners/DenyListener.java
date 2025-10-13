@@ -1,16 +1,16 @@
 package me.mortaldev.crusaders.listeners;
 
 import me.mortaldev.crusaders.modules.main.MainDataCRUD;
-import me.mortaldev.crusaders.utils.TextUtil;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Location;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.EntityType;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
+import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.player.PlayerAdvancementDoneEvent;
-import org.bukkit.event.player.PlayerJoinEvent;
-import org.bukkit.event.player.PlayerQuitEvent;
 
-//Used to disable, deny or silence any normal mc stuff we dont want. Like achievements for example
+// Used to disable, deny or silence any normal mc stuff we dont want. Like achievements for example
 public class DenyListener implements Listener {
 
   @EventHandler
@@ -21,18 +21,20 @@ public class DenyListener implements Listener {
     }
   }
 
+  // SPAWN DAMAGE & TELEPORT
   @EventHandler
-  public void onJoin(PlayerJoinEvent event) {
-    event.joinMessage(Component.empty());
+  public void onDamage(EntityDamageEvent event) {
+    if (!event.getEntityType().equals(EntityType.PLAYER)) {
+      return;
+    }
+    Entity entity = event.getEntity();
     Location spawn = MainDataCRUD.getInstance().get().getSpawn();
-    spawn.getWorld().sendMessage(TextUtil.format("&e"+event.getPlayer().getName()+"&7 has entered CTF."));
-    event.getPlayer().teleport(spawn);
+    if (!entity.getWorld().equals(spawn.getWorld())) {
+      return;
+    }
+    if (entity.getY() < 0) {
+      entity.teleport(spawn);
+    }
+    event.setCancelled(true);
   }
-
-  @EventHandler
-  public void onQuit(PlayerQuitEvent event) {
-    event.quitMessage(Component.empty());
-    MainDataCRUD.getInstance().get().getSpawnWorld().sendMessage(TextUtil.format("&e"+event.getPlayer().getName()+"&7 left CTF."));
-  }
-
 }

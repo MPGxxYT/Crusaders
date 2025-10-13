@@ -1,6 +1,7 @@
 package me.mortaldev.crusaders.menus;
 
 import me.mortaldev.crusaders.menus.basicmenu.MenuData;
+import me.mortaldev.crusaders.menus.classes.ClassesMenu;
 import me.mortaldev.crusaders.menus.lobbies.LobbiesMenu;
 import me.mortaldev.crusaders.menus.maps.MapsMenu;
 import me.mortaldev.crusaders.menus.template.TemplatesMenu;
@@ -23,9 +24,25 @@ public class AdminMenu extends InventoryGUI {
   @Override
   public void decorate(Player player) {
     addButton(10, MapsButton());
-    addButton(13, LobbiesButton());
-    addButton(16, TemplatesButton());
+    addButton(12, LobbiesButton());
+    addButton(14, TemplatesButton());
+    addButton(16, ClassesButton());
     super.decorate(player);
+  }
+
+  private InventoryButton ClassesButton() {
+    return new InventoryButton()
+        .creator(
+            player ->
+                ItemStackHelper.builder(Material.NETHER_STAR)
+                    .name("&3&lClasses")
+                    .addLore("&7Edit and manage classes.")
+                    .build())
+        .consumer(
+            event -> {
+              Player player = (Player) event.getWhoClicked();
+              GUIManager.getInstance().openGUI(new ClassesMenu(new MenuData()), player);
+            });
   }
 
   private InventoryButton MapsButton() {

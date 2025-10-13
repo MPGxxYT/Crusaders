@@ -36,7 +36,7 @@ public class PlayMenu extends InventoryGUI {
         .name("&3&l" + gamemode.getDisplayName())
         .addLore(gamemode.getDescription())
         .addLore()
-        .addLore("&3" + total + " &fPlaying")
+        .addLore("&3  " + total + " &fPlaying")
         .addLore()
         .addLore("&7( click to play )")
         .addItemFlags(ItemFlag.HIDE_ATTRIBUTES)

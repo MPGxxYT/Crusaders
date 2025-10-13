@@ -21,6 +21,11 @@ public interface ISidebarContext {
   List<String> getSidebarLines();
 
   /**
+   * @return The list of un-parsed lines for the sidebar template.
+   */
+  String getSidebarTitle();
+
+  /**
    * Provides the initial set of placeholder data for a player entering this context.
    * @param player The player for whom the data is being generated. Can be null if no player-specific data is needed initially.
    * @return A {@link PlaceholderData} object with initial values.

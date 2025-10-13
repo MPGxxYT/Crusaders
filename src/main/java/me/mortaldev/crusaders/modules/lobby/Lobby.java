@@ -178,6 +178,7 @@ public class Lobby implements CRUD.Identifiable, ISidebarContext {
   }
 
   public void startMatch() {
+    LobbyManager.getInstance().cancelDeleteTimer(this);
     status = LobbyStatus.ACTIVE;
     iMatch = new CTFMatch(this);
     iMatch.start();
@@ -207,6 +208,11 @@ public class Lobby implements CRUD.Identifiable, ISidebarContext {
   @Override
   public List<String> getSidebarLines() {
     return MainConfig.getInstance().getLobbySidebarText();
+  }
+
+  @Override
+  public String getSidebarTitle() {
+    return MainConfig.getInstance().getLobbySidebarTitle();
   }
 
   @Override

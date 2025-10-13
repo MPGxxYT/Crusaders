@@ -1,5 +1,6 @@
 package me.mortaldev.crusaders.modules.sidebar;
 
+import io.papermc.paper.scoreboard.numbers.NumberFormat;
 import me.mortaldev.crusaders.utils.TextUtil;
 import org.bukkit.Bukkit;
 import org.bukkit.scoreboard.*;
@@ -30,6 +31,7 @@ public class Sidebar {
     objective =
         board.registerNewObjective(id, Criteria.DUMMY, TextUtil.format(title), RenderType.INTEGER);
     objective.setDisplaySlot(DisplaySlot.SIDEBAR);
+    objective.numberFormat(NumberFormat.blank());
     update(placeholderData);
   }
 

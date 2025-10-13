@@ -45,10 +45,6 @@ public class Utils {
     if (replacementMaterial == null) {
       throw new IllegalArgumentException("Replacement material cannot be null.");
     }
-    if (materialsToReplace == null || materialsToReplace.isEmpty()) {
-      // If no specific materials are provided, the request implies no blocks should be replaced.
-      return Collections.emptyMap();
-    }
     if (thickness < 0) {
       throw new IllegalArgumentException("Thickness cannot be negative.");
     }
@@ -81,15 +77,20 @@ public class Utils {
       for (int y = minY; y <= maxY; y++) {
         for (int z = minZ; z <= maxZ; z++) {
           Block block = world.getBlockAt(x, y, z);
-          if (materialsToReplace.contains(block.getType())) {
+          if (materialsToReplace.isEmpty()) {
             originalBlocks.put(block.getLocation(), block.getBlockData());
-            block.setBlockData(replacementData, false); // false = no physics update, faster
+            block.setBlockData(replacementData, false);
+          } else if (materialsToReplace.contains(block.getType())) {
+            originalBlocks.put(block.getLocation(), block.getBlockData());
+            block.setBlockData(replacementData, false);
           }
         }
       }
     }
     return originalBlocks;
   }
+
+
 
   /**
    * Reverts a set of blocks to their original state.

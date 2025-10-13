@@ -9,7 +9,10 @@ import java.util.function.Consumer;
 public class Profile implements CRUD.Identifiable {
   private final String uuid;
   private final StatsContainer stats;
+  private String classesID;
+  private int level;
   private long coins;
+  private long credits;
 
   @JsonCreator
   public Profile(@JsonProperty("uuid") String uuid, @JsonProperty("stats") StatsContainer stats) {
@@ -18,7 +21,40 @@ public class Profile implements CRUD.Identifiable {
   }
 
   public static Profile create(String uuid) {
-    return new Profile(uuid, new StatsContainer());
+    Profile profile = new Profile(uuid, new StatsContainer());
+    profile.setClassesID("speedster");
+    profile.setLevel(0);
+    profile.setCoins(0);
+    profile.setCredits(0);
+    return profile;
+  }
+
+  public long getCredits() {
+    return credits;
+  }
+
+  public void setCredits(long credits) {
+    this.credits = credits;
+  }
+
+  public int getLevel() {
+    return level;
+  }
+
+  public void setLevel(int level) {
+    this.level = level;
+  }
+
+  public String getUuid() {
+    return uuid;
+  }
+
+  public String getClassesID() {
+    return classesID;
+  }
+
+  public void setClassesID(String classesID) {
+    this.classesID = classesID;
   }
 
   public long getCoins() {

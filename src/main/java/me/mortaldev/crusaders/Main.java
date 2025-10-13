@@ -1,5 +1,6 @@
 package me.mortaldev.crusaders;
 
+import java.lang.reflect.Method;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
@@ -7,19 +8,24 @@ import java.util.HashSet;
 import java.util.stream.Collectors;
 
 import co.aikar.commands.PaperCommandManager;
+import com.fasterxml.jackson.annotation.JsonSubTypes;
 import me.mortaldev.YAML;
 import me.mortaldev.crudapi.loading.CRUDRegistry;
 import me.mortaldev.crusaders.commands.CrusaderCommand;
 import me.mortaldev.crusaders.commands.PlayCommand;
 import me.mortaldev.crusaders.commands.SpawnCommand;
+import me.mortaldev.crusaders.commands.TagCheckCommand;
 import me.mortaldev.crusaders.configs.MainConfig;
 import me.mortaldev.crusaders.listeners.DenyListener;
 import me.mortaldev.crusaders.listeners.LobbyListener;
 import me.mortaldev.crusaders.listeners.TemplatePointPrompt;
 import me.mortaldev.crusaders.listeners.PerWorldController;
+import me.mortaldev.crusaders.modules.classes.trait.Listen;
+import me.mortaldev.crusaders.modules.classes.trait.Trait;
 import me.mortaldev.crusaders.modules.lobby.LobbyManager;
 import me.mortaldev.crusaders.modules.maps.Map;
 import me.mortaldev.crusaders.modules.maps.MapManager;
+import me.mortaldev.crusaders.modules.spawn.SpawnManager;
 import me.mortaldev.crusaders.modules.template.Template;
 import me.mortaldev.crusaders.modules.template.TemplateManager;
 import me.mortaldev.crusaders.serializers.*;
@@ -29,6 +35,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Sound;
 import org.bukkit.World;
+import org.bukkit.event.Listener;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -196,6 +203,8 @@ public final class Main extends JavaPlugin {
     getServer().getPluginManager().registerEvents(new PerWorldController(this), this);
     getServer().getPluginManager().registerEvents(new LobbyListener(), this);
     getServer().getPluginManager().registerEvents(new DenyListener(), this);
+    getServer().getPluginManager().registerEvents(SpawnManager.getInstance(), this);
+    registerListeners();
 
     // COMMANDS
     commandManager
@@ -218,6 +227,7 @@ public final class Main extends JavaPlugin {
     commandManager.registerCommand(new CrusaderCommand());
     commandManager.registerCommand(new PlayCommand());
     commandManager.registerCommand(new SpawnCommand());
+    commandManager.registerCommand(new TagCheckCommand());
 
     getLogger().info(LABEL + " Enabled");
   }
@@ -226,5 +236,43 @@ public final class Main extends JavaPlugin {
   public void onDisable() {
     getLogger().info(LABEL + " Disabled");
     LobbyManager.getInstance().closeAllLobbies();
+  }
+
+  /**
+   * Uses reflection to find all Trait subclasses that implement the {@link Listen} interface and
+   * automatically registers them as event listeners.
+   */
+  private void registerListeners() {
+    log("Scanning for listeners to register...");
+    JsonSubTypes subTypes = Trait.class.getAnnotation(JsonSubTypes.class);
+    if (subTypes == null) {
+      warn("Could not find @JsonSubTypes on Trait.class. Listeners will not be auto-registered.");
+      return;
+    }
+
+    int count = 0;
+    for (JsonSubTypes.Type subType : subTypes.value()) {
+      Class<?> clazz = subType.value();
+      // Check if the class implements our Listen interface
+      if (Listen.class.isAssignableFrom(clazz)) {
+        try {
+          // Get the public static 'getInstance()' method
+          Method getInstanceMethod = clazz.getMethod("getInstance");
+          // Invoke the static method to get the singleton instance
+          Object instance = getInstanceMethod.invoke(null);
+          // Register the instance as a listener
+          getServer().getPluginManager().registerEvents((Listener) instance, this);
+          log(" -> Registered listener: " + clazz.getSimpleName());
+          count++;
+        } catch (Exception e) {
+          warn(
+              "Failed to auto-register listener for "
+                  + clazz.getSimpleName()
+                  + ". Make sure it has a public static 'getInstance()' method.");
+          getLogger().severe(e.getMessage());
+        }
+      }
+    }
+    log("Successfully registered " + count + " listeners.");
   }
 }

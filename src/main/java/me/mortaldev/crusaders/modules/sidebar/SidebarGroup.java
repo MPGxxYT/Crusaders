@@ -8,8 +8,8 @@ import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Manages a group of sidebars for a specific {@link ISidebarContext}.
- * This class is responsible for creating, removing, and updating all sidebars within its group.
+ * Manages a group of sidebars for a specific {@link ISidebarContext}. This class is responsible for
+ * creating, removing, and updating all sidebars within its group.
  */
 public class SidebarGroup {
 
@@ -30,8 +30,8 @@ public class SidebarGroup {
 
     Sidebar sidebar =
         new Sidebar(
-            context.getContextId() + "_" + player.getName(), // Unique ID for the scoreboard objective
-            MainConfig.getInstance().getLobbySidebarTitle(), // Assuming title is globally configured for now
+            context.getContextId() + "_" + player.getName(),
+            context.getSidebarTitle(),
             context.getSidebarLines(),
             placeholderData);
 
@@ -66,8 +66,13 @@ public class SidebarGroup {
     playerSidebars.get(player).update(placeholder, value);
   }
 
+  public Map<Player, Sidebar> getPlayerSidebars() {
+    return playerSidebars;
+  }
+
   /**
    * Retrieves the specific sidebar instance for a given player in this group.
+   *
    * @param player The player whose sidebar is requested.
    * @return An Optional containing the player's {@link Sidebar}, or empty if not found.
    */

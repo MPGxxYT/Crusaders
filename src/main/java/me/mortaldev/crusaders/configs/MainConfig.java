@@ -30,6 +30,9 @@ public class MainConfig extends AbstractConfig {
       new ConfigValue<>("ctf-build-sidebar-title", "");
   private ConfigValue<List<String>> ctfBuildSidebarText =
       new ConfigValue<>("ctf-build-sidebar-text", new ArrayList<>());
+  private ConfigValue<String> spawnSidebarTitle = new ConfigValue<>("spawn-sidebar-title", "");
+  private ConfigValue<List<String>> spawnSidebarText =
+      new ConfigValue<>("spawn-sidebar-text", new ArrayList<>());
 
   @Override
   public void log(String message) {
@@ -54,6 +57,16 @@ public class MainConfig extends AbstractConfig {
     ctfPvpSidebarTitle = getConfigValue(ctfPvpSidebarTitle);
     ctfBuildSidebarText = getConfigValue(ctfBuildSidebarText);
     ctfBuildSidebarTitle = getConfigValue(ctfBuildSidebarTitle);
+    spawnSidebarText = getConfigValue(spawnSidebarText);
+    spawnSidebarTitle = getConfigValue(spawnSidebarTitle);
+  }
+
+  public List<String> getSpawnSidebarText() {
+    return spawnSidebarText.getValue();
+  }
+
+  public String getSpawnSidebarTitle() {
+    return spawnSidebarTitle.getValue();
   }
 
   public List<String> getLobbySidebarText() {

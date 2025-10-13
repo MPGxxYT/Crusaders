@@ -10,7 +10,10 @@ public enum Placeholder {
   BLUE_SCORE("blue_score"),
   RED_FLAG_STATUS("red_flag_status"),
   BLUE_FLAG_STATUS("blue_flag_status"),
-  PLAYER_TEAM("player_team");
+  PLAYER_TEAM("player_team"),
+  PLAYER_LEVEL("player_level"),
+  PLAYER_COINS("player_coins"),
+  PLAYER_CREDITS("player_credits");
 
   private final String variableName;
 
