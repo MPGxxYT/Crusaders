@@ -1,10 +1,10 @@
 package me.mortaldev.crusaders.modules.spawn;
 
+import java.util.List;
 import me.mortaldev.crusaders.configs.SidebarConfig;
 import me.mortaldev.crusaders.menus.PlayMenu;
 import me.mortaldev.crusaders.modules.buttons.Button;
 import me.mortaldev.crusaders.modules.buttons.ButtonManager;
-import me.mortaldev.crusaders.modules.lobby.LobbyManager;
 import me.mortaldev.crusaders.modules.main.MainData;
 import me.mortaldev.crusaders.modules.main.MainDataCRUD;
 import me.mortaldev.crusaders.modules.profile.Profile;
@@ -31,8 +31,6 @@ import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
 
-import java.util.List;
-
 public class SpawnManager implements ISidebarContext, Listener {
 
   public static final MainData MAIN_DATA = MainDataCRUD.getInstance().get();
@@ -45,8 +43,7 @@ public class SpawnManager implements ISidebarContext, Listener {
     return Singleton.INSTANCE;
   }
 
-  private SpawnManager() {
-  }
+  private SpawnManager() {}
 
   public void init() {
     Button playButton =

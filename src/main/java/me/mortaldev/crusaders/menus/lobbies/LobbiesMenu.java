@@ -1,9 +1,14 @@
 package me.mortaldev.crusaders.menus.lobbies;
 
+import java.util.Comparator;
+import java.util.List;
+import java.util.Set;
+import java.util.function.Consumer;
+import java.util.function.Predicate;
 import me.mortaldev.crusaders.menus.AdminMenu;
 import me.mortaldev.crusaders.menus.basicmenu.BasicMenu;
-import me.mortaldev.crusaders.menus.basicmenu.MenuData;
 import me.mortaldev.crusaders.menus.basicmenu.EnumFilter;
+import me.mortaldev.crusaders.menus.basicmenu.MenuData;
 import me.mortaldev.crusaders.menus.basicmenu.OrderOption;
 import me.mortaldev.crusaders.menus.factories.ConfirmMenu;
 import me.mortaldev.crusaders.modules.Gamemode;
@@ -16,12 +21,6 @@ import org.bukkit.Sound;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.inventory.ItemStack;
-
-import java.util.Comparator;
-import java.util.List;
-import java.util.Set;
-import java.util.function.Consumer;
-import java.util.function.Predicate;
 
 public class LobbiesMenu extends BasicMenu<Lobby> {
 

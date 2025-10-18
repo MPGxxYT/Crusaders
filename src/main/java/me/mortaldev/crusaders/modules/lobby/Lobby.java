@@ -1,10 +1,15 @@
 package me.mortaldev.crusaders.modules.lobby;
 
+import java.util.*;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.stream.Collectors;
 import me.mortaldev.crudapi.CRUD;
 import me.mortaldev.crusaders.Main;
 import me.mortaldev.crusaders.configs.SidebarConfig;
 import me.mortaldev.crusaders.match.IMatch;
-import me.mortaldev.crusaders.match.ctf.CTFMatch;
 import me.mortaldev.crusaders.match.ctf.CTFTeam;
 import me.mortaldev.crusaders.modules.Gamemode;
 import me.mortaldev.crusaders.modules.buttons.Button;
@@ -21,16 +26,7 @@ import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
-import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
-import org.bukkit.scoreboard.Team;
-
-import java.util.*;
-import java.util.concurrent.Executors;
-import java.util.concurrent.ScheduledExecutorService;
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicInteger;
-import java.util.stream.Collectors;
 
 public class Lobby implements CRUD.Identifiable, ISidebarContext {
 
@@ -113,30 +109,42 @@ public class Lobby implements CRUD.Identifiable, ISidebarContext {
     return new Button(buttonId)
         .creator(
             player -> {
-              long teamSize = getPlayers().stream().filter(p -> preferredTeam.get(p) == team).count();
+              long teamSize =
+                  getPlayers().stream().filter(p -> preferredTeam.get(p) == team).count();
               return ItemStackHelper.builder(team.getItemMaterial())
-                    .name(team.getColorCode() +"Join " +  "&l" + team.getName() + " Team")
-                    .addLore(
-                        "&7Click to join " + team.getColorCode() + "&l" + team.getName() + " Team.")
-                    .addLore("&7Teams will auto balance if uneven.")
-                    .addLore("")
-                    .addLore("&fPlayers: " + team.getColorCode() + teamSize)
-                    .build();
+                  .name(team.getColorCode() + "Join " + "&l" + team.getName() + " Team")
+                  .addLore(
+                      "&7Click to join " + team.getColorCode() + "&l" + team.getName() + " Team.")
+                  .addLore("&7Teams will auto balance if uneven.")
+                  .addLore("")
+                  .addLore("&fPlayers: " + team.getColorCode() + teamSize)
+                  .build();
             })
         .consumer(
             event -> {
-              if (preferredTeam.containsKey(event.getPlayer()) && preferredTeam.get(event.getPlayer()).equals(team)) {
+              if (preferredTeam.containsKey(event.getPlayer())
+                  && preferredTeam.get(event.getPlayer()).equals(team)) {
                 event
                     .getPlayer()
-                    .sendMessage(TextUtil.format("&7You're already on the " + team.getColorCode() + "&l"+ team.getName() + " Team&7."));
+                    .sendMessage(
+                        TextUtil.format(
+                            "&7You're already on the "
+                                + team.getColorCode()
+                                + "&l"
+                                + team.getName()
+                                + " Team&7."));
                 return;
               }
               preferredTeam.remove(event.getPlayer());
               preferredTeam.put(event.getPlayer(), team);
               event
                   .getPlayer()
-                  .sendMessage(TextUtil.format(team.getColorCode() + "You joined &l" + team.getName() + " Team!"));
-              event.getPlayer().sendMessage(TextUtil.format("&7Teams will auto balance if uneven."));
+                  .sendMessage(
+                      TextUtil.format(
+                          team.getColorCode() + "You joined &l" + team.getName() + " Team!"));
+              event
+                  .getPlayer()
+                  .sendMessage(TextUtil.format("&7Teams will auto balance if uneven."));
 
               // Trigger an update for both team buttons for all players in the lobby
               ButtonManager.getInstance().updateButton(id + "_team_red");

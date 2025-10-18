@@ -2,6 +2,8 @@ package me.mortaldev.crusaders.commands;
 
 import co.aikar.commands.BaseCommand;
 import co.aikar.commands.annotation.*;
+import java.util.Optional;
+import java.util.concurrent.atomic.AtomicInteger;
 import me.mortaldev.crusaders.configs.AbilitiesConfig;
 import me.mortaldev.crusaders.configs.MainConfig;
 import me.mortaldev.crusaders.configs.SidebarConfig;
@@ -22,9 +24,6 @@ import org.bukkit.Bukkit;
 import org.bukkit.World;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
-
-import java.util.Optional;
-import java.util.concurrent.atomic.AtomicInteger;
 
 @CommandAlias("crusaders||crus")
 public class CrusaderCommand extends BaseCommand {
@@ -80,7 +79,7 @@ public class CrusaderCommand extends BaseCommand {
                       }
                     }));
     sender.sendMessage(
-        TextUtil.format("Cleared all non-player entities. &7("+count.get()+" Entities)"));
+        TextUtil.format("Cleared all non-player entities. &7(" + count.get() + " Entities)"));
   }
 
   @Subcommand("map")

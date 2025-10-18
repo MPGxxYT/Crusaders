@@ -1,5 +1,8 @@
 package me.mortaldev.crusaders.modules.buttons;
 
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
 import me.mortaldev.crusaders.Main;
 import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Player;
@@ -10,10 +13,6 @@ import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataType;
-
-import java.util.HashMap;
-import java.util.Map;
-import java.util.UUID;
 
 public class ButtonManager implements Listener {
 
@@ -29,14 +28,16 @@ public class ButtonManager implements Listener {
 
   private final Map<String, Button> buttonMap = new HashMap<>();
   private final Map<UUID, Map<Integer, String>> playerButtons = new HashMap<>();
-  private static final NamespacedKey BUTTON_ID_KEY = new NamespacedKey(Main.getInstance(), "button_id");
+  private static final NamespacedKey BUTTON_ID_KEY =
+      new NamespacedKey(Main.getInstance(), "button_id");
 
   public void registerButton(Button button) {
     if (button.getId() == null) {
       throw new IllegalArgumentException("Button ID cannot be null.");
     }
     if (buttonMap.containsKey(button.getId())) {
-      throw new IllegalArgumentException("Button with ID '" + button.getId() + "' is already registered.");
+      throw new IllegalArgumentException(
+          "Button with ID '" + button.getId() + "' is already registered.");
     }
     buttonMap.put(button.getId(), button);
   }
@@ -93,7 +94,8 @@ public class ButtonManager implements Listener {
     }
 
     ItemMeta meta = item.getItemMeta();
-    String buttonId = meta.getPersistentDataContainer().get(BUTTON_ID_KEY, PersistentDataType.STRING);
+    String buttonId =
+        meta.getPersistentDataContainer().get(BUTTON_ID_KEY, PersistentDataType.STRING);
 
     if (buttonId != null) {
       Button button = buttonMap.get(buttonId);

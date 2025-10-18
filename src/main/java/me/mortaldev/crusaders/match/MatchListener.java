@@ -1,5 +1,7 @@
 package me.mortaldev.crusaders.match;
 
+import java.util.HashSet;
+import java.util.Set;
 import me.mortaldev.crusaders.modules.lobby.Lobby;
 import me.mortaldev.crusaders.modules.lobby.LobbyManager;
 import org.bukkit.Material;
@@ -11,9 +13,6 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.event.player.PlayerMoveEvent;
-
-import java.util.HashSet;
-import java.util.Set;
 
 public class MatchListener implements Listener {
 

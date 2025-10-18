@@ -1,12 +1,11 @@
 package me.mortaldev.crusaders.configs;
 
+import java.util.ArrayList;
+import java.util.List;
 import me.mortaldev.AbstractConfig;
 import me.mortaldev.ConfigValue;
 import me.mortaldev.crusaders.Main;
 import org.bukkit.plugin.java.JavaPlugin;
-
-import java.util.ArrayList;
-import java.util.List;
 
 public class SidebarConfig extends AbstractConfig {
 

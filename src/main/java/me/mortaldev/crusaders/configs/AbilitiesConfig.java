@@ -7,7 +7,6 @@ import org.bukkit.plugin.java.JavaPlugin;
 
 public class AbilitiesConfig extends AbstractConfig {
 
-
   // MEDKIT
   private ConfigValue<Integer> medkitTargetRange = new ConfigValue<>("medkit.target-range", 10);
   private ConfigValue<Integer> medkitCooldown = new ConfigValue<>("medkit.cooldown", 20);
@@ -15,7 +14,6 @@ public class AbilitiesConfig extends AbstractConfig {
 
   // WRAITH WATER
   private ConfigValue<Integer> wraithWaterDuration = new ConfigValue<>("wraith-water.duration", 5);
-
 
   private static class Singleton {
     private static final AbilitiesConfig INSTANCE = new AbilitiesConfig();
@@ -42,13 +40,13 @@ public class AbilitiesConfig extends AbstractConfig {
     return Main.getInstance();
   }
 
-  public void loadMedkit(){
+  public void loadMedkit() {
     medkitTargetRange = getConfigValue(medkitTargetRange);
     medkitCooldown = getConfigValue(medkitCooldown);
     medkitTotalCharges = getConfigValue(medkitTotalCharges);
   }
 
-  public void loadWraithWater(){
+  public void loadWraithWater() {
     wraithWaterDuration = getConfigValue(wraithWaterDuration);
   }
 

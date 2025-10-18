@@ -1,6 +1,11 @@
 package me.mortaldev.crusaders.menus.choice;
 
 import com.destroystokyo.paper.MaterialTags;
+import java.awt.*;
+import java.util.*;
+import java.util.List;
+import java.util.function.Consumer;
+import java.util.function.Predicate;
 import me.mortaldev.crusaders.menus.basicmenu.BasicMenu;
 import me.mortaldev.crusaders.menus.basicmenu.EnumFilter;
 import me.mortaldev.crusaders.menus.basicmenu.MenuData;
@@ -14,19 +19,14 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.inventory.ItemStack;
 
-import java.awt.*;
-import java.util.*;
-import java.util.List;
-import java.util.function.Consumer;
-import java.util.function.Predicate;
-
 public class WorldChoiceMenu extends BasicMenu<World> {
 
   private final String title;
   private final Consumer<World> worldConsumer;
   private final World currentWorld;
 
-  public WorldChoiceMenu(String title, Consumer<World> worldConsumer, World currentWorld, MenuData menuData) {
+  public WorldChoiceMenu(
+      String title, Consumer<World> worldConsumer, World currentWorld, MenuData menuData) {
     super(menuData, new HashSet<>(Bukkit.getWorlds()));
     this.title = title;
     this.worldConsumer = worldConsumer;

@@ -1,5 +1,7 @@
 package me.mortaldev.crusaders.modules.maps;
 
+import java.util.Set;
+import java.util.stream.Collectors;
 import me.mortaldev.crudapi.CRUD;
 import me.mortaldev.crudapi.CRUDManager;
 import me.mortaldev.crudapi.loading.AutoRegister;
@@ -9,9 +11,6 @@ import me.mortaldev.crusaders.modules.Gamemode;
 import me.mortaldev.crusaders.utils.ItemStackHelper;
 import org.bukkit.Material;
 import org.bukkit.inventory.ItemStack;
-
-import java.util.Set;
-import java.util.stream.Collectors;
 
 @AutoRegister
 public class MapManager extends CRUDManager<Map> {

@@ -24,10 +24,7 @@ public class LobbyListener implements Listener {
     World toWorld = player.getWorld();
 
     // Find the lobby associated with the world the player is leaving.
-    LobbyManager.getInstance()
-        .getLobbyByWorld(fromWorld)
-        .ifPresent(
-            lobby -> lobby.leave(player));
+    LobbyManager.getInstance().getLobbyByWorld(fromWorld).ifPresent(lobby -> lobby.leave(player));
     // Find the lobby associated with the world the player is entering.
     LobbyManager.getInstance()
         .getLobbyByWorld(toWorld)

@@ -1,5 +1,6 @@
 package me.mortaldev.crusaders.modules;
 
+import java.util.List;
 import me.mortaldev.crusaders.match.IMatch;
 import me.mortaldev.crusaders.match.ctf.CTFMatch;
 import me.mortaldev.crusaders.match.koth.KOTHMatch;
@@ -7,8 +8,6 @@ import me.mortaldev.crusaders.match.tdm.TDMMatch;
 import me.mortaldev.crusaders.menus.basicmenu.MenuData;
 import me.mortaldev.crusaders.modules.lobby.Lobby;
 import org.bukkit.Material;
-
-import java.util.List;
 
 public enum Gamemode implements MenuData.IDisplayName {
   CTF(

@@ -13,5 +13,4 @@ public class PlayCommand extends BaseCommand {
   public void play(Player player) {
     GUIManager.getInstance().openGUI(new PlayMenu(), player);
   }
-
 }

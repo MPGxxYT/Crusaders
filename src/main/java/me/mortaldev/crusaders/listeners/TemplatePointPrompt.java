@@ -1,5 +1,8 @@
 package me.mortaldev.crusaders.listeners;
 
+import java.util.HashMap;
+import java.util.UUID;
+import java.util.function.Consumer;
 import me.mortaldev.crusaders.Main;
 import me.mortaldev.crusaders.utils.TextUtil;
 import org.bukkit.Bukkit;
@@ -8,10 +11,6 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerInteractEvent;
-
-import java.util.HashMap;
-import java.util.UUID;
-import java.util.function.Consumer;
 
 public class TemplatePointPrompt implements Listener {
 
@@ -32,10 +31,13 @@ public class TemplatePointPrompt implements Listener {
     timeout.put(
         player.getUniqueId(),
         Bukkit.getScheduler()
-            .scheduleSyncDelayedTask(Main.getInstance(), () -> {
-              prompts.remove(player.getUniqueId());
-              player.sendMessage(TextUtil.format("&c&lPrompt timed out."));
-            }, 10 * 20L));
+            .scheduleSyncDelayedTask(
+                Main.getInstance(),
+                () -> {
+                  prompts.remove(player.getUniqueId());
+                  player.sendMessage(TextUtil.format("&c&lPrompt timed out."));
+                },
+                10 * 20L));
   }
 
   @EventHandler

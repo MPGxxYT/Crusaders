@@ -1,15 +1,13 @@
 package me.mortaldev.crusaders.utils;
 
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Set;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.data.BlockData;
-
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.Set;
-import java.util.Map;
 
 public class Utils {
 
@@ -90,13 +88,11 @@ public class Utils {
     return originalBlocks;
   }
 
-
-
   /**
    * Reverts a set of blocks to their original state.
    *
-   * @param originalBlocks A map where the key is the block's location and the value is the
-   *     original BlockData to restore.
+   * @param originalBlocks A map where the key is the block's location and the value is the original
+   *     BlockData to restore.
    */
   public static void revertBlocks(Map<Location, BlockData> originalBlocks) {
     if (originalBlocks == null || originalBlocks.isEmpty()) {

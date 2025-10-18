@@ -1,5 +1,9 @@
 package me.mortaldev.crusaders.menus.classes;
 
+import java.util.List;
+import java.util.Set;
+import java.util.function.Consumer;
+import java.util.function.Predicate;
 import me.mortaldev.crusaders.menus.AdminMenu;
 import me.mortaldev.crusaders.menus.basicmenu.BasicMenu;
 import me.mortaldev.crusaders.menus.basicmenu.EnumFilter;
@@ -12,11 +16,6 @@ import org.bukkit.Sound;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.inventory.ItemStack;
-
-import java.util.List;
-import java.util.Set;
-import java.util.function.Consumer;
-import java.util.function.Predicate;
 
 public class ClassesMenu extends BasicMenu<Classes> {
   public ClassesMenu(MenuData menuData) {

@@ -11,14 +11,10 @@ public class KOTHMatch extends AbstractMatch<KOTHMatch> {
   }
 
   @Override
-  public void start() {
-
-  }
+  public void start() {}
 
   @Override
-  public void end() {
-
-  }
+  public void end() {}
 
   @Override
   public boolean isEnded() {
@@ -31,19 +27,13 @@ public class KOTHMatch extends AbstractMatch<KOTHMatch> {
   }
 
   @Override
-  public void addPhase(IMatchPhase<KOTHMatch> phase) {
-
-  }
+  public void addPhase(IMatchPhase<KOTHMatch> phase) {}
 
   @Override
-  public void removePhase(IMatchPhase<KOTHMatch> phase) {
-
-  }
+  public void removePhase(IMatchPhase<KOTHMatch> phase) {}
 
   @Override
-  public void nextPhase() {
-
-  }
+  public void nextPhase() {}
 
   @Override
   public IMatchPhase<KOTHMatch> getCurrentPhase() {
@@ -51,7 +41,5 @@ public class KOTHMatch extends AbstractMatch<KOTHMatch> {
   }
 
   @Override
-  public void setCurrentPhase(IMatchPhase<KOTHMatch> phase) {
-
-  }
+  public void setCurrentPhase(IMatchPhase<KOTHMatch> phase) {}
 }

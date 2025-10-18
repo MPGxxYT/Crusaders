@@ -1,12 +1,17 @@
 package me.mortaldev.crusaders.modules.lobby;
 
+import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
+import java.util.*;
+import java.util.stream.Collectors;
 import me.mortaldev.crusaders.Main;
 import me.mortaldev.crusaders.menus.classes.ClassSelectionMenu;
 import me.mortaldev.crusaders.menus.ultimates.UltimateSelectionMenu;
 import me.mortaldev.crusaders.modules.Gamemode;
 import me.mortaldev.crusaders.modules.buttons.Button;
 import me.mortaldev.crusaders.modules.buttons.ButtonManager;
-import me.mortaldev.crusaders.modules.main.MainDataCRUD;
 import me.mortaldev.crusaders.modules.maps.Map;
 import me.mortaldev.crusaders.modules.maps.MapManager;
 import me.mortaldev.crusaders.modules.spawn.SpawnManager;
@@ -15,17 +20,10 @@ import me.mortaldev.crusaders.utils.TextUtil;
 import me.mortaldev.menuapi.GUIManager;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
-import org.bukkit.WorldCreator;
 import org.bukkit.World;
+import org.bukkit.WorldCreator;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
-
-import java.io.File;
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.StandardCopyOption;
-import java.util.*;
-import java.util.stream.Collectors;
 
 public class LobbyManager {
 
@@ -84,7 +82,8 @@ public class LobbyManager {
                         .build())
             .consumer(
                 event ->
-                    GUIManager.getInstance().openGUI(new UltimateSelectionMenu(), event.getPlayer()));
+                    GUIManager.getInstance()
+                        .openGUI(new UltimateSelectionMenu(), event.getPlayer()));
 
     ButtonManager.getInstance().registerButton(classSelector);
     ButtonManager.getInstance().registerButton(ultimateSelector);

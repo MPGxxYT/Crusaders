@@ -10,29 +10,29 @@ public class ProfileCRUD extends CRUD<Profile> {
   private static final String PATH = Main.getInstance().getDataFolder() + "/profiles/";
 
   private static class Singleton {
-      private static final ProfileCRUD INSTANCE = new ProfileCRUD();
+    private static final ProfileCRUD INSTANCE = new ProfileCRUD();
   }
 
   public static ProfileCRUD getInstance() {
-      return Singleton.INSTANCE;
+    return Singleton.INSTANCE;
   }
 
   private ProfileCRUD() {
-      super(Jackson.getInstance());
+    super(Jackson.getInstance());
   }
 
   @Override
   public Class<Profile> getClazz() {
-      return Profile.class;
+    return Profile.class;
   }
 
   @Override
   public CRUDAdapters getCRUDAdapters() {
-      return new CRUDAdapters();
+    return new CRUDAdapters();
   }
 
   @Override
   public String getPath() {
-      return PATH;
+    return PATH;
   }
 }

@@ -1,5 +1,6 @@
 package me.mortaldev.crusaders.menus.maps;
 
+import java.util.Collections;
 import me.mortaldev.crusaders.Main;
 import me.mortaldev.crusaders.menus.basicmenu.MenuData;
 import me.mortaldev.crusaders.menus.choice.GamemodeChoiceMenu;
@@ -17,8 +18,6 @@ import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.Inventory;
-
-import java.util.Collections;
 
 public class MapsManageMenu extends InventoryGUI {
 

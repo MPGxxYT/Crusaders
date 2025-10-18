@@ -1,5 +1,7 @@
 package me.mortaldev.crusaders.modules.classes;
 
+import java.util.ArrayList;
+import java.util.List;
 import me.mortaldev.crudapi.CRUD;
 import me.mortaldev.crudapi.CRUDManager;
 import me.mortaldev.crudapi.loading.AutoRegister;
@@ -9,9 +11,6 @@ import me.mortaldev.crusaders.modules.classes.trait.Ability;
 import me.mortaldev.crusaders.modules.classes.trait.Passive;
 import me.mortaldev.crusaders.utils.ItemStackHelper;
 import org.bukkit.inventory.ItemStack;
-
-import java.util.ArrayList;
-import java.util.List;
 
 @AutoRegister
 public class ClassesManager extends CRUDManager<Classes> {
@@ -41,7 +40,7 @@ public class ClassesManager extends CRUDManager<Classes> {
       passiveLore.add("");
     }
     return ItemStackHelper.builder(classes.getIcon())
-        .name("&3&l"+classes.getName())
+        .name("&3&l" + classes.getName())
         .addLore(
             classes.getDescription() == null || classes.getDescription().isEmpty()
                 ? "&f<no description>"

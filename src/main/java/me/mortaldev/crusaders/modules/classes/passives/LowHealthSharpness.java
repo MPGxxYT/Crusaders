@@ -1,6 +1,8 @@
 package me.mortaldev.crusaders.modules.classes.passives;
 
-import me.mortaldev.crusaders.Main;
+import java.util.HashSet;
+import java.util.Set;
+import java.util.UUID;
 import me.mortaldev.crusaders.modules.classes.trait.Listen;
 import me.mortaldev.crusaders.modules.classes.trait.Passive;
 import me.mortaldev.crusaders.modules.lobby.Lobby;
@@ -12,10 +14,6 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.inventory.ItemStack;
-
-import java.util.HashSet;
-import java.util.Set;
-import java.util.UUID;
 
 public class LowHealthSharpness extends Passive implements Listen {
 

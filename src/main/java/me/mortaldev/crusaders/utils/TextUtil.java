@@ -1,10 +1,8 @@
 package me.mortaldev.crusaders.utils;
 
-
 import java.util.*;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-
 import me.mortaldev.crusaders.Main;
 import me.mortaldev.crusaders.records.Pair;
 import net.kyori.adventure.text.Component;
@@ -13,8 +11,8 @@ import net.kyori.adventure.text.format.TextDecoration;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.kyori.adventure.text.serializer.gson.GsonComponentSerializer;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
-
 import org.bukkit.ChatColor;
+
 /**
  * * Utility class for handling text formatting and manipulation using MiniMessage. Provides methods
  * for formatting strings, removing color and decoration tags, serializing and deserializing
@@ -29,6 +27,7 @@ public class TextUtil {
   /**
    * Translates a string using an alternate color code character into a string that uses the
    * internal {@link ChatColor#COLOR_CHAR} code.
+   *
    * @param textToTranslate the string to translate.
    * @return the translated string.
    */

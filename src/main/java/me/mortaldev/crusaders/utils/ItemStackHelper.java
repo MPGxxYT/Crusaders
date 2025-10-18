@@ -1,9 +1,8 @@
 package me.mortaldev.crusaders.utils;
 
-import java.util.*;
-
 import com.google.common.collect.HashMultimap;
 import com.google.common.collect.Multimap;
+import java.util.*;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Material;
 import org.bukkit.attribute.Attribute;

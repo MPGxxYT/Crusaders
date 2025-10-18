@@ -1,10 +1,9 @@
 package me.mortaldev.crusaders.modules.sidebar;
 
-import org.bukkit.Bukkit;
-import org.bukkit.entity.Player;
-
 import java.util.HashMap;
 import java.util.Optional;
+import org.bukkit.Bukkit;
+import org.bukkit.entity.Player;
 
 public class SidebarManager {
   private static class Singleton {

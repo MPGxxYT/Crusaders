@@ -2,9 +2,8 @@ package me.mortaldev.crusaders.modules.profile;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonProperty;
-import me.mortaldev.crusaders.modules.Gamemode;
-
 import java.util.HashMap;
+import me.mortaldev.crusaders.modules.Gamemode;
 
 public class StatsContainer {
 
@@ -15,11 +14,14 @@ public class StatsContainer {
   private final HashMap<Gamemode, Stats> stats;
 
   public StatsContainer() {
-    this.stats = new HashMap<>(){{
-      for (Gamemode gamemode : Gamemode.values()) {
-        put(gamemode, new Stats());
-      }
-    }};
+    this.stats =
+        new HashMap<>() {
+          {
+            for (Gamemode gamemode : Gamemode.values()) {
+              put(gamemode, new Stats());
+            }
+          }
+        };
   }
 
   @JsonProperty("stats")

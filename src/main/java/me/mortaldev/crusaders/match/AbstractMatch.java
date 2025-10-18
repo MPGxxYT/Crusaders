@@ -1,12 +1,11 @@
 package me.mortaldev.crusaders.match;
 
-import me.mortaldev.crusaders.modules.lobby.Lobby;
-import org.bukkit.Material;
-import org.bukkit.block.Block;
-
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.Set;
+import me.mortaldev.crusaders.modules.lobby.Lobby;
+import org.bukkit.Material;
+import org.bukkit.block.Block;
 
 public abstract class AbstractMatch<T extends IMatch<T>> implements IMatch<T> {
 
@@ -33,8 +32,8 @@ public abstract class AbstractMatch<T extends IMatch<T>> implements IMatch<T> {
   }
 
   /**
-   * Defines which block types are allowed to be placed and tracked in this match.
-   * Override this in specific match types to allow block placement.
+   * Defines which block types are allowed to be placed and tracked in this match. Override this in
+   * specific match types to allow block placement.
    */
   @Override
   public Set<Material> getPlaceableBlockTypes() {

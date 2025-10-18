@@ -1,5 +1,10 @@
 package me.mortaldev.crusaders.menus.maps;
 
+import java.util.Comparator;
+import java.util.List;
+import java.util.Set;
+import java.util.function.Consumer;
+import java.util.function.Predicate;
 import me.mortaldev.crusaders.menus.AdminMenu;
 import me.mortaldev.crusaders.menus.basicmenu.BasicMenu;
 import me.mortaldev.crusaders.menus.basicmenu.EnumFilter;
@@ -15,12 +20,6 @@ import org.bukkit.Sound;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.inventory.ItemStack;
-
-import java.util.Comparator;
-import java.util.List;
-import java.util.Set;
-import java.util.function.Consumer;
-import java.util.function.Predicate;
 
 public class MapsMenu extends BasicMenu<Map> {
 
@@ -85,13 +84,18 @@ public class MapsMenu extends BasicMenu<Map> {
       } else if (event.isRightClick()) {
         ItemStack mapItemStack = MapManager.getInstance().getMapItemStack(data);
         mapItemStack = ItemStackHelper.builder(mapItemStack).removeLastLore(2).build();
-        ConfirmMenu confirmMenu = new ConfirmMenu("&7Delete " + data.getId() + "?", mapItemStack, (p2) -> {
-          MapManager.getInstance().remove(data);
-          menuData.reset();
-          GUIManager.getInstance().openGUI(new MapsMenu(menuData), player);
-        }, (p2) -> {
-          GUIManager.getInstance().openGUI(new MapsMenu(menuData), player);
-        });
+        ConfirmMenu confirmMenu =
+            new ConfirmMenu(
+                "&7Delete " + data.getId() + "?",
+                mapItemStack,
+                (p2) -> {
+                  MapManager.getInstance().remove(data);
+                  menuData.reset();
+                  GUIManager.getInstance().openGUI(new MapsMenu(menuData), player);
+                },
+                (p2) -> {
+                  GUIManager.getInstance().openGUI(new MapsMenu(menuData), player);
+                });
         GUIManager.getInstance().openGUI(confirmMenu, player);
       }
     };
@@ -112,7 +116,8 @@ public class MapsMenu extends BasicMenu<Map> {
         new OrderOption<>(
             "gamemode",
             "Gamemode",
-            Comparator.comparing(Map::getGamemode,
+            Comparator.comparing(
+                Map::getGamemode,
                 Comparator.nullsLast(Comparator.comparing(Gamemode::getDisplayName)))),
         new OrderOption<>(
             "rating",

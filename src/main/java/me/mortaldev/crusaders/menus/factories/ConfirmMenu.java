@@ -1,9 +1,6 @@
 package me.mortaldev.crusaders.menus.factories;
 
-
-
 import java.util.function.Consumer;
-
 import me.mortaldev.crusaders.utils.ItemStackHelper;
 import me.mortaldev.crusaders.utils.TextUtil;
 import me.mortaldev.menuapi.InventoryButton;

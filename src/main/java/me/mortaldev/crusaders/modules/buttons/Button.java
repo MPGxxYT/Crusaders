@@ -1,11 +1,10 @@
 package me.mortaldev.crusaders.modules.buttons;
 
+import java.util.function.Consumer;
+import java.util.function.Function;
 import org.bukkit.entity.Player;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.ItemStack;
-
-import java.util.function.Consumer;
-import java.util.function.Function;
 
 public class Button {
   private String id;
@@ -22,7 +21,6 @@ public class Button {
     this.iconCreator = iconCreator;
     return this;
   }
-
 
   public Button consumer(Consumer<PlayerInteractEvent> eventConsumer) {
     this.eventConsumer = eventConsumer;

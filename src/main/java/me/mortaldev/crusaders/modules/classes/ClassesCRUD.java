@@ -10,31 +10,29 @@ public class ClassesCRUD extends CRUD<Classes> {
   private static final String PATH = Main.getInstance().getDataFolder() + "/classes/";
 
   private static class Singleton {
-      private static final ClassesCRUD INSTANCE = new ClassesCRUD();
+    private static final ClassesCRUD INSTANCE = new ClassesCRUD();
   }
 
   public static ClassesCRUD getInstance() {
-      return Singleton.INSTANCE;
+    return Singleton.INSTANCE;
   }
 
   private ClassesCRUD() {
-      super(Jackson.getInstance());
+    super(Jackson.getInstance());
   }
 
   @Override
   public Class<Classes> getClazz() {
-      return Classes.class;
+    return Classes.class;
   }
 
   @Override
   public CRUDAdapters getCRUDAdapters() {
-      return new CRUDAdapters();
+    return new CRUDAdapters();
   }
 
   @Override
   public String getPath() {
-      return PATH;
+    return PATH;
   }
-
 }
-

@@ -1,5 +1,8 @@
 package me.mortaldev.crusaders.modules.template;
 
+import java.util.HashSet;
+import java.util.Objects;
+import java.util.Set;
 import me.mortaldev.crudapi.CRUD;
 import me.mortaldev.crudapi.CRUDManager;
 import me.mortaldev.crudapi.loading.AutoRegister;
@@ -9,10 +12,6 @@ import me.mortaldev.crusaders.modules.Gamemode;
 import me.mortaldev.crusaders.utils.ItemStackHelper;
 import org.bukkit.Material;
 import org.bukkit.inventory.ItemStack;
-
-import java.util.HashSet;
-import java.util.Objects;
-import java.util.Set;
 
 @AutoRegister
 public class TemplateManager extends CRUDManager<Template> {
@@ -72,7 +71,8 @@ public class TemplateManager extends CRUDManager<Template> {
     return getSet().stream()
         .filter(
             template ->
-                Objects.equals(template.getId(), gamemode.name() + "_premade") && template.getPremade())
+                Objects.equals(template.getId(), gamemode.name() + "_premade")
+                    && template.getPremade())
         .findFirst()
         .orElse(null);
   }

@@ -1,12 +1,15 @@
 package me.mortaldev.crusaders.modules.classes.abilities;
 
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
 import me.mortaldev.crusaders.Main;
 import me.mortaldev.crusaders.configs.AbilitiesConfig;
 import me.mortaldev.crusaders.match.ctf.CTFMatch;
 import me.mortaldev.crusaders.match.ctf.CTFTeam;
 import me.mortaldev.crusaders.modules.classes.LoadoutItem;
-import me.mortaldev.crusaders.modules.classes.trait.Listen;
 import me.mortaldev.crusaders.modules.classes.trait.Ability;
+import me.mortaldev.crusaders.modules.classes.trait.Listen;
 import me.mortaldev.crusaders.modules.lobby.Lobby;
 import me.mortaldev.crusaders.modules.lobby.LobbyManager;
 import me.mortaldev.crusaders.utils.TextUtil;
@@ -25,10 +28,6 @@ import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.scheduler.BukkitRunnable;
-
-import java.util.HashMap;
-import java.util.Map;
-import java.util.UUID;
 
 public class Medkit extends Ability implements Listen {
 
@@ -171,7 +170,7 @@ public class Medkit extends Ability implements Listen {
 
   private void healPlayer(Player player, double amount) {
     double maxHealth = player.getAttribute(Attribute.GENERIC_MAX_HEALTH).getValue();
-    double newHealth = Math.min(player.getHealth() + (amount*2), maxHealth);
+    double newHealth = Math.min(player.getHealth() + (amount * 2), maxHealth);
     player.setHealth(newHealth);
     playHealAnimation(player);
   }

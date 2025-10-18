@@ -25,5 +25,4 @@ public enum LobbyStatus implements MenuData.IDisplayName {
   public String getColor() {
     return color;
   }
-
 }

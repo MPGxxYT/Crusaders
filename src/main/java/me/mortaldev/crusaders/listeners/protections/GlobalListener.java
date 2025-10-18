@@ -1,11 +1,10 @@
 package me.mortaldev.crusaders.listeners.protections;
 
+import me.mortaldev.crusaders.match.ctf.CTFMatch;
 import me.mortaldev.crusaders.modules.lobby.Lobby;
 import me.mortaldev.crusaders.modules.lobby.LobbyManager;
 import me.mortaldev.crusaders.modules.lobby.LobbyStatus;
-import me.mortaldev.crusaders.match.ctf.CTFMatch;
 import org.bukkit.GameMode;
-import org.bukkit.entity.EntityType;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
@@ -53,7 +52,6 @@ public class GlobalListener implements Listener {
     }
   }
 
-
   @EventHandler
   public void onDamage(EntityDamageByEntityEvent event) {
     if (event.getDamager().getWorld().getName().equalsIgnoreCase("ideas")) {
@@ -84,8 +82,7 @@ public class GlobalListener implements Listener {
       return;
     }
     Lobby lobby = LobbyManager.getInstance().getLobbyByPlayer(event.getPlayer());
-    if (lobby == null
-        || lobby.getStatus() != LobbyStatus.ACTIVE) {
+    if (lobby == null || lobby.getStatus() != LobbyStatus.ACTIVE) {
       event.setCancelled(true);
     }
   }
@@ -96,8 +93,7 @@ public class GlobalListener implements Listener {
       return;
     }
     Lobby lobby = LobbyManager.getInstance().getLobbyByPlayer(event.getPlayer());
-    if (lobby == null
-        || lobby.getStatus() != LobbyStatus.ACTIVE) {
+    if (lobby == null || lobby.getStatus() != LobbyStatus.ACTIVE) {
       event.setCancelled(true);
       event.setDropItems(true);
     }

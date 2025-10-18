@@ -8,7 +8,8 @@ import org.bukkit.plugin.java.JavaPlugin;
 public class MainConfig extends AbstractConfig {
 
   private ConfigValue<Integer> ctfGameLength = new ConfigValue<>("ctf.game-length", 15);
-  private ConfigValue<Integer> ctfUltimateSpawnTime = new ConfigValue<>("ctf.ultimate-spawn-time", 1);
+  private ConfigValue<Integer> ctfUltimateSpawnTime =
+      new ConfigValue<>("ctf.ultimate-spawn-time", 1);
 
   private static class Singleton {
     private static final MainConfig INSTANCE = new MainConfig();
@@ -48,5 +49,4 @@ public class MainConfig extends AbstractConfig {
   public int getCtfUltimateSpawnTime() {
     return ctfUltimateSpawnTime.getValue();
   }
-
 }

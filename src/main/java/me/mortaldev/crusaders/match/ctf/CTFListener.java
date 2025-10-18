@@ -21,10 +21,13 @@ public class CTFListener implements Listener {
     event.setCancelled(true);
     event.getDrops().clear();
     Bukkit.getScheduler()
-        .scheduleSyncDelayedTask(Main.getInstance(), () -> {
-          ctfMatch.clearPlayerEffects(player);
-          ctfMatch.equipClass(player);
-          ctfMatch.spawn(player);
-        }, 1L);
+        .scheduleSyncDelayedTask(
+            Main.getInstance(),
+            () -> {
+              ctfMatch.clearPlayerEffects(player);
+              ctfMatch.equipClass(player);
+              ctfMatch.spawn(player);
+            },
+            1L);
   }
 }

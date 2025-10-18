@@ -1,14 +1,13 @@
 package me.mortaldev.crusaders;
 
+import co.aikar.commands.PaperCommandManager;
+import com.fasterxml.jackson.annotation.JsonSubTypes;
 import java.lang.reflect.Method;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.util.HashSet;
 import java.util.stream.Collectors;
-
-import co.aikar.commands.PaperCommandManager;
-import com.fasterxml.jackson.annotation.JsonSubTypes;
 import me.mortaldev.YAML;
 import me.mortaldev.crudapi.loading.CRUDRegistry;
 import me.mortaldev.crusaders.commands.CrusaderCommand;
@@ -19,8 +18,8 @@ import me.mortaldev.crusaders.configs.AbilitiesConfig;
 import me.mortaldev.crusaders.configs.MainConfig;
 import me.mortaldev.crusaders.configs.SidebarConfig;
 import me.mortaldev.crusaders.listeners.LobbyListener;
-import me.mortaldev.crusaders.listeners.TemplatePointPrompt;
 import me.mortaldev.crusaders.listeners.PerWorldController;
+import me.mortaldev.crusaders.listeners.TemplatePointPrompt;
 import me.mortaldev.crusaders.listeners.protections.GlobalListener;
 import me.mortaldev.crusaders.match.MatchListener;
 import me.mortaldev.crusaders.match.ctf.CTFListener;
@@ -40,8 +39,8 @@ import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Sound;
 import org.bukkit.World;
-import org.bukkit.event.Listener;
 import org.bukkit.entity.Player;
+import org.bukkit.event.Listener;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.java.JavaPlugin;
 
@@ -218,7 +217,6 @@ public final class Main extends JavaPlugin {
 
     SpawnManager.getInstance().init();
     LobbyManager.getInstance().init();
-
 
     // COMMANDS
     commandManager

@@ -3,10 +3,9 @@ package me.mortaldev.crusaders.serializers;
 import com.fasterxml.jackson.core.JsonParser;
 import com.fasterxml.jackson.databind.DeserializationContext;
 import com.fasterxml.jackson.databind.JsonDeserializer;
+import java.io.IOException;
 import org.bukkit.Bukkit;
 import org.bukkit.World;
-
-import java.io.IOException;
 
 public class WorldDeserializer extends JsonDeserializer<World> {
   @Override

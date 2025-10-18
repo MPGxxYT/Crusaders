@@ -2,9 +2,8 @@ package me.mortaldev.crusaders.modules.profile;
 
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonProperty;
-import me.mortaldev.crudapi.CRUD;
-
 import java.util.function.Consumer;
+import me.mortaldev.crudapi.CRUD;
 
 public class Profile implements CRUD.Identifiable {
   private final String uuid;

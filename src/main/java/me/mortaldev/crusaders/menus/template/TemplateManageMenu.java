@@ -1,5 +1,10 @@
 package me.mortaldev.crusaders.menus.template;
 
+import java.util.Comparator;
+import java.util.List;
+import java.util.Set;
+import java.util.function.Consumer;
+import java.util.function.Predicate;
 import me.mortaldev.crusaders.listeners.TemplatePointPrompt;
 import me.mortaldev.crusaders.menus.basicmenu.BasicMenu;
 import me.mortaldev.crusaders.menus.basicmenu.EnumFilter;
@@ -12,18 +17,11 @@ import me.mortaldev.crusaders.modules.template.TemplatePoint;
 import me.mortaldev.crusaders.utils.ItemStackHelper;
 import me.mortaldev.crusaders.utils.TextUtil;
 import me.mortaldev.menuapi.GUIManager;
-import me.mortaldev.menuapi.InventoryGUI;
 import org.bukkit.Material;
 import org.bukkit.Sound;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.inventory.ItemStack;
-
-import java.util.Comparator;
-import java.util.List;
-import java.util.Set;
-import java.util.function.Consumer;
-import java.util.function.Predicate;
 
 public class TemplateManageMenu extends BasicMenu<TemplatePoint> {
 
@@ -92,7 +90,11 @@ public class TemplateManageMenu extends BasicMenu<TemplatePoint> {
           .addLore(" &fPITCH: &e" + data.getLocation().getPitch())
           .addLore(" &fYAW: &e" + data.getLocation().getYaw());
     }
-    return builder.addLore().addLore("&7( left-click to edit )").addLore("&7( right-click to delete )").build();
+    return builder
+        .addLore()
+        .addLore("&7( left-click to edit )")
+        .addLore("&7( right-click to delete )")
+        .build();
   }
 
   @Override
@@ -108,19 +110,20 @@ public class TemplateManageMenu extends BasicMenu<TemplatePoint> {
               ItemStackHelper.builder(getDataButtonDisplayStack(data, player))
                   .removeLastLore(2)
                   .build();
-          ConfirmMenu confirmMenu = new ConfirmMenu(
-              "Delete Point: " + data.getId(),
-              centerItem,
-              (player2) -> {
-                template.removePoint(data);
-                TemplateManager.getInstance().update(template);
-                GUIManager.getInstance()
-                    .openGUI(new TemplateManageMenu(menuData, template), player);
-              },
-              (player2) -> {
-                GUIManager.getInstance()
-                    .openGUI(new TemplateManageMenu(menuData, template), player);
-              });
+          ConfirmMenu confirmMenu =
+              new ConfirmMenu(
+                  "Delete Point: " + data.getId(),
+                  centerItem,
+                  (player2) -> {
+                    template.removePoint(data);
+                    TemplateManager.getInstance().update(template);
+                    GUIManager.getInstance()
+                        .openGUI(new TemplateManageMenu(menuData, template), player);
+                  },
+                  (player2) -> {
+                    GUIManager.getInstance()
+                        .openGUI(new TemplateManageMenu(menuData, template), player);
+                  });
           GUIManager.getInstance().openGUI(confirmMenu, player);
         }
       }

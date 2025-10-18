@@ -14,7 +14,9 @@ public class PlaceholderData {
   public HashMap<String, String> getReplacementMap() {
     HashMap<String, String> map = new HashMap<>();
     for (Placeholder placeholder : data.keySet()) {
-      map.put(PLACEHOLDER_SIGN + placeholder.getVariableName() + PLACEHOLDER_SIGN, data.get(placeholder));
+      map.put(
+          PLACEHOLDER_SIGN + placeholder.getVariableName() + PLACEHOLDER_SIGN,
+          data.get(placeholder));
     }
     return map;
   }

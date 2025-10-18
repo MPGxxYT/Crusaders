@@ -1,5 +1,7 @@
 package me.mortaldev.crusaders.menus.classes;
 
+import java.util.Set;
+import java.util.concurrent.atomic.AtomicBoolean;
 import me.mortaldev.crusaders.Main;
 import me.mortaldev.crusaders.modules.classes.Classes;
 import me.mortaldev.crusaders.modules.classes.ClassesManager;
@@ -16,9 +18,6 @@ import org.bukkit.entity.Player;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.ItemStack;
-
-import java.util.Set;
-import java.util.concurrent.atomic.AtomicBoolean;
 
 public class ClassSelectionMenu extends InventoryGUI {
 
@@ -59,11 +58,12 @@ public class ClassSelectionMenu extends InventoryGUI {
                       .orElse(Profile.create(player.getUniqueId().toString()));
               ProfileManager.getInstance().add(profile);
               hasClass.set(profile.getClassesID().equals(classes.getId()));
-              ItemStack stack = ItemStackHelper.builder(itemStack)
-                  .removeLastLore(1)
-                  .addLore(hasClass.get() ? "&3&lSELECTED" : "&7( click to select )")
-                  .addItemFlags(ItemFlag.HIDE_ENCHANTS, ItemFlag.HIDE_ATTRIBUTES)
-                  .build();
+              ItemStack stack =
+                  ItemStackHelper.builder(itemStack)
+                      .removeLastLore(1)
+                      .addLore(hasClass.get() ? "&3&lSELECTED" : "&7( click to select )")
+                      .addItemFlags(ItemFlag.HIDE_ENCHANTS, ItemFlag.HIDE_ATTRIBUTES)
+                      .build();
               if (hasClass.get()) {
                 stack.addUnsafeEnchantment(Enchantment.INFINITY, 1);
               }
@@ -84,7 +84,8 @@ public class ClassSelectionMenu extends InventoryGUI {
               profile.setClassesID(classes.getId());
               ProfileManager.getInstance().update(profile);
               player.sendMessage(
-                  TextUtil.format("&fYou have selected the &3&l" + classes.getName() + " &fclass!"));
+                  TextUtil.format(
+                      "&fYou have selected the &3&l" + classes.getName() + " &fclass!"));
               GUIManager.getInstance().openGUI(new ClassSelectionMenu(), player);
             });
   }

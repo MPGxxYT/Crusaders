@@ -11,14 +11,10 @@ public class TDMMatch extends AbstractMatch<TDMMatch> {
   }
 
   @Override
-  public void start() {
-
-  }
+  public void start() {}
 
   @Override
-  public void end() {
-
-  }
+  public void end() {}
 
   @Override
   public boolean isEnded() {
@@ -31,19 +27,13 @@ public class TDMMatch extends AbstractMatch<TDMMatch> {
   }
 
   @Override
-  public void addPhase(IMatchPhase<TDMMatch> phase) {
-
-  }
+  public void addPhase(IMatchPhase<TDMMatch> phase) {}
 
   @Override
-  public void removePhase(IMatchPhase<TDMMatch> phase) {
-
-  }
+  public void removePhase(IMatchPhase<TDMMatch> phase) {}
 
   @Override
-  public void nextPhase() {
-
-  }
+  public void nextPhase() {}
 
   @Override
   public IMatchPhase<TDMMatch> getCurrentPhase() {
@@ -51,7 +41,5 @@ public class TDMMatch extends AbstractMatch<TDMMatch> {
   }
 
   @Override
-  public void setCurrentPhase(IMatchPhase<TDMMatch> phase) {
-
-  }
+  public void setCurrentPhase(IMatchPhase<TDMMatch> phase) {}
 }

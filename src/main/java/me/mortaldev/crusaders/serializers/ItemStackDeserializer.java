@@ -4,7 +4,6 @@ import com.fasterxml.jackson.core.JsonParser;
 import com.fasterxml.jackson.databind.DeserializationContext;
 import com.fasterxml.jackson.databind.JsonDeserializer;
 import java.io.IOException;
-
 import me.mortaldev.crusaders.Main;
 import me.mortaldev.crusaders.utils.ItemStackHelper;
 import org.bukkit.inventory.ItemStack;

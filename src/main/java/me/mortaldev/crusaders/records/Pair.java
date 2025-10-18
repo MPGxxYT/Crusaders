@@ -15,6 +15,7 @@ public class Pair<F, S> {
 
   /**
    * This constructor is used by Jackson to create a Pair object from JSON data.
+   *
    * @param first The value for the "first" property in the JSON.
    * @param second The value for the "second" property in the JSON.
    */
@@ -25,8 +26,8 @@ public class Pair<F, S> {
   }
 
   /**
-   * This annotation tells Jackson to use this method to get the value for the "first"
-   * property when writing the object to JSON.
+   * This annotation tells Jackson to use this method to get the value for the "first" property when
+   * writing the object to JSON.
    */
   @JsonProperty("first")
   public F first() {
@@ -38,8 +39,8 @@ public class Pair<F, S> {
   }
 
   /**
-   * This annotation tells Jackson to use this method to get the value for the "second"
-   * property when writing the object to JSON.
+   * This annotation tells Jackson to use this method to get the value for the "second" property
+   * when writing the object to JSON.
    */
   @JsonProperty("second")
   public S second() {

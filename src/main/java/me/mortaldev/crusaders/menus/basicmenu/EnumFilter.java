@@ -23,21 +23,26 @@ public class EnumFilter<T, E extends Enum<E> & MenuData.IDisplayName> {
    * @param dataExtractor A function to extract the enum value from a data object.
    */
   public EnumFilter(
-      String filterId,
-      String filterName,
-      Class<E> enumClass,
-      Function<T, E> dataExtractor) {
+      String filterId, String filterName, Class<E> enumClass, Function<T, E> dataExtractor) {
     this.filterId = filterId;
     this.filterName = filterName;
     this.enumClass = enumClass;
     this.dataExtractor = dataExtractor;
   }
 
-  public String getFilterId() { return filterId; }
+  public String getFilterId() {
+    return filterId;
+  }
 
-  public String getFilterName() { return filterName; }
+  public String getFilterName() {
+    return filterName;
+  }
 
-  public Class<E> getEnumClass() { return enumClass; }
+  public Class<E> getEnumClass() {
+    return enumClass;
+  }
 
-  public Function<T, E> getDataExtractor() { return dataExtractor; }
+  public Function<T, E> getDataExtractor() {
+    return dataExtractor;
+  }
 }

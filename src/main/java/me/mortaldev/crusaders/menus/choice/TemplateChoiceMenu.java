@@ -1,5 +1,9 @@
 package me.mortaldev.crusaders.menus.choice;
 
+import java.util.List;
+import java.util.Set;
+import java.util.function.Consumer;
+import java.util.function.Predicate;
 import me.mortaldev.crusaders.menus.basicmenu.BasicMenu;
 import me.mortaldev.crusaders.menus.basicmenu.EnumFilter;
 import me.mortaldev.crusaders.menus.basicmenu.MenuData;
@@ -13,17 +17,13 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.inventory.ItemStack;
 
-import java.util.List;
-import java.util.Set;
-import java.util.function.Consumer;
-import java.util.function.Predicate;
-
 public class TemplateChoiceMenu extends BasicMenu<Template> {
 
   private final Consumer<Template> templateConsumer;
   private final Template currentTemplate;
 
-  public TemplateChoiceMenu(Consumer<Template> templateConsumer, Template currentTemplate, MenuData menuData) {
+  public TemplateChoiceMenu(
+      Consumer<Template> templateConsumer, Template currentTemplate, MenuData menuData) {
     super(menuData, TemplateManager.getInstance().getSet());
     this.templateConsumer = templateConsumer;
     this.currentTemplate = currentTemplate;

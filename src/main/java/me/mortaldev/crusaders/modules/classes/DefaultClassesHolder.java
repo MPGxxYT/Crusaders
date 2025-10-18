@@ -1,13 +1,12 @@
 package me.mortaldev.crusaders.modules.classes;
 
+import java.util.HashSet;
+import java.util.Set;
 import me.mortaldev.crusaders.modules.classes.abilities.Medkit;
 import me.mortaldev.crusaders.modules.classes.abilities.WraithWater;
 import me.mortaldev.crusaders.modules.classes.passives.SpeedTwo;
 import org.bukkit.Material;
 import org.bukkit.inventory.ItemStack;
-
-import java.util.HashSet;
-import java.util.Set;
 
 public class DefaultClassesHolder {
 
@@ -43,6 +42,7 @@ public class DefaultClassesHolder {
     classes.addAbility(medkit);
     return classes;
   }
+
   public Classes getSpeedster() {
     Classes speedster = Classes.create("speedster");
     speedster.setName("Speedster");

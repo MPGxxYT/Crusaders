@@ -1,13 +1,15 @@
 package me.mortaldev.crusaders.match.ctf;
 
+import java.util.*;
+import java.util.stream.Collectors;
 import me.mortaldev.crusaders.Main;
 import me.mortaldev.crusaders.match.AbstractMatch;
 import me.mortaldev.crusaders.match.IMatchPhase;
 import me.mortaldev.crusaders.modules.classes.Classes;
 import me.mortaldev.crusaders.modules.classes.ClassesManager;
 import me.mortaldev.crusaders.modules.classes.LoadoutItem;
-import me.mortaldev.crusaders.modules.classes.trait.Passive;
 import me.mortaldev.crusaders.modules.classes.trait.Ability;
+import me.mortaldev.crusaders.modules.classes.trait.Passive;
 import me.mortaldev.crusaders.modules.lobby.Lobby;
 import me.mortaldev.crusaders.modules.lobby.LobbyManager;
 import me.mortaldev.crusaders.modules.profile.Profile;
@@ -18,9 +20,6 @@ import org.bukkit.entity.Player;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.LeatherArmorMeta;
-
-import java.util.*;
-import java.util.stream.Collectors;
 
 public class CTFMatch extends AbstractMatch<CTFMatch> {
 
@@ -50,7 +49,6 @@ public class CTFMatch extends AbstractMatch<CTFMatch> {
     }
     sortTeams();
 
-
     // Apply tab, name & chat colors
     lobby.getPlayers().forEach(this::equipClass);
 
@@ -77,7 +75,8 @@ public class CTFMatch extends AbstractMatch<CTFMatch> {
     CTFTeam team = teams.get(player.getUniqueId());
     Template template = lobby.getMap().getTemplate();
     World world = lobby.getWorld();
-    Location location = template.getPoint(team.getName().toLowerCase() + "Spawn", world).getLocation();
+    Location location =
+        template.getPoint(team.getName().toLowerCase() + "Spawn", world).getLocation();
     player.teleport(location);
   }
 
@@ -107,7 +106,8 @@ public class CTFMatch extends AbstractMatch<CTFMatch> {
     }
 
     // The LinkedHashMap from getPreferredTeam() preserves insertion order.
-    // To respect "first come, first served", we sort our preference lists based on their original index.
+    // To respect "first come, first served", we sort our preference lists based on their original
+    // index.
     List<Player> orderedPrefs = new ArrayList<>(preferredTeams.keySet());
     redPrefs.sort(Comparator.comparingInt(orderedPrefs::indexOf));
     bluePrefs.sort(Comparator.comparingInt(orderedPrefs::indexOf));
@@ -197,7 +197,8 @@ public class CTFMatch extends AbstractMatch<CTFMatch> {
   }
 
   public ItemStack getTeamBlocks(Classes classes, CTFTeam team) {
-    // classes will be used in the future for block adjustments (some classes get them as a part of their passive/active)
+    // classes will be used in the future for block adjustments (some classes get them as a part of
+    // their passive/active)
     ItemStack itemStack = new ItemStack(team.getBlockMaterial());
     itemStack.setAmount(10);
     return itemStack;
@@ -238,11 +239,14 @@ public class CTFMatch extends AbstractMatch<CTFMatch> {
       currentPhase = null;
       isEnded = true;
     }
-    lobby.getPlayers().forEach( player -> {
-      clearPlayerEffects(player);
-      player.closeInventory();
-      player.getInventory().clear();
-    });
+    lobby
+        .getPlayers()
+        .forEach(
+            player -> {
+              clearPlayerEffects(player);
+              player.closeInventory();
+              player.getInventory().clear();
+            });
     System.out.println("Match has ended for lobby: " + lobby.getId());
     LobbyManager.getInstance().closeLobby(lobby);
   }

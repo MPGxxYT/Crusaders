@@ -1,5 +1,6 @@
 package me.mortaldev.crusaders.menus.choice;
 
+import java.util.function.Consumer;
 import me.mortaldev.crusaders.modules.Gamemode;
 import me.mortaldev.crusaders.utils.ItemStackHelper;
 import me.mortaldev.crusaders.utils.TextUtil;
@@ -11,8 +12,6 @@ import org.bukkit.entity.Player;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.ItemStack;
-
-import java.util.function.Consumer;
 
 public class GamemodeChoiceMenu extends InventoryGUI {
 

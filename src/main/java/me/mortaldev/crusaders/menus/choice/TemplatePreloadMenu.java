@@ -1,5 +1,6 @@
 package me.mortaldev.crusaders.menus.choice;
 
+import java.util.function.Consumer;
 import me.mortaldev.crusaders.modules.Gamemode;
 import me.mortaldev.crusaders.modules.template.Template;
 import me.mortaldev.crusaders.modules.template.TemplateManager;
@@ -13,15 +14,12 @@ import org.bukkit.entity.Player;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 
-import java.util.function.Consumer;
-
 public class TemplatePreloadMenu extends InventoryGUI {
 
   private final Template template;
   private final Consumer<Template> templateConsumer;
 
-  public TemplatePreloadMenu(
-      Template template, Consumer<Template> templateConsumer) {
+  public TemplatePreloadMenu(Template template, Consumer<Template> templateConsumer) {
     this.template = template;
     this.templateConsumer = templateConsumer;
   }
@@ -46,7 +44,8 @@ public class TemplatePreloadMenu extends InventoryGUI {
             player ->
                 ItemStackHelper.builder(Material.OAK_SIGN)
                     .name("&3&lDefault")
-                    .addLore("&7( click to select )").build())
+                    .addLore("&7( click to select )")
+                    .build())
         .consumer(
             event -> {
               templateConsumer.accept(template);
@@ -55,7 +54,7 @@ public class TemplatePreloadMenu extends InventoryGUI {
 
   public ItemStack getGamemodeStack(Gamemode gamemode) {
     return ItemStackHelper.builder(gamemode.getDisplayMaterial())
-        .name("&3&l"+gamemode.getDisplayName())
+        .name("&3&l" + gamemode.getDisplayName())
         .addLore("&7( click to select )")
         .build();
   }

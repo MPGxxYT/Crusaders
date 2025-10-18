@@ -1,5 +1,7 @@
 package me.mortaldev.crusaders.match.ctf;
 
+import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
 import me.mortaldev.crusaders.Main;
 import me.mortaldev.crusaders.configs.MainConfig;
 import me.mortaldev.crusaders.configs.SidebarConfig;
@@ -12,9 +14,6 @@ import me.mortaldev.crusaders.utils.TextUtil;
 import org.bukkit.entity.Player;
 import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.scheduler.BukkitTask;
-
-import java.util.List;
-import java.util.concurrent.atomic.AtomicInteger;
 
 public class CTFPVPPhase implements IMatchPhase<CTFMatch>, ISidebarContext {
   private final SidebarGroup sidebarGroup = new SidebarGroup(this);
@@ -58,14 +57,19 @@ public class CTFPVPPhase implements IMatchPhase<CTFMatch>, ISidebarContext {
                     .getLobby()
                     .getPlayers()
                     .forEach(
-                        p -> p.sendMessage(TextUtil.format("&e" + minutes + " minutes remaining!")));
-              } else if (remainingSeconds == 60 || remainingSeconds == 30 || remainingSeconds <= 10) {
+                        p ->
+                            p.sendMessage(TextUtil.format("&e" + minutes + " minutes remaining!")));
+              } else if (remainingSeconds == 60
+                  || remainingSeconds == 30
+                  || remainingSeconds <= 10) {
                 String timeUnit = remainingSeconds == 60 ? " minute" : " seconds";
                 int time = remainingSeconds == 60 ? 1 : remainingSeconds;
                 match
                     .getLobby()
                     .getPlayers()
-                    .forEach(p -> p.sendMessage(TextUtil.format("&e" + time + timeUnit + " remaining!")));
+                    .forEach(
+                        p ->
+                            p.sendMessage(TextUtil.format("&e" + time + timeUnit + " remaining!")));
               }
             }
 

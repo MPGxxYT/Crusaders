@@ -1,9 +1,8 @@
 package me.mortaldev.crusaders.match;
 
+import java.util.Set;
 import org.bukkit.Material;
 import org.bukkit.block.Block;
-
-import java.util.Set;
 
 // Uses State pattern
 public interface IMatch<T extends IMatch<T>> {
@@ -22,7 +21,9 @@ public interface IMatch<T extends IMatch<T>> {
   void removePhase(IMatchPhase<T> phase);
 
   void nextPhase();
+
   boolean isEnded();
+
   boolean allowPVP();
 
   IMatchPhase<T> getCurrentPhase();

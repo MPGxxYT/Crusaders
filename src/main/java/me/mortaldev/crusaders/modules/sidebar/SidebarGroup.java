@@ -1,10 +1,9 @@
 package me.mortaldev.crusaders.modules.sidebar;
 
-import org.bukkit.entity.Player;
-
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
+import org.bukkit.entity.Player;
 
 /**
  * Manages a group of sidebars for a specific {@link ISidebarContext}. This class is responsible for
@@ -19,7 +18,7 @@ public class SidebarGroup {
     this.context = context;
   }
 
-  public void clear(){
+  public void clear() {
     playerSidebars.forEach((player, sidebar) -> SidebarManager.getInstance().removePlayer(player));
     playerSidebars.clear();
   }
