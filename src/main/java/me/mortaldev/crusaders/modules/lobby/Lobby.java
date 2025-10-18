@@ -2,16 +2,18 @@ package me.mortaldev.crusaders.modules.lobby;
 
 import me.mortaldev.crudapi.CRUD;
 import me.mortaldev.crusaders.Main;
-import me.mortaldev.crusaders.configs.MainConfig;
+import me.mortaldev.crusaders.configs.SidebarConfig;
 import me.mortaldev.crusaders.match.IMatch;
-import me.mortaldev.crusaders.match.ctf.CTFBuildPhase;
 import me.mortaldev.crusaders.match.ctf.CTFMatch;
-import me.mortaldev.crusaders.match.ctf.CTFPVPPhase;
+import me.mortaldev.crusaders.match.ctf.CTFTeam;
 import me.mortaldev.crusaders.modules.Gamemode;
+import me.mortaldev.crusaders.modules.buttons.Button;
+import me.mortaldev.crusaders.modules.buttons.ButtonManager;
 import me.mortaldev.crusaders.modules.maps.Map;
 import me.mortaldev.crusaders.modules.profile.Profile;
 import me.mortaldev.crusaders.modules.profile.ProfileManager;
 import me.mortaldev.crusaders.modules.sidebar.*;
+import me.mortaldev.crusaders.modules.spawn.SpawnManager;
 import me.mortaldev.crusaders.utils.ItemStackHelper;
 import me.mortaldev.crusaders.utils.TextUtil;
 import org.bukkit.Bukkit;
@@ -21,6 +23,7 @@ import org.bukkit.World;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
+import org.bukkit.scoreboard.Team;
 
 import java.util.*;
 import java.util.concurrent.Executors;
@@ -40,6 +43,7 @@ public class Lobby implements CRUD.Identifiable, ISidebarContext {
   private ScheduledExecutorService scheduler;
   private final SidebarGroup sidebarGroup;
   private IMatch iMatch = null;
+  private LinkedHashMap<Player, CTFTeam> preferredTeam = new LinkedHashMap<>();
 
   public Lobby(String id, Gamemode gamemode, Map map, World world) {
     this.id = id;
@@ -47,6 +51,15 @@ public class Lobby implements CRUD.Identifiable, ISidebarContext {
     this.map = map;
     this.world = world;
     this.sidebarGroup = new SidebarGroup(this);
+
+    // Register lobby-specific buttons with unique IDs
+    ButtonManager.getInstance().registerButton(createTeamButton(CTFTeam.RED));
+    ButtonManager.getInstance().registerButton(createTeamButton(CTFTeam.BLUE));
+    ButtonManager.getInstance().registerButton(createLeaveButton());
+  }
+
+  public LinkedHashMap<Player, CTFTeam> getPreferredTeam() {
+    return preferredTeam;
   }
 
   public void join(Player player) {
@@ -69,6 +82,7 @@ public class Lobby implements CRUD.Identifiable, ISidebarContext {
                     TextUtil.format("&2&l" + player.getName() + "&2 has joined the lobby.")));
     sidebarGroup.addPlayer(player);
     giveLobbyItems(player);
+    LobbyManager.getInstance().addPlayerToLobby(player, this);
     lobbyCheck();
   }
 
@@ -76,42 +90,82 @@ public class Lobby implements CRUD.Identifiable, ISidebarContext {
     PlayerInventory inventory = player.getInventory();
     player.closeInventory();
     inventory.clear();
-    ItemStack redTeamDye =
-        ItemStackHelper.builder(Material.RED_DYE)
-            .name("&c&lRed Team")
-            .addLore("&7Click to join!")
-            .build();
-    ItemStack blueTeamDye =
-        ItemStackHelper.builder(Material.BLUE_DYE)
-            .name("&9&lBlue Team")
-            .addLore("&7Click to join!")
-            .build();
-    ItemStack ultimateSelector =
-        ItemStackHelper.builder(Material.DIAMOND)
-            .name("&1&lUltimates")
-            .addLore("&7Select your ultimate.")
-            .addLore("&cThis cannot be changed once the game has begun!")
-            .build();
-    ItemStack classSelector =
-        ItemStackHelper.builder(Material.NETHER_STAR)
-            .name("&9&lClasses")
-            .addLore("&7Select your class.")
-            .build();
-    ItemStack leaveButton =
-        ItemStackHelper.builder(Material.RED_BED)
-            .name("&cLeave this Lobby")
-            .addLore("&7Click to leave and return to spawn.")
-            .build();
-    inventory.setItem(0, redTeamDye);
-    inventory.setItem(1, blueTeamDye);
-    inventory.setItem(3, ultimateSelector);
-    inventory.setItem(4, classSelector);
-    inventory.setItem(8, leaveButton);
+
+    String redTeamButtonId = id + "_team_red";
+    String blueTeamButtonId = id + "_team_blue";
+    String leaveButtonId = id + "_leave";
+
+    inventory.setItem(0, ButtonManager.getInstance().getIcon(redTeamButtonId, player));
+    ButtonManager.getInstance().trackButton(player, 0, redTeamButtonId);
+
+    inventory.setItem(1, ButtonManager.getInstance().getIcon(blueTeamButtonId, player));
+    ButtonManager.getInstance().trackButton(player, 1, blueTeamButtonId);
+
+    inventory.setItem(3, ButtonManager.getInstance().getIcon("ultimate_selector", player));
+    inventory.setItem(4, ButtonManager.getInstance().getIcon("class_selector", player));
+
+    inventory.setItem(8, ButtonManager.getInstance().getIcon(leaveButtonId, player));
+    ButtonManager.getInstance().trackButton(player, 8, leaveButtonId);
+  }
+
+  private Button createTeamButton(CTFTeam team) {
+    String buttonId = id + "_team_" + team.name().toLowerCase();
+    return new Button(buttonId)
+        .creator(
+            player -> {
+              long teamSize = getPlayers().stream().filter(p -> preferredTeam.get(p) == team).count();
+              return ItemStackHelper.builder(team.getItemMaterial())
+                    .name(team.getColorCode() +"Join " +  "&l" + team.getName() + " Team")
+                    .addLore(
+                        "&7Click to join " + team.getColorCode() + "&l" + team.getName() + " Team.")
+                    .addLore("&7Teams will auto balance if uneven.")
+                    .addLore("")
+                    .addLore("&fPlayers: " + team.getColorCode() + teamSize)
+                    .build();
+            })
+        .consumer(
+            event -> {
+              if (preferredTeam.containsKey(event.getPlayer()) && preferredTeam.get(event.getPlayer()).equals(team)) {
+                event
+                    .getPlayer()
+                    .sendMessage(TextUtil.format("&7You're already on the " + team.getColorCode() + "&l"+ team.getName() + " Team&7."));
+                return;
+              }
+              preferredTeam.remove(event.getPlayer());
+              preferredTeam.put(event.getPlayer(), team);
+              event
+                  .getPlayer()
+                  .sendMessage(TextUtil.format(team.getColorCode() + "You joined &l" + team.getName() + " Team!"));
+              event.getPlayer().sendMessage(TextUtil.format("&7Teams will auto balance if uneven."));
+
+              // Trigger an update for both team buttons for all players in the lobby
+              ButtonManager.getInstance().updateButton(id + "_team_red");
+              ButtonManager.getInstance().updateButton(id + "_team_blue");
+            });
+  }
+
+  private Button createLeaveButton() {
+    String buttonId = id + "_leave";
+    return new Button(buttonId)
+        .creator(
+            player ->
+                ItemStackHelper.builder(Material.RED_BED)
+                    .name("&c&lLeave Lobby")
+                    .addLore("&7Click to leave and return to spawn.")
+                    .build())
+        .consumer(
+            event -> {
+              SpawnManager.getInstance().teleportSpawn(event.getPlayer());
+            });
   }
 
   public void clearLobbyItems(Player player) {
     player.closeInventory();
     player.getInventory().clear();
+    // When clearing items, we must also stop tracking them
+    for (int i = 0; i < player.getInventory().getSize(); i++) {
+      ButtonManager.getInstance().untrackButton(player, i);
+    }
   }
 
   public Set<Player> getPlayers() {
@@ -131,6 +185,7 @@ public class Lobby implements CRUD.Identifiable, ISidebarContext {
                 p.sendMessage(
                     TextUtil.format("&7&l" + player.getName() + "&7 has left the lobby.")));
     sidebarGroup.removePlayer(player);
+    LobbyManager.getInstance().removePlayerFromLobby(player);
     lobbyCheck();
   }
 
@@ -180,7 +235,7 @@ public class Lobby implements CRUD.Identifiable, ISidebarContext {
   public void startMatch() {
     LobbyManager.getInstance().cancelDeleteTimer(this);
     status = LobbyStatus.ACTIVE;
-    iMatch = new CTFMatch(this);
+    iMatch = gamemode.createMatch(this);
     iMatch.start();
   }
 
@@ -207,12 +262,12 @@ public class Lobby implements CRUD.Identifiable, ISidebarContext {
 
   @Override
   public List<String> getSidebarLines() {
-    return MainConfig.getInstance().getLobbySidebarText();
+    return SidebarConfig.getInstance().getLobbySidebarText();
   }
 
   @Override
   public String getSidebarTitle() {
-    return MainConfig.getInstance().getLobbySidebarTitle();
+    return SidebarConfig.getInstance().getLobbySidebarTitle();
   }
 
   @Override

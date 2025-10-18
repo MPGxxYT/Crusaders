@@ -89,7 +89,7 @@ public class LobbiesMenu extends BasicMenu<Lobby> {
                 "Kill lobby?",
                 stack,
                 (plr) -> {
-                  LobbyManager.getInstance().killLobby(data);
+                  LobbyManager.getInstance().closeLobby(data);
                   GUIManager.getInstance().openGUI(new LobbiesMenu(menuData), player);
                 },
                 (plr) -> GUIManager.getInstance().openGUI(new LobbiesMenu(menuData), player));

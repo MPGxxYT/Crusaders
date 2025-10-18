@@ -9,8 +9,6 @@ import org.bukkit.potion.PotionEffectType;
 public class SpeedTwo extends Passive {
 
   private static final SpeedTwo instance = new SpeedTwo();
-
-  // Use Integer.MAX_VALUE for a "permanent" effect that is still removable.
   public static final PotionEffect SPEED_EFFECT =
       new PotionEffect(PotionEffectType.SPEED, Integer.MAX_VALUE, 1, false, false);
 

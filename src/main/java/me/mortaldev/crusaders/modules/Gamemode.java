@@ -1,6 +1,11 @@
 package me.mortaldev.crusaders.modules;
 
+import me.mortaldev.crusaders.match.IMatch;
+import me.mortaldev.crusaders.match.ctf.CTFMatch;
+import me.mortaldev.crusaders.match.koth.KOTHMatch;
+import me.mortaldev.crusaders.match.tdm.TDMMatch;
 import me.mortaldev.crusaders.menus.basicmenu.MenuData;
+import me.mortaldev.crusaders.modules.lobby.Lobby;
 import org.bukkit.Material;
 
 import java.util.List;
@@ -33,6 +38,8 @@ public enum Gamemode implements MenuData.IDisplayName {
   private final Material displayMaterial;
   private final List<String> description;
 
+  // private final iMatch ...
+
   Gamemode(
       String displayName,
       int maxPlayers,
@@ -64,5 +71,13 @@ public enum Gamemode implements MenuData.IDisplayName {
 
   public List<String> getDescription() {
     return description;
+  }
+
+  public IMatch<?> createMatch(Lobby lobby) {
+    return switch (this) {
+      case CTF -> new CTFMatch(lobby);
+      case KOTH -> new KOTHMatch(lobby);
+      case TDM -> new TDMMatch(lobby);
+    };
   }
 }

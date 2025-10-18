@@ -1,12 +1,18 @@
 package me.mortaldev.crusaders.modules.lobby;
 
 import me.mortaldev.crusaders.Main;
+import me.mortaldev.crusaders.menus.classes.ClassSelectionMenu;
+import me.mortaldev.crusaders.menus.ultimates.UltimateSelectionMenu;
 import me.mortaldev.crusaders.modules.Gamemode;
+import me.mortaldev.crusaders.modules.buttons.Button;
+import me.mortaldev.crusaders.modules.buttons.ButtonManager;
 import me.mortaldev.crusaders.modules.main.MainDataCRUD;
 import me.mortaldev.crusaders.modules.maps.Map;
 import me.mortaldev.crusaders.modules.maps.MapManager;
+import me.mortaldev.crusaders.modules.spawn.SpawnManager;
 import me.mortaldev.crusaders.utils.ItemStackHelper;
 import me.mortaldev.crusaders.utils.TextUtil;
+import me.mortaldev.menuapi.GUIManager;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.WorldCreator;
@@ -40,6 +46,49 @@ public class LobbyManager {
 
   private final Set<UUID> searchingForLobby = new HashSet<>();
   private final HashMap<Lobby, Integer> scheduledLobbies = new HashMap<>();
+  private final HashMap<Player, Lobby> playerLobbies = new HashMap<>();
+
+  public void addPlayerToLobby(Player player, Lobby lobby) {
+    playerLobbies.put(player, lobby);
+  }
+
+  public void removePlayerFromLobby(Player player) {
+    playerLobbies.remove(player);
+  }
+
+  public Lobby getLobbyByPlayer(Player player) { //
+    return playerLobbies.get(player);
+  }
+
+  public void init() {
+    Button classSelector =
+        new Button("class_selector")
+            .creator(
+                player ->
+                    ItemStackHelper.builder(Material.NETHER_STAR)
+                        .name("&9&lClasses")
+                        .addLore("&7Select your class.")
+                        .build())
+            .consumer(
+                event ->
+                    GUIManager.getInstance().openGUI(new ClassSelectionMenu(), event.getPlayer()));
+
+    Button ultimateSelector =
+        new Button("ultimate_selector")
+            .creator(
+                player ->
+                    ItemStackHelper.builder(Material.DIAMOND)
+                        .name("&1&lUltimates")
+                        .addLore("&7Select your ultimate.")
+                        .addLore("&cThis cannot be changed once a game has begun!")
+                        .build())
+            .consumer(
+                event ->
+                    GUIManager.getInstance().openGUI(new UltimateSelectionMenu(), event.getPlayer()));
+
+    ButtonManager.getInstance().registerButton(classSelector);
+    ButtonManager.getInstance().registerButton(ultimateSelector);
+  }
 
   public ItemStack getLobbyDisplayStack(Lobby lobby) {
     LobbyStatus status = lobby.getStatus();
@@ -73,7 +122,7 @@ public class LobbyManager {
 
   public void closeAllLobbies() {
     for (Lobby lobby : new ArrayList<>(lobbies)) {
-      killLobby(lobby);
+      closeLobby(lobby);
     }
   }
 
@@ -137,7 +186,7 @@ public class LobbyManager {
                 Main.getInstance(),
                 () -> {
                   if (lobbies.contains(lobby) && lobby.getPlayers().isEmpty()) {
-                    killLobby(lobby);
+                    closeLobby(lobby);
                   }
                 },
                 0,
@@ -205,14 +254,26 @@ public class LobbyManager {
   }
 
   public String generateLobbyId() {
-    final String characters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+    final String letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+    final String numbers = "0123456789";
     final Random random = new Random();
     String id;
     do {
+      StringBuilder sb = new StringBuilder(6);
+      // Add 3 random letters
+      for (int i = 0; i < 3; i++) {
+        sb.append(letters.charAt(random.nextInt(letters.length())));
+      }
+      // Add 3 random numbers
+      for (int i = 0; i < 3; i++) {
+        sb.append(numbers.charAt(random.nextInt(numbers.length())));
+      }
+
+      // Shuffle the characters to mix letters and numbers
+      List<Character> characters = sb.chars().mapToObj(c -> (char) c).collect(Collectors.toList());
+      Collections.shuffle(characters);
       id =
-          random
-              .ints(6, 0, characters.length())
-              .mapToObj(characters::charAt)
+          characters.stream()
               .collect(StringBuilder::new, StringBuilder::append, StringBuilder::append)
               .toString();
     } while (hasLobby(id) || new File(Bukkit.getWorldContainer(), id).exists());
@@ -220,17 +281,6 @@ public class LobbyManager {
   }
 
   public void killLobby(Lobby lobby) {
-    lobby.getiMatch().end();
-    lobby.setStatus(LobbyStatus.CLOSED);
-    lobby
-        .getWorld()
-        .getPlayers()
-        .forEach(
-            player -> {
-              lobby.leave(player);
-              player.sendMessage(TextUtil.format("&c&lLobby is closing! &cSending you to spawn!"));
-              player.teleport(MainDataCRUD.getInstance().get().getSpawn());
-            });
     World world = lobby.getWorld();
     if (world != null) {
       Bukkit.unloadWorld(world, false);
@@ -241,6 +291,23 @@ public class LobbyManager {
       }
     }
     removeLobby(lobby);
+  }
+
+  public void closeLobby(Lobby lobby) {
+    if (lobby.getiMatch() != null && !lobby.getiMatch().isEnded()) {
+      lobby.getiMatch().end();
+    }
+    lobby.setStatus(LobbyStatus.CLOSED);
+    lobby
+        .getWorld()
+        .getPlayers()
+        .forEach(
+            player -> {
+              lobby.leave(player);
+              player.sendMessage(TextUtil.format("&c&lLobby is closing! &cSending you to spawn!"));
+              SpawnManager.getInstance().teleportSpawn(player);
+            });
+    killLobby(lobby);
   }
 
   /**

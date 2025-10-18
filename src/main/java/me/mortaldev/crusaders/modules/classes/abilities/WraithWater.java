@@ -7,6 +7,7 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 import me.mortaldev.crusaders.Main;
+import me.mortaldev.crusaders.configs.AbilitiesConfig;
 import me.mortaldev.crusaders.modules.classes.LoadoutItem;
 import me.mortaldev.crusaders.modules.classes.trait.Listen;
 import me.mortaldev.crusaders.modules.classes.trait.Ability;
@@ -25,15 +26,12 @@ import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.PotionMeta;
-import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.scheduler.BukkitTask;
 
 public class WraithWater extends Ability implements Listen {
 
   private static final WraithWater instance = new WraithWater();
-
-  private static final int DURATION_SECONDS = 5;
 
   private final Set<UUID> invulnerablePlayers = new HashSet<>();
   private final Map<UUID, BukkitTask> particleTasks = new ConcurrentHashMap<>();
@@ -45,16 +43,13 @@ public class WraithWater extends Ability implements Listen {
   }
 
   @Override
-  public void execute(PlayerInteractEvent event) {
-    // This ability is triggered by consumption, not interaction.
-  }
+  public void execute(PlayerInteractEvent event) {}
 
   @Override
   public void apply(Lobby lobby, Player player) {}
 
   @Override
   public void remove(Lobby lobby, Player player) {
-    // Clean up effects for the specific player.
     UUID playerUUID = player.getUniqueId();
     invulnerablePlayers.remove(playerUUID);
     BukkitTask task = particleTasks.remove(playerUUID);
@@ -110,7 +105,7 @@ public class WraithWater extends Ability implements Listen {
               player.sendMessage(TextUtil.format("&7Your Invulnerability has worn off."));
               player.sendActionBar(TextUtil.format("&7Your Invulnerability has worn off."));
             },
-            DURATION_SECONDS * 20L);
+            AbilitiesConfig.getInstance().getWraithWaterDuration() * 20L);
   }
 
   @EventHandler

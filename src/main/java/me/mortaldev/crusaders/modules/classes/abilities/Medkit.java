@@ -1,18 +1,30 @@
 package me.mortaldev.crusaders.modules.classes.abilities;
 
+import me.mortaldev.crusaders.Main;
+import me.mortaldev.crusaders.configs.AbilitiesConfig;
+import me.mortaldev.crusaders.match.ctf.CTFMatch;
+import me.mortaldev.crusaders.match.ctf.CTFTeam;
 import me.mortaldev.crusaders.modules.classes.LoadoutItem;
 import me.mortaldev.crusaders.modules.classes.trait.Listen;
 import me.mortaldev.crusaders.modules.classes.trait.Ability;
 import me.mortaldev.crusaders.modules.lobby.Lobby;
+import me.mortaldev.crusaders.modules.lobby.LobbyManager;
+import me.mortaldev.crusaders.utils.TextUtil;
+import org.bukkit.Location;
 import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
+import org.bukkit.Particle;
+import org.bukkit.attribute.Attribute;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.block.Action;
+import org.bukkit.event.inventory.InventoryAction;
+import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.plugin.java.JavaPlugin;
-import org.bukkit.util.RayTraceResult;
-import org.bukkit.inventory.meta.Damageable;
+import org.bukkit.persistence.PersistentDataType;
+import org.bukkit.scheduler.BukkitRunnable;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -20,26 +32,23 @@ import java.util.UUID;
 
 public class Medkit extends Ability implements Listen {
 
-  private static final Medkit instance = new Medkit();
+  private static final NamespacedKey MEDKIT_TAG = new NamespacedKey(Main.getInstance(), "medkit");
 
-  // --- Configuration ---
-  private static final int TARGET_RANGE = 20;
-  private static final int COOLDOWN_TICKS = 20; // 1 second
-  private static final int TOTAL_CHARGES = 3;
+  private static class Singleton {
+    private static final Medkit INSTANCE = new Medkit();
+  }
 
-  // Stores remaining charges for each player.
-  private final Map<UUID, Integer> playerCharges = new HashMap<>();
+  public static Medkit getInstance() {
+    return Singleton.INSTANCE;
+  }
 
   private Medkit() {}
 
-  public static Medkit getInstance() {
-    return instance;
-  }
+  private static final Map<UUID, Integer> playerCharges = new HashMap<>();
 
   @Override
   public void apply(Lobby lobby, Player player) {
-    // Initialize charges when the ability is applied.
-    playerCharges.put(player.getUniqueId(), TOTAL_CHARGES);
+    playerCharges.put(player.getUniqueId(), AbilitiesConfig.getInstance().getMedkitTotalCharges());
   }
 
   @Override
@@ -49,35 +58,39 @@ public class Medkit extends Ability implements Listen {
 
   @Override
   public LoadoutItem getLoadoutItem() {
-    return new LoadoutItem(Material.RED_DYE)
-        .setDisplayName("&c&lMed&f&lkit &7(3 Uses)")
-        .setDescription(
-            "&8&o[1s Cooldown];;;;&cHeals 3❤&f on &3first use.;;&fThen &cheals 2❤&f on &3last 2 uses&f.;;;;&eShift-click&7 to heal self.;;&eClick teammate&7 to heal them.");
+    LoadoutItem loadoutItem =
+        new LoadoutItem(Material.RED_DYE)
+            .setDisplayName("&c&lMed&f&lkit &7(3 Uses)")
+            .setDescription(
+                "&8&o[1s Cooldown];;;;&cHeals 3❤&f on &3first use.;;&fThen &cheals 2❤&f on &3last 2 uses&f.;;;;&eShift-click&7 to heal self.;;&eClick teammate&7 to heal them.");
+    loadoutItem.addTag(MEDKIT_TAG);
+    loadoutItem.getItemStack().setAmount(AbilitiesConfig.getInstance().getMedkitTotalCharges());
+    return loadoutItem;
   }
 
   @EventHandler
-  public void onPlayerInteract(PlayerInteractEvent event) {
-    // Condition 1: Action must be a right-click.
+  public static void onPlayerInteract(PlayerInteractEvent event) {
     if (event.getAction() != Action.RIGHT_CLICK_AIR
         && event.getAction() != Action.RIGHT_CLICK_BLOCK) {
       return;
     }
-
-    // Condition 2: Player must be holding the item in their main hand.
-    if (event.getHand() != org.bukkit.inventory.EquipmentSlot.HAND) {
+    if (event.getHand() != EquipmentSlot.HAND) {
       return;
     }
 
+    Medkit medkit = getInstance();
     ItemStack item = event.getItem();
 
-    // Condition 3: The held item must be our specific medkit.
-    // We use isSimilar to check for custom names, lore, etc., not just material type.
-    if (item == null || !item.isSimilar(getLoadoutItem().getItemStack())) {
+    if (item == null
+        || !item.hasItemMeta()
+        || !item.getItemMeta()
+            .getPersistentDataContainer()
+            .has(MEDKIT_TAG, PersistentDataType.BYTE)) {
       return;
     }
 
     // The conditions are met, execute the ability logic
-    execute(event);
+    medkit.execute(event);
   }
 
   @Override
@@ -85,14 +98,12 @@ public class Medkit extends Ability implements Listen {
     Player caster = event.getPlayer();
     ItemStack medkitItem = event.getItem();
 
-    // If player has no charges, they shouldn't be able to use it.
     if (!playerCharges.containsKey(caster.getUniqueId())) {
       return;
     }
 
     int chargesLeft = playerCharges.get(caster.getUniqueId());
 
-    // Determine heal amount based on charges.
     double healAmount;
     if (chargesLeft == 3) {
       healAmount = 3.0; // First use
@@ -103,7 +114,7 @@ public class Medkit extends Ability implements Listen {
     // Mode 1: Self-heal on sneak-click
     if (caster.isSneaking()) {
       healPlayer(caster, healAmount);
-      caster.sendMessage("You healed yourself.");
+      caster.sendMessage(TextUtil.format("&fYou &c&lhealed&f yourself for &c" + healAmount + "❤."));
       useCharge(caster, medkitItem);
     } else {
       // Mode 2: Target-heal on normal click
@@ -112,56 +123,143 @@ public class Medkit extends Ability implements Listen {
   }
 
   private void performTargetHeal(Player caster, double healAmount, ItemStack medkitItem) {
-    RayTraceResult rayTrace = caster.rayTraceEntities(TARGET_RANGE);
+    var rayTrace = caster.rayTraceEntities(AbilitiesConfig.getInstance().getMedkitTargetRange());
     if (rayTrace != null && rayTrace.getHitEntity() instanceof Player target) {
 
-      // Don't heal the caster this way
       if (target.equals(caster)) {
-        caster.sendMessage("You can't target yourself! Sneak-click to self-heal.");
+        caster.sendMessage(
+            TextUtil.format("&fYou can't target yourself! &7Sneak-click to self-heal."));
         return;
       }
 
+      // Teammate check
+      Lobby lobby = LobbyManager.getInstance().getLobbyByPlayer(caster);
+      CTFTeam playerTeam = CTFTeam.RED;
+      if (lobby != null && lobby.getiMatch() instanceof CTFMatch ctfMatch) {
+        playerTeam = ctfMatch.getPlayerTeam(caster);
+        if (ctfMatch.getPlayerTeam(caster) != playerTeam) {
+          caster.sendMessage(TextUtil.format("&cYou can only heal your teammates!"));
+          Main.playDenySound(caster);
+          return;
+        }
+      }
+
       healPlayer(target, healAmount);
-      caster.sendMessage("You healed " + target.getName() + ".");
-      target.sendMessage("You have been healed by " + caster.getName() + ".");
+      caster.sendMessage(
+          TextUtil.format(
+              "&fYou &c&lhealed&f "
+                  + playerTeam.getColorCode()
+                  + "&l"
+                  + caster.getName()
+                  + "&f for &c"
+                  + healAmount
+                  + "❤."));
+      target.sendMessage(
+          TextUtil.format(
+              "&fYou have been &c&lhealed&f by "
+                  + playerTeam.getColorCode()
+                  + "&l"
+                  + caster.getName()
+                  + "&f for &c"
+                  + healAmount
+                  + "❤."));
       useCharge(caster, medkitItem);
     } else {
-      caster.sendMessage("No player targeted.");
+      caster.sendMessage(TextUtil.format("&7No player targeted."));
     }
   }
 
   private void healPlayer(Player player, double amount) {
-    double maxHealth =
-        player.getAttribute(org.bukkit.attribute.Attribute.GENERIC_MAX_HEALTH).getValue();
-    double newHealth = Math.min(player.getHealth() + amount, maxHealth);
+    double maxHealth = player.getAttribute(Attribute.GENERIC_MAX_HEALTH).getValue();
+    double newHealth = Math.min(player.getHealth() + (amount*2), maxHealth);
     player.setHealth(newHealth);
+    playHealAnimation(player);
+  }
+
+  /**
+   * Plays a swirling, rising particle animation on the target player.
+   *
+   * @param player The player to play the animation on.
+   */
+  private void playHealAnimation(Player player) {
+    new BukkitRunnable() {
+      double radius = 0.8; // The radius of the particle circle
+      double y = 0; // The starting height offset
+      int ticks = 0; // Animation duration counter
+
+      @Override
+      public void run() {
+        if (ticks > 20) { // Run for 1 second (20 ticks)
+          this.cancel();
+          return;
+        }
+        Location loc = player.getLocation();
+        // Spawn 6 particles per tick in a rotating circle
+        for (int i = 0; i < 6; i++) {
+          double angle =
+              2 * Math.PI * i / 6 + (ticks * 0.3); // The angle for this particle, with rotation
+          double x = loc.getX() + radius * Math.cos(angle);
+          double z = loc.getZ() + radius * Math.sin(angle);
+          player
+              .getWorld()
+              .spawnParticle(Particle.HAPPY_VILLAGER, x, loc.getY() + y, z, 1, 0, 0, 0, 0);
+        }
+        y += 0.1; // Rise up
+        ticks++;
+      }
+    }.runTaskTimer(Main.getInstance(), 0L, 1L);
   }
 
   /** Manages charge depletion, item durability, and cooldowns. */
   private void useCharge(Player caster, ItemStack medkitItem) {
     // Apply the 1-second visual and functional cooldown
-    caster.setCooldown(getLoadoutItem().getItemStack().getType(), COOLDOWN_TICKS);
+    caster.setCooldown(
+        getLoadoutItem().getItemStack().getType(),
+        AbilitiesConfig.getInstance().getMedkitCooldown());
 
     int newCharges = playerCharges.get(caster.getUniqueId()) - 1;
 
     if (newCharges <= 0) {
       // Last charge used, remove item and player state
-      caster.getInventory().removeItem(medkitItem);
+      medkitItem.setAmount(0);
       playerCharges.remove(caster.getUniqueId());
-      caster.sendMessage("Your medkit has run out of charges.");
+      caster.sendMessage(TextUtil.format("&cYour medkit has run out of charges!"));
     } else {
       // Update charges and visual durability
       playerCharges.put(caster.getUniqueId(), newCharges);
-      short maxDurability = medkitItem.getType().getMaxDurability();
-      short newDurability = (short) (maxDurability - (maxDurability * newCharges / TOTAL_CHARGES));
-      medkitItem.editMeta(
-          meta -> {
-            Damageable damageable = meta instanceof Damageable ? ((Damageable) meta) : null;
-            if (damageable == null) {
-              return;
-            }
-            damageable.setDamage(newDurability);
-          });
+      medkitItem.setAmount(newCharges);
+    }
+  }
+
+  @EventHandler
+  public void onInventoryClick(InventoryClickEvent event) {
+    if (!(event.getWhoClicked() instanceof Player)) {
+      return;
+    }
+
+    ItemStack cursorItem = event.getCursor();
+    ItemStack currentItem = event.getCurrentItem();
+
+    boolean cursorIsMedkit =
+        cursorItem.hasItemMeta()
+            && cursorItem
+                .getItemMeta()
+                .getPersistentDataContainer()
+                .has(MEDKIT_TAG, PersistentDataType.BYTE);
+
+    boolean currentIsMedkit =
+        currentItem != null
+            && currentItem.hasItemMeta()
+            && currentItem
+                .getItemMeta()
+                .getPersistentDataContainer()
+                .has(MEDKIT_TAG, PersistentDataType.BYTE);
+
+    if ((cursorIsMedkit || currentIsMedkit)
+        && (event.getAction() == InventoryAction.PICKUP_SOME
+            || event.getAction() == InventoryAction.PICKUP_HALF
+            || event.getAction() == InventoryAction.PICKUP_ONE)) {
+      event.setCancelled(true);
     }
   }
 }

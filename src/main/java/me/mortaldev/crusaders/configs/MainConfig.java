@@ -5,10 +5,10 @@ import me.mortaldev.ConfigValue;
 import me.mortaldev.crusaders.Main;
 import org.bukkit.plugin.java.JavaPlugin;
 
-import java.util.ArrayList;
-import java.util.List;
-
 public class MainConfig extends AbstractConfig {
+
+  private ConfigValue<Integer> ctfGameLength = new ConfigValue<>("ctf.game-length", 15);
+  private ConfigValue<Integer> ctfUltimateSpawnTime = new ConfigValue<>("ctf.ultimate-spawn-time", 1);
 
   private static class Singleton {
     private static final MainConfig INSTANCE = new MainConfig();
@@ -19,20 +19,6 @@ public class MainConfig extends AbstractConfig {
   }
 
   private MainConfig() {}
-
-  private ConfigValue<String> lobbySidebarTitle = new ConfigValue<>("lobby-sidebar-title", "");
-  private ConfigValue<List<String>> lobbySidebarText =
-      new ConfigValue<>("lobby-sidebar-text", new ArrayList<>());
-  private ConfigValue<String> ctfPvpSidebarTitle = new ConfigValue<>("ctf-pvp-sidebar-title", "");
-  private ConfigValue<List<String>> ctfPvpSidebarText =
-      new ConfigValue<>("ctf-pvp-sidebar-text", new ArrayList<>());
-  private ConfigValue<String> ctfBuildSidebarTitle =
-      new ConfigValue<>("ctf-build-sidebar-title", "");
-  private ConfigValue<List<String>> ctfBuildSidebarText =
-      new ConfigValue<>("ctf-build-sidebar-text", new ArrayList<>());
-  private ConfigValue<String> spawnSidebarTitle = new ConfigValue<>("spawn-sidebar-title", "");
-  private ConfigValue<List<String>> spawnSidebarText =
-      new ConfigValue<>("spawn-sidebar-text", new ArrayList<>());
 
   @Override
   public void log(String message) {
@@ -51,45 +37,16 @@ public class MainConfig extends AbstractConfig {
 
   @Override
   public void loadData() {
-    lobbySidebarText = getConfigValue(lobbySidebarText);
-    lobbySidebarTitle = getConfigValue(lobbySidebarTitle);
-    ctfPvpSidebarText = getConfigValue(ctfPvpSidebarText);
-    ctfPvpSidebarTitle = getConfigValue(ctfPvpSidebarTitle);
-    ctfBuildSidebarText = getConfigValue(ctfBuildSidebarText);
-    ctfBuildSidebarTitle = getConfigValue(ctfBuildSidebarTitle);
-    spawnSidebarText = getConfigValue(spawnSidebarText);
-    spawnSidebarTitle = getConfigValue(spawnSidebarTitle);
+    ctfGameLength = getConfigValue(ctfGameLength);
+    ctfUltimateSpawnTime = getConfigValue(ctfUltimateSpawnTime);
   }
 
-  public List<String> getSpawnSidebarText() {
-    return spawnSidebarText.getValue();
+  public int getCtfGameLength() {
+    return ctfGameLength.getValue();
   }
 
-  public String getSpawnSidebarTitle() {
-    return spawnSidebarTitle.getValue();
+  public int getCtfUltimateSpawnTime() {
+    return ctfUltimateSpawnTime.getValue();
   }
 
-  public List<String> getLobbySidebarText() {
-    return lobbySidebarText.getValue();
-  }
-
-  public List<String> getCtfPvpSidebarText() {
-    return ctfPvpSidebarText.getValue();
-  }
-
-  public String getCtfPvpSidebarTitle() {
-    return ctfPvpSidebarTitle.getValue();
-  }
-
-  public String getLobbySidebarTitle() {
-    return lobbySidebarTitle.getValue();
-  }
-
-  public List<String> getCtfBuildSidebarText() {
-    return ctfBuildSidebarText.getValue();
-  }
-
-  public String getCtfBuildSidebarTitle() {
-    return ctfBuildSidebarTitle.getValue();
-  }
 }

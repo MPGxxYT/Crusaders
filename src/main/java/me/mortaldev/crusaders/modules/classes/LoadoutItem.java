@@ -6,7 +6,10 @@ import me.mortaldev.crusaders.utils.ItemStackHelper;
 import me.mortaldev.crusaders.utils.TextUtil;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.persistence.PersistentDataType;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -28,6 +31,11 @@ public class LoadoutItem {
         itemStack.getItemMeta() != null && itemStack.getItemMeta().hasLore()
             ? convertLore(itemStack.getItemMeta().lore())
             : null;
+  }
+
+  public void addTag(NamespacedKey tag) {
+    itemStack.editMeta(
+        meta -> meta.getPersistentDataContainer().set(tag, PersistentDataType.BYTE, (byte) 1));
   }
 
   private List<Component> convertLore(String string) {

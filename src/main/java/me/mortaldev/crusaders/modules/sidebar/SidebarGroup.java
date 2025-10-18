@@ -1,6 +1,5 @@
 package me.mortaldev.crusaders.modules.sidebar;
 
-import me.mortaldev.crusaders.configs.MainConfig;
 import org.bukkit.entity.Player;
 
 import java.util.Map;
@@ -18,6 +17,11 @@ public class SidebarGroup {
 
   public SidebarGroup(ISidebarContext context) {
     this.context = context;
+  }
+
+  public void clear(){
+    playerSidebars.forEach((player, sidebar) -> SidebarManager.getInstance().removePlayer(player));
+    playerSidebars.clear();
   }
 
   /**

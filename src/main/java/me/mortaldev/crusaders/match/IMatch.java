@@ -1,19 +1,33 @@
 package me.mortaldev.crusaders.match;
 
-import me.mortaldev.crusaders.modules.lobby.Lobby;
+import org.bukkit.Material;
+import org.bukkit.block.Block;
 
-public interface IMatch {
+import java.util.Set;
+
+// Uses State pattern
+public interface IMatch<T extends IMatch<T>> {
   void start();
 
   void end();
 
-  void addPhase(IMatchPhase phase);
+  void addPlacedBlock(Block block);
 
-  void removePhase(IMatchPhase phase);
+  void removePlacedBlock(Block block);
+
+  boolean isPlacedBlock(Block block);
+
+  void addPhase(IMatchPhase<T> phase);
+
+  void removePhase(IMatchPhase<T> phase);
 
   void nextPhase();
+  boolean isEnded();
+  boolean allowPVP();
 
-  IMatchPhase getCurrentPhase();
+  IMatchPhase<T> getCurrentPhase();
 
-  void setCurrentPhase(IMatchPhase phase);
+  void setCurrentPhase(IMatchPhase<T> phase);
+
+  Set<Material> getPlaceableBlockTypes();
 }

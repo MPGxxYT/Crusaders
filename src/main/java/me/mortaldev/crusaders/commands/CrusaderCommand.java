@@ -2,7 +2,9 @@ package me.mortaldev.crusaders.commands;
 
 import co.aikar.commands.BaseCommand;
 import co.aikar.commands.annotation.*;
+import me.mortaldev.crusaders.configs.AbilitiesConfig;
 import me.mortaldev.crusaders.configs.MainConfig;
+import me.mortaldev.crusaders.configs.SidebarConfig;
 import me.mortaldev.crusaders.menus.AdminMenu;
 import me.mortaldev.crusaders.menus.basicmenu.MenuData;
 import me.mortaldev.crusaders.menus.lobbies.LobbiesMenu;
@@ -16,9 +18,13 @@ import me.mortaldev.crusaders.modules.template.Template;
 import me.mortaldev.crusaders.modules.template.TemplateManager;
 import me.mortaldev.crusaders.utils.TextUtil;
 import me.mortaldev.menuapi.GUIManager;
+import org.bukkit.Bukkit;
+import org.bukkit.World;
+import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicInteger;
 
 @CommandAlias("crusaders||crus")
 public class CrusaderCommand extends BaseCommand {
@@ -34,9 +40,47 @@ public class CrusaderCommand extends BaseCommand {
   }
 
   @Subcommand("reload")
-  public void reload(Player player) {
+  public void reload(CommandSender sender) {
+    SidebarConfig.getInstance().reload();
+    AbilitiesConfig.getInstance().reload();
     MainConfig.getInstance().reload();
-    player.sendMessage("reloaded main config");
+    sender.sendMessage("Reloaded all configs");
+  }
+
+  @Subcommand("reload main")
+  public void reloadMain(CommandSender sender) {
+    MainConfig.getInstance().reload();
+    sender.sendMessage("reloaded main config");
+  }
+
+  @Subcommand("reload sidebar")
+  public void reloadSidebar(CommandSender sender) {
+    SidebarConfig.getInstance().reload();
+    sender.sendMessage("reloaded sidebar config");
+  }
+
+  @Subcommand("reload abilities")
+  public void reloadAbilities(CommandSender sender) {
+    AbilitiesConfig.getInstance().reload();
+    sender.sendMessage("reloaded abilities config");
+  }
+
+  @Subcommand("clear entities")
+  public void clearEntities(CommandSender sender) {
+    AtomicInteger count = new AtomicInteger();
+    Bukkit.getWorlds().stream()
+        .map(World::getEntities)
+        .forEach(
+            entities ->
+                entities.forEach(
+                    entity -> {
+                      if (!(entity instanceof Player)) {
+                        count.getAndIncrement();
+                        entity.remove();
+                      }
+                    }));
+    sender.sendMessage(
+        TextUtil.format("Cleared all non-player entities. &7("+count.get()+" Entities)"));
   }
 
   @Subcommand("map")

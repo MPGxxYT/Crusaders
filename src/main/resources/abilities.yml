@@ -1,0 +1,7 @@
+medkit:
+  target-range: 10 # distance in blocks they user can heal a teammate from
+  cooldown: 20 # time in ticks (20 = 1s) between each use
+  total-charges: 3
+
+wraith-water:
+  duration: 5 # time in seconds

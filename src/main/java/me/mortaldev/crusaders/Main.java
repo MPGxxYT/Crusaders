@@ -15,11 +15,16 @@ import me.mortaldev.crusaders.commands.CrusaderCommand;
 import me.mortaldev.crusaders.commands.PlayCommand;
 import me.mortaldev.crusaders.commands.SpawnCommand;
 import me.mortaldev.crusaders.commands.TagCheckCommand;
+import me.mortaldev.crusaders.configs.AbilitiesConfig;
 import me.mortaldev.crusaders.configs.MainConfig;
-import me.mortaldev.crusaders.listeners.DenyListener;
+import me.mortaldev.crusaders.configs.SidebarConfig;
 import me.mortaldev.crusaders.listeners.LobbyListener;
 import me.mortaldev.crusaders.listeners.TemplatePointPrompt;
 import me.mortaldev.crusaders.listeners.PerWorldController;
+import me.mortaldev.crusaders.listeners.protections.GlobalListener;
+import me.mortaldev.crusaders.match.MatchListener;
+import me.mortaldev.crusaders.match.ctf.CTFListener;
+import me.mortaldev.crusaders.modules.buttons.ButtonManager;
 import me.mortaldev.crusaders.modules.classes.trait.Listen;
 import me.mortaldev.crusaders.modules.classes.trait.Trait;
 import me.mortaldev.crusaders.modules.lobby.LobbyManager;
@@ -170,6 +175,8 @@ public final class Main extends JavaPlugin {
     //    }
 
     // CONFIGS
+    SidebarConfig.getInstance().load();
+    AbilitiesConfig.getInstance().load();
     MainConfig.getInstance().load();
 
     // Managers (Loading data)
@@ -202,9 +209,16 @@ public final class Main extends JavaPlugin {
     getServer().getPluginManager().registerEvents(new TemplatePointPrompt(), this);
     getServer().getPluginManager().registerEvents(new PerWorldController(this), this);
     getServer().getPluginManager().registerEvents(new LobbyListener(), this);
-    getServer().getPluginManager().registerEvents(new DenyListener(), this);
     getServer().getPluginManager().registerEvents(SpawnManager.getInstance(), this);
+    getServer().getPluginManager().registerEvents(new GlobalListener(), this);
+    getServer().getPluginManager().registerEvents(new MatchListener(), this);
+    getServer().getPluginManager().registerEvents(new CTFListener(), this);
+    getServer().getPluginManager().registerEvents(ButtonManager.getInstance(), this);
     registerListeners();
+
+    SpawnManager.getInstance().init();
+    LobbyManager.getInstance().init();
+
 
     // COMMANDS
     commandManager
