@@ -26,6 +26,11 @@ public class ClassesManager extends CRUDManager<Classes> {
     CRUDRegistry.getInstance().register(this);
   }
 
+  @Override
+  public Classes getNewInstance(String string) {
+    return Classes.create(string);
+  }
+
   public ItemStack getItemStack(Classes classes) {
     List<String> passiveLore = new ArrayList<>();
     for (Passive data : classes.getPassives()) {
@@ -35,9 +40,9 @@ public class ClassesManager extends CRUDManager<Classes> {
     }
     List<String> abilitiesLore = new ArrayList<>();
     for (Ability data : classes.getAbilities()) {
-      passiveLore.add("&e&l" + data.getName());
-      passiveLore.add(" &7• " + data.getDescription());
-      passiveLore.add("");
+      abilitiesLore.add("&e&l" + data.getName());
+      abilitiesLore.add(" &7• " + data.getDescription());
+      abilitiesLore.add("");
     }
     return ItemStackHelper.builder(classes.getIcon())
         .name("&3&l" + classes.getName())

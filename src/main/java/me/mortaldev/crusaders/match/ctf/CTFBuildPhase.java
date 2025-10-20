@@ -2,6 +2,7 @@ package me.mortaldev.crusaders.match.ctf;
 
 import java.util.*;
 import me.mortaldev.crusaders.Main;
+import me.mortaldev.crusaders.configs.MainConfig;
 import me.mortaldev.crusaders.configs.SidebarConfig;
 import me.mortaldev.crusaders.match.IMatchPhase;
 import me.mortaldev.crusaders.modules.lobby.Lobby;
@@ -33,7 +34,7 @@ public class CTFBuildPhase implements IMatchPhase<CTFMatch>, ISidebarContext {
   private void beginTimer(CTFMatch match) {
     timerTask =
         new BukkitRunnable() {
-          private int timeRemaining = 30;
+          private int timeRemaining = MainConfig.getInstance().getCtfBuildModeLength();
 
           @Override
           public void run() {
@@ -53,7 +54,9 @@ public class CTFBuildPhase implements IMatchPhase<CTFMatch>, ISidebarContext {
 
   private void prepBoard(CTFMatch match) {
     placeholderData.updateData(Placeholder.MAP_NAME, match.getLobby().getMap().getDisplayName());
-    placeholderData.updateData(Placeholder.UPDATING_MESSAGE, "&730 second(s) left...");
+    placeholderData.updateData(
+        Placeholder.UPDATING_MESSAGE,
+        "&7" + MainConfig.getInstance().getCtfBuildModeLength() + " second(s) left...");
     match
         .getLobby()
         .getPlayers()

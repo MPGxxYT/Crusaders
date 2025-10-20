@@ -32,6 +32,7 @@ import me.mortaldev.crusaders.modules.maps.MapManager;
 import me.mortaldev.crusaders.modules.spawn.SpawnManager;
 import me.mortaldev.crusaders.modules.template.Template;
 import me.mortaldev.crusaders.modules.template.TemplateManager;
+import me.mortaldev.crusaders.modules.ultimates.UltimateManager;
 import me.mortaldev.crusaders.serializers.*;
 import me.mortaldev.menuapi.GUIListener;
 import me.mortaldev.menuapi.GUIManager;
@@ -217,6 +218,7 @@ public final class Main extends JavaPlugin {
 
     SpawnManager.getInstance().init();
     LobbyManager.getInstance().init();
+    UltimateManager.getInstance().init();
 
     // COMMANDS
     commandManager

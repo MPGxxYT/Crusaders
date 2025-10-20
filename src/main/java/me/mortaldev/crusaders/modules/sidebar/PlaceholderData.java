@@ -36,4 +36,9 @@ public class PlaceholderData {
     }
     return string;
   }
+
+  public PlaceholderData copy(PlaceholderData placeholderData) {
+    data.putAll(placeholderData.data);
+    return this;
+  }
 }

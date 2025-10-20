@@ -81,14 +81,14 @@ public class MenuData implements Serializable {
       return;
     }
     if (this.orderId == null) {
-      this.orderId = options.getFirst().getId();
+      this.orderId = options.getFirst().id();
       return;
     }
-    int currentIndex = options.stream().map(OrderOption::getId).toList().indexOf(this.orderId);
+    int currentIndex = options.stream().map(OrderOption::id).toList().indexOf(this.orderId);
 
     // Cycle to the next one, or wrap around to the start
     int nextIndex = (currentIndex + 1) % options.size();
-    this.orderId = options.get(nextIndex).getId();
+    this.orderId = options.get(nextIndex).id();
   }
 
   public int getActiveFilterIndex() {

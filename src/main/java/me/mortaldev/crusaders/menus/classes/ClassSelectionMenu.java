@@ -1,7 +1,11 @@
 package me.mortaldev.crusaders.menus.classes;
 
+import java.util.Comparator;
+import java.util.LinkedHashSet;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.stream.Collectors;
+
 import me.mortaldev.crusaders.Main;
 import me.mortaldev.crusaders.modules.classes.Classes;
 import me.mortaldev.crusaders.modules.classes.ClassesManager;
@@ -13,7 +17,6 @@ import me.mortaldev.menuapi.GUIManager;
 import me.mortaldev.menuapi.InventoryButton;
 import me.mortaldev.menuapi.InventoryGUI;
 import org.bukkit.Bukkit;
-import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemFlag;
@@ -30,12 +33,19 @@ public class ClassSelectionMenu extends InventoryGUI {
     return Bukkit.createInventory(null, 3 * 9, TextUtil.format("Classes"));
   }
 
+  public LinkedHashSet<Classes> getSortedClasses() {
+    return classes.stream()
+        .sorted(Comparator.comparing(Classes::getId, String.CASE_INSENSITIVE_ORDER))
+        .collect(Collectors.toCollection(LinkedHashSet::new));
+  }
+
   @Override
   public void decorate(Player player) {
     int slot = 10;
     int maxInRow = 7;
     int rows = 1;
-    for (Classes aClass : classes) {
+
+    for (Classes aClass : getSortedClasses()) {
       addButton(slot, SelectClassesButton(aClass));
       slot++;
       if (slot >= maxInRow + (rows * 9)) {
@@ -54,20 +64,13 @@ public class ClassSelectionMenu extends InventoryGUI {
             player -> {
               Profile profile =
                   ProfileManager.getInstance()
-                      .getByID(player.getUniqueId().toString())
-                      .orElse(Profile.create(player.getUniqueId().toString()));
-              ProfileManager.getInstance().add(profile);
+                      .getByIDCreate(player.getUniqueId().toString());
               hasClass.set(profile.getClassesID().equals(classes.getId()));
-              ItemStack stack =
-                  ItemStackHelper.builder(itemStack)
-                      .removeLastLore(1)
-                      .addLore(hasClass.get() ? "&3&lSELECTED" : "&7( click to select )")
-                      .addItemFlags(ItemFlag.HIDE_ENCHANTS, ItemFlag.HIDE_ATTRIBUTES)
-                      .build();
-              if (hasClass.get()) {
-                stack.addUnsafeEnchantment(Enchantment.INFINITY, 1);
-              }
-              return stack;
+              return ItemStackHelper.builder(itemStack)
+                  .removeLastLore(1)
+                  .addItemFlags(ItemFlag.values())
+                  .setGlowing(hasClass.get() ? true : null)
+                  .build();
             })
         .consumer(
             event -> {
@@ -78,9 +81,7 @@ public class ClassSelectionMenu extends InventoryGUI {
               }
               Profile profile =
                   ProfileManager.getInstance()
-                      .getByID(player.getUniqueId().toString())
-                      .orElse(Profile.create(player.getUniqueId().toString()));
-              ProfileManager.getInstance().add(profile);
+                      .getByIDCreate(player.getUniqueId().toString());
               profile.setClassesID(classes.getId());
               ProfileManager.getInstance().update(profile);
               player.sendMessage(

@@ -27,6 +27,11 @@ public class TemplateManager extends CRUDManager<Template> {
     CRUDRegistry.getInstance().register(this);
   }
 
+  @Override
+  public Template getNewInstance(String string) {
+    return Template.create(string);
+  }
+
   public void preloadTemplates() {
     if (getByID("CTF_premade").isEmpty()) {
       add(createCTFPremadeTemplate());

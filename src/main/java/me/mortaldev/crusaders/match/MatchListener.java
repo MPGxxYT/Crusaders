@@ -23,6 +23,7 @@ public class MatchListener implements Listener {
           add(Material.SHORT_GRASS);
           add(Material.LARGE_FERN);
           add(Material.SNOW);
+          add(Material.DEAD_BUSH);
           addAll(Tag.TALL_FLOWERS.getValues());
           addAll(Tag.SMALL_FLOWERS.getValues());
           addAll(Tag.BUTTONS.getValues());

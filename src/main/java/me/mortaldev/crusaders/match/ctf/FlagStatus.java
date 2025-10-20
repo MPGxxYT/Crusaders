@@ -2,7 +2,8 @@ package me.mortaldev.crusaders.match.ctf;
 
 public enum FlagStatus {
   SAFE("Safe", "&2"),
-  TAKEN("Taken", "&c");
+  TAKEN("Taken", "&c"),
+  DROPPED("Dropped", "&e");
 
   private final String name;
   private final String colorCode;

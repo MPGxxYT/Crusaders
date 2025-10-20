@@ -1,8 +1,8 @@
 package me.mortaldev.crusaders.modules.classes.abilities;
 
-import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import me.mortaldev.crusaders.Main;
 import me.mortaldev.crusaders.configs.AbilitiesConfig;
 import me.mortaldev.crusaders.match.ctf.CTFMatch;
@@ -43,16 +43,35 @@ public class Medkit extends Ability implements Listen {
 
   private Medkit() {}
 
-  private static final Map<UUID, Integer> playerCharges = new HashMap<>();
+  // Lobby-scoped charge tracking: prevents memory leaks
+  private static final ConcurrentHashMap<Lobby, Map<UUID, Integer>> lobbyCharges = new ConcurrentHashMap<>();
 
   @Override
   public void apply(Lobby lobby, Player player) {
-    playerCharges.put(player.getUniqueId(), AbilitiesConfig.getInstance().getMedkitTotalCharges());
+    lobbyCharges
+        .computeIfAbsent(lobby, k -> new ConcurrentHashMap<>())
+        .put(player.getUniqueId(), AbilitiesConfig.getInstance().getMedkitTotalCharges());
   }
 
   @Override
   public void remove(Lobby lobby, Player player) {
-    playerCharges.remove(player.getUniqueId());
+    Map<UUID, Integer> charges = lobbyCharges.get(lobby);
+    if (charges != null) {
+      charges.remove(player.getUniqueId());
+      // Clean up empty lobby entries to prevent memory leaks
+      if (charges.isEmpty()) {
+        lobbyCharges.remove(lobby);
+      }
+    }
+  }
+
+  /**
+   * Clears all charge data for a lobby. Should be called when a lobby ends.
+   *
+   * @param lobby The lobby to clear charges for
+   */
+  public static void clearLobbyCharges(Lobby lobby) {
+    lobbyCharges.remove(lobby);
   }
 
   @Override
@@ -97,11 +116,23 @@ public class Medkit extends Ability implements Listen {
     Player caster = event.getPlayer();
     ItemStack medkitItem = event.getItem();
 
-    if (!playerCharges.containsKey(caster.getUniqueId())) {
+    if (caster.getCooldown(medkitItem.getType()) > 0) {
+      caster.sendMessage(TextUtil.format("&cMedkit on cooldown!"));
+      Main.playDenySound(caster);
       return;
     }
 
-    int chargesLeft = playerCharges.get(caster.getUniqueId());
+    Lobby lobby = LobbyManager.getInstance().getLobbyByPlayer(caster);
+    if (lobby == null) {
+      return;
+    }
+
+    Map<UUID, Integer> charges = lobbyCharges.get(lobby);
+    if (charges == null || !charges.containsKey(caster.getUniqueId())) {
+      return;
+    }
+
+    int chargesLeft = charges.get(caster.getUniqueId());
 
     double healAmount;
     if (chargesLeft == 3) {
@@ -133,10 +164,15 @@ public class Medkit extends Ability implements Listen {
 
       // Teammate check
       Lobby lobby = LobbyManager.getInstance().getLobbyByPlayer(caster);
-      CTFTeam playerTeam = CTFTeam.RED;
-      if (lobby != null && lobby.getiMatch() instanceof CTFMatch ctfMatch) {
-        playerTeam = ctfMatch.getPlayerTeam(caster);
-        if (ctfMatch.getPlayerTeam(caster) != playerTeam) {
+      if (lobby == null) {
+        return;
+      }
+
+      CTFTeam casterTeam = CTFTeam.RED;
+      if (lobby.getiMatch() instanceof CTFMatch ctfMatch) {
+        casterTeam = ctfMatch.getPlayerTeam(caster);
+        CTFTeam targetTeam = ctfMatch.getPlayerTeam(target);
+        if (targetTeam != casterTeam) {
           caster.sendMessage(TextUtil.format("&cYou can only heal your teammates!"));
           Main.playDenySound(caster);
           return;
@@ -147,7 +183,7 @@ public class Medkit extends Ability implements Listen {
       caster.sendMessage(
           TextUtil.format(
               "&fYou &c&lhealed&f "
-                  + playerTeam.getColorCode()
+                  + casterTeam.getColorCode()
                   + "&l"
                   + caster.getName()
                   + "&f for &c"
@@ -156,7 +192,7 @@ public class Medkit extends Ability implements Listen {
       target.sendMessage(
           TextUtil.format(
               "&fYou have been &c&lhealed&f by "
-                  + playerTeam.getColorCode()
+                  + casterTeam.getColorCode()
                   + "&l"
                   + caster.getName()
                   + "&f for &c"
@@ -216,16 +252,31 @@ public class Medkit extends Ability implements Listen {
         getLoadoutItem().getItemStack().getType(),
         AbilitiesConfig.getInstance().getMedkitCooldown());
 
-    int newCharges = playerCharges.get(caster.getUniqueId()) - 1;
+    Lobby lobby = LobbyManager.getInstance().getLobbyByPlayer(caster);
+    if (lobby == null) {
+      return;
+    }
+
+    Map<UUID, Integer> charges = lobbyCharges.get(lobby);
+    if (charges == null) {
+      return;
+    }
+
+    int currentCharges = charges.getOrDefault(caster.getUniqueId(), 0);
+    int newCharges = currentCharges - 1;
 
     if (newCharges <= 0) {
       // Last charge used, remove item and player state
       medkitItem.setAmount(0);
-      playerCharges.remove(caster.getUniqueId());
+      charges.remove(caster.getUniqueId());
+      // Clean up empty lobby entries
+      if (charges.isEmpty()) {
+        lobbyCharges.remove(lobby);
+      }
       caster.sendMessage(TextUtil.format("&cYour medkit has run out of charges!"));
     } else {
       // Update charges and visual durability
-      playerCharges.put(caster.getUniqueId(), newCharges);
+      charges.put(caster.getUniqueId(), newCharges);
       medkitItem.setAmount(newCharges);
     }
   }

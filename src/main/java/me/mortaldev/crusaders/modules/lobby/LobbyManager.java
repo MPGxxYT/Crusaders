@@ -5,6 +5,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 import me.mortaldev.crusaders.Main;
 import me.mortaldev.crusaders.menus.classes.ClassSelectionMenu;
@@ -12,6 +13,7 @@ import me.mortaldev.crusaders.menus.ultimates.UltimateSelectionMenu;
 import me.mortaldev.crusaders.modules.Gamemode;
 import me.mortaldev.crusaders.modules.buttons.Button;
 import me.mortaldev.crusaders.modules.buttons.ButtonManager;
+import me.mortaldev.crusaders.modules.classes.abilities.Medkit;
 import me.mortaldev.crusaders.modules.maps.Map;
 import me.mortaldev.crusaders.modules.maps.MapManager;
 import me.mortaldev.crusaders.modules.spawn.SpawnManager;
@@ -35,16 +37,16 @@ public class LobbyManager {
     return Singleton.INSTANCE;
   }
 
-  private final HashSet<Lobby> lobbies;
+  private final Set<Lobby> lobbies;
   private Map lastGeneratedMap;
 
   private LobbyManager() {
-    lobbies = new HashSet<>();
+    lobbies = ConcurrentHashMap.newKeySet();
   }
 
-  private final Set<UUID> searchingForLobby = new HashSet<>();
-  private final HashMap<Lobby, Integer> scheduledLobbies = new HashMap<>();
-  private final HashMap<Player, Lobby> playerLobbies = new HashMap<>();
+  private final Set<UUID> searchingForLobby = ConcurrentHashMap.newKeySet();
+  private final ConcurrentHashMap<Lobby, Integer> scheduledLobbies = new ConcurrentHashMap<>();
+  private final ConcurrentHashMap<Player, Lobby> playerLobbies = new ConcurrentHashMap<>();
 
   public void addPlayerToLobby(Player player, Lobby lobby) {
     playerLobbies.put(player, lobby);
@@ -306,6 +308,8 @@ public class LobbyManager {
               player.sendMessage(TextUtil.format("&c&lLobby is closing! &cSending you to spawn!"));
               SpawnManager.getInstance().teleportSpawn(player);
             });
+    // Clean up ability state to prevent memory leaks
+    Medkit.clearLobbyCharges(lobby);
     killLobby(lobby);
   }
 
@@ -352,7 +356,7 @@ public class LobbyManager {
     }
   }
 
-  public HashSet<Lobby> getLobbies() {
+  public Set<Lobby> getLobbies() {
     return lobbies;
   }
 

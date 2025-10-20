@@ -1,9 +1,13 @@
 package me.mortaldev.crusaders.modules.buttons;
 
-import java.util.HashMap;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import me.mortaldev.crusaders.Main;
+import org.bukkit.Bukkit;
 import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -26,8 +30,8 @@ public class ButtonManager implements Listener {
 
   private ButtonManager() {}
 
-  private final Map<String, Button> buttonMap = new HashMap<>();
-  private final Map<UUID, Map<Integer, String>> playerButtons = new HashMap<>();
+  private final Map<String, Button> buttonMap = new ConcurrentHashMap<>();
+  private final Map<UUID, Set<String>> playerButtons = new ConcurrentHashMap<>();
   private static final NamespacedKey BUTTON_ID_KEY =
       new NamespacedKey(Main.getInstance(), "button_id");
 
@@ -54,25 +58,50 @@ public class ButtonManager implements Listener {
     return item;
   }
 
-  public void trackButton(Player player, int slot, String buttonId) {
-    playerButtons.computeIfAbsent(player.getUniqueId(), k -> new HashMap<>()).put(slot, buttonId);
+  public void trackButton(Player player, String buttonId) {
+    playerButtons.computeIfAbsent(player.getUniqueId(), k -> ConcurrentHashMap.newKeySet()).add(buttonId);
   }
 
-  public void untrackButton(Player player, int slot) {
-    Map<Integer, String> buttons = playerButtons.get(player.getUniqueId());
+  public void untrackButton(Player player, String buttonId) {
+    Set<String> buttons = playerButtons.get(player.getUniqueId());
     if (buttons != null) {
-      buttons.remove(slot);
+      buttons.remove(buttonId);
+      if (buttons.isEmpty()) {
+        playerButtons.remove(player.getUniqueId());
+      }
     }
   }
 
+  public void untrackButton(Player player) {
+    playerButtons.remove(player.getUniqueId());
+  }
+
   public void updateButton(String buttonId) {
-    for (Map.Entry<UUID, Map<Integer, String>> entry : playerButtons.entrySet()) {
-      Player player = Main.getInstance().getServer().getPlayer(entry.getKey());
+    // Create snapshot to avoid ConcurrentModificationException
+    List<Map.Entry<UUID, Set<String>>> snapshot = new ArrayList<>(playerButtons.entrySet());
+
+    for (Map.Entry<UUID, Set<String>> entry : snapshot) {
+      if (!entry.getValue().contains(buttonId)) {
+        continue;
+      }
+
+      Player player = Bukkit.getPlayer(entry.getKey());
       if (player == null || !player.isOnline()) continue;
 
-      for (Map.Entry<Integer, String> buttonEntry : entry.getValue().entrySet()) {
-        if (buttonEntry.getValue().equals(buttonId)) {
-          player.getInventory().setItem(buttonEntry.getKey(), getIcon(buttonId, player));
+      // Scan the tracked player's inventory for the button
+      for (int i = 0; i < player.getInventory().getSize(); i++) {
+        ItemStack item = player.getInventory().getItem(i);
+        if (item == null || !item.hasItemMeta()) {
+          continue;
+        }
+        String itemId =
+            item.getItemMeta()
+                .getPersistentDataContainer()
+                .get(BUTTON_ID_KEY, PersistentDataType.STRING);
+
+        if (buttonId.equals(itemId)) {
+          player.getInventory().setItem(i, getIcon(buttonId, player));
+          break; // Found and updated, no need to scan rest of inventory
         }
       }
     }

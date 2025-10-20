@@ -13,8 +13,11 @@ public enum Placeholder {
   PLAYER_TEAM("player_team"),
   PLAYER_LEVEL("player_level"),
   PLAYER_COINS("player_coins"),
-  PLAYER_CREDITS("player_credits");
-
+  PLAYER_CREDITS("player_credits"),
+  CAPTURE_POINT_TYPE_1("capture_point_type_1"),
+  CAPTURE_POINT_TYPE_2("capture_point_type_2"),
+  CAPTURE_POINT_STATUS_1("capture_point_status_1"),
+  CAPTURE_POINT_STATUS_2("capture_point_status_2");
   private final String variableName;
 
   Placeholder(String variableName) {

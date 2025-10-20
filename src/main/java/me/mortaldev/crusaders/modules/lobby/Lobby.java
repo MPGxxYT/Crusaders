@@ -1,6 +1,7 @@
 package me.mortaldev.crusaders.modules.lobby;
 
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
@@ -21,6 +22,7 @@ import me.mortaldev.crusaders.modules.sidebar.*;
 import me.mortaldev.crusaders.modules.spawn.SpawnManager;
 import me.mortaldev.crusaders.utils.ItemStackHelper;
 import me.mortaldev.crusaders.utils.TextUtil;
+import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -30,16 +32,30 @@ import org.bukkit.inventory.PlayerInventory;
 
 public class Lobby implements CRUD.Identifiable, ISidebarContext {
 
+  // Constants
+  private static final int COUNTDOWN_SECONDS = 15;
+  private static final int COUNTDOWN_FREQUENT_ANNOUNCE_THRESHOLD = 5;
+  private static final int SLOT_TEAM_RED = 0;
+  private static final int SLOT_TEAM_BLUE = 1;
+  private static final int SLOT_ULTIMATE_SELECTOR = 3;
+  private static final int SLOT_CLASS_SELECTOR = 4;
+  private static final int SLOT_LEAVE = 8;
+
+  // Core lobby data
   private final String id;
   private final Gamemode gamemode;
   private final Map map;
   private final World world;
-  private LobbyStatus status = LobbyStatus.LOADING;
-  private HashMap<UUID, Profile> profiles = new HashMap<>();
-  private ScheduledExecutorService scheduler;
+
+  // Thread-safe state management
+  private volatile LobbyStatus status = LobbyStatus.LOADING;
+  private final ConcurrentHashMap<UUID, Profile> profiles = new ConcurrentHashMap<>();
+  private final LinkedHashMap<Player, CTFTeam> preferredTeam = new LinkedHashMap<>();
+  private volatile ScheduledExecutorService scheduler;
+  private volatile IMatch<?> iMatch = null;
+
+  // UI components
   private final SidebarGroup sidebarGroup;
-  private IMatch iMatch = null;
-  private LinkedHashMap<Player, CTFTeam> preferredTeam = new LinkedHashMap<>();
 
   public Lobby(String id, Gamemode gamemode, Map map, World world) {
     this.id = id;
@@ -54,63 +70,121 @@ public class Lobby implements CRUD.Identifiable, ISidebarContext {
     ButtonManager.getInstance().registerButton(createLeaveButton());
   }
 
-  public LinkedHashMap<Player, CTFTeam> getPreferredTeam() {
-    return preferredTeam;
+  /**
+   * Returns a copy of the preferred team map to preserve insertion order. Note: Not thread-safe for
+   * modifications, but safe for reading during team sorting.
+   */
+  public synchronized LinkedHashMap<Player, CTFTeam> getPreferredTeam() {
+    return new LinkedHashMap<>(preferredTeam);
   }
 
+  /**
+   * Adds a player to the lobby. Handles profile creation, teleportation, and UI setup.
+   *
+   * @param player The player joining the lobby
+   */
   public void join(Player player) {
-    if (profiles.containsKey(player.getUniqueId())) {
+    UUID uuid = player.getUniqueId();
+
+    // Prevent duplicate joins
+    if (profiles.containsKey(uuid)) {
+      Main.warn("Player " + player.getName() + " attempted to join lobby " + id + " twice.");
       return;
     }
+
+    // Get or create profile
     Profile profile =
         ProfileManager.getInstance()
-            .getByID(player.getUniqueId().toString())
-            .orElse(Profile.create(player.getUniqueId().toString()));
-    profiles.put(player.getUniqueId(), profile);
-    ProfileManager.getInstance().add(profile);
-    //    profile.editMatchProfile((matchProfile -> matchProfile.setLastLobbyID(id)));
-    Location lobbySpawn = map.getTemplate().getPoint("lobbySpawn", world).getLocation();
-    player.teleport(lobbySpawn);
-    getPlayers()
-        .forEach(
-            p ->
-                p.sendMessage(
-                    TextUtil.format("&2&l" + player.getName() + "&2 has joined the lobby.")));
+            .getByID(uuid.toString())
+            .orElseGet(
+                () -> {
+                  Profile newProfile = Profile.create(uuid.toString());
+                  ProfileManager.getInstance().add(newProfile);
+                  return newProfile;
+                });
+
+    profiles.put(uuid, profile);
+
+    // Teleport to lobby spawn
+    try {
+      Location lobbySpawn = map.getTemplate().getPoint("lobbySpawn", world).getLocation();
+      if (lobbySpawn == null) {
+        Main.warn("Lobby spawn location is null for lobby " + id);
+        return;
+      }
+      player.teleport(lobbySpawn);
+    } catch (Exception e) {
+      Main.severe("Failed to teleport player " + player.getName() + " to lobby " + id);
+      e.printStackTrace();
+      profiles.remove(uuid);
+      return;
+    }
+
+    // Announce join
+    broadcastMessage("&2&l" + player.getName() + "&2 has joined the lobby.");
+
+    // Setup UI
     sidebarGroup.addPlayer(player);
     giveLobbyItems(player);
     LobbyManager.getInstance().addPlayerToLobby(player, this);
+
+    // Check if we can start
     lobbyCheck();
   }
 
+  /**
+   * Gives lobby items to a player. Uses constants for slot positions.
+   *
+   * @param player The player to give items to
+   */
   public void giveLobbyItems(Player player) {
     PlayerInventory inventory = player.getInventory();
     player.closeInventory();
     inventory.clear();
 
-    String redTeamButtonId = id + "_team_red";
-    String blueTeamButtonId = id + "_team_blue";
-    String leaveButtonId = id + "_leave";
+    ButtonManager buttonManager = ButtonManager.getInstance();
+    String redTeamButtonId = getTeamButtonId(CTFTeam.RED);
+    String blueTeamButtonId = getTeamButtonId(CTFTeam.BLUE);
+    String leaveButtonId = getLeaveButtonId();
 
-    inventory.setItem(0, ButtonManager.getInstance().getIcon(redTeamButtonId, player));
-    ButtonManager.getInstance().trackButton(player, 0, redTeamButtonId);
+    // Team selection buttons
+    inventory.setItem(SLOT_TEAM_RED, buttonManager.getIcon(redTeamButtonId, player));
+    buttonManager.trackButton(player, redTeamButtonId);
 
-    inventory.setItem(1, ButtonManager.getInstance().getIcon(blueTeamButtonId, player));
-    ButtonManager.getInstance().trackButton(player, 1, blueTeamButtonId);
+    inventory.setItem(SLOT_TEAM_BLUE, buttonManager.getIcon(blueTeamButtonId, player));
+    buttonManager.trackButton(player, blueTeamButtonId);
 
-    inventory.setItem(3, ButtonManager.getInstance().getIcon("ultimate_selector", player));
-    inventory.setItem(4, ButtonManager.getInstance().getIcon("class_selector", player));
+    // Global selection buttons
+    inventory.setItem(SLOT_ULTIMATE_SELECTOR, buttonManager.getIcon("ultimate_selector", player));
+    inventory.setItem(SLOT_CLASS_SELECTOR, buttonManager.getIcon("class_selector", player));
 
-    inventory.setItem(8, ButtonManager.getInstance().getIcon(leaveButtonId, player));
-    ButtonManager.getInstance().trackButton(player, 8, leaveButtonId);
+    // Leave button
+    inventory.setItem(SLOT_LEAVE, buttonManager.getIcon(leaveButtonId, player));
+    buttonManager.trackButton(player, leaveButtonId);
   }
 
+  /** Helper method to generate consistent team button IDs */
+  private String getTeamButtonId(CTFTeam team) {
+    return id + "_team_" + team.name().toLowerCase();
+  }
+
+  /** Helper method to generate consistent leave button ID */
+  private String getLeaveButtonId() {
+    return id + "_leave";
+  }
+
+  /**
+   * Creates a team selection button for a specific team.
+   *
+   * @param team The team this button represents
+   * @return Configured Button instance
+   */
   private Button createTeamButton(CTFTeam team) {
-    String buttonId = id + "_team_" + team.name().toLowerCase();
+    String buttonId = getTeamButtonId(team);
     return new Button(buttonId)
         .creator(
             player -> {
-              long teamSize =
-                  getPlayers().stream().filter(p -> preferredTeam.get(p) == team).count();
+              long teamSize = getTeamPreferenceCount(team);
               return ItemStackHelper.builder(team.getItemMaterial())
                   .name(team.getColorCode() + "Join " + "&l" + team.getName() + " Team")
                   .addLore(
@@ -120,36 +194,47 @@ public class Lobby implements CRUD.Identifiable, ISidebarContext {
                   .addLore("&fPlayers: " + team.getColorCode() + teamSize)
                   .build();
             })
-        .consumer(
-            event -> {
-              if (preferredTeam.containsKey(event.getPlayer())
-                  && preferredTeam.get(event.getPlayer()).equals(team)) {
-                event
-                    .getPlayer()
-                    .sendMessage(
-                        TextUtil.format(
-                            "&7You're already on the "
-                                + team.getColorCode()
-                                + "&l"
-                                + team.getName()
-                                + " Team&7."));
-                return;
-              }
-              preferredTeam.remove(event.getPlayer());
-              preferredTeam.put(event.getPlayer(), team);
-              event
-                  .getPlayer()
-                  .sendMessage(
-                      TextUtil.format(
-                          team.getColorCode() + "You joined &l" + team.getName() + " Team!"));
-              event
-                  .getPlayer()
-                  .sendMessage(TextUtil.format("&7Teams will auto balance if uneven."));
+        .consumer(event -> handleTeamSelection(event.getPlayer(), team));
+  }
 
-              // Trigger an update for both team buttons for all players in the lobby
-              ButtonManager.getInstance().updateButton(id + "_team_red");
-              ButtonManager.getInstance().updateButton(id + "_team_blue");
-            });
+  /**
+   * Handles team selection logic when a player clicks a team button.
+   *
+   * @param player The player selecting the team
+   * @param team The team being selected
+   */
+  private synchronized void handleTeamSelection(Player player, CTFTeam team) {
+    CTFTeam currentTeam = preferredTeam.get(player);
+
+    if (team.equals(currentTeam)) {
+      player.sendMessage(
+          TextUtil.format(
+              "&7You're already on the "
+                  + team.getColorCode()
+                  + "&l"
+                  + team.getName()
+                  + " Team&7."));
+      return;
+    }
+
+    // Update team preference (LinkedHashMap preserves insertion order)
+    preferredTeam.put(player, team);
+
+    player.sendMessage(
+        TextUtil.format(team.getColorCode() + "You joined &l" + team.getName() + " Team!"));
+    player.sendMessage(TextUtil.format("&7Teams will auto balance if uneven."));
+
+    // Update both team buttons for all players
+    ButtonManager buttonManager = ButtonManager.getInstance();
+    buttonManager.updateButton(getTeamButtonId(CTFTeam.RED));
+    buttonManager.updateButton(getTeamButtonId(CTFTeam.BLUE));
+  }
+
+  /** Helper method to count players who prefer a specific team */
+  private long getTeamPreferenceCount(CTFTeam team) {
+    synchronized (preferredTeam) {
+      return preferredTeam.values().stream().filter(t -> t == team).count();
+    }
   }
 
   private Button createLeaveButton() {
@@ -170,34 +255,68 @@ public class Lobby implements CRUD.Identifiable, ISidebarContext {
   public void clearLobbyItems(Player player) {
     player.closeInventory();
     player.getInventory().clear();
-    // When clearing items, we must also stop tracking them
-    for (int i = 0; i < player.getInventory().getSize(); i++) {
-      ButtonManager.getInstance().untrackButton(player, i);
-    }
+    ButtonManager.getInstance().untrackButton(player);
   }
 
+  /**
+   * Gets all online players in this lobby. Filters out null values from offline players.
+   *
+   * @return Set of online Player objects
+   */
   public Set<Player> getPlayers() {
-    return profiles.keySet().stream().map(Bukkit::getPlayer).collect(Collectors.toSet());
+    return profiles.keySet().stream()
+        .map(Bukkit::getPlayer)
+        .filter(Objects::nonNull) // Filter out offline players
+        .collect(Collectors.toSet());
   }
 
-  public void leave(Player player) {
+  /**
+   * Removes a player from the lobby. Handles cleanup of UI, preferences, and notifications.
+   *
+   * @param player The player leaving the lobby
+   */
+  public synchronized void leave(Player player) {
     UUID uuid = player.getUniqueId();
+
     if (!profiles.containsKey(uuid)) {
+      Main.warn(
+          "Player " + player.getName() + " attempted to leave lobby " + id + " but wasn't in it.");
       return;
     }
+
+    // Cleanup
     clearLobbyItems(player);
     profiles.remove(uuid);
-    getPlayers()
-        .forEach(
-            p ->
-                p.sendMessage(
-                    TextUtil.format("&7&l" + player.getName() + "&7 has left the lobby.")));
     sidebarGroup.removePlayer(player);
     LobbyManager.getInstance().removePlayerFromLobby(player);
+
+    // Announce leave
+    broadcastMessage("&7&l" + player.getName() + "&7 has left the lobby.");
+
+    // Update team button if they had a preference
+    CTFTeam team = preferredTeam.remove(player);
+    if (team != null) {
+      ButtonManager.getInstance().updateButton(getTeamButtonId(team));
+    }
+
+    // Check if lobby should still run
     lobbyCheck();
   }
 
+  /**
+   * Broadcasts a formatted message to all players in the lobby.
+   *
+   * @param message The message to broadcast (supports color codes)
+   */
+  private void broadcastMessage(String message) {
+    Component formatted = TextUtil.format(message);
+    getPlayers().forEach(p -> p.sendMessage(formatted));
+  }
+
   private void lobbyCheck() {
+    if (iMatch != null) {
+      return;
+    }
     sidebarGroup.updateAll(Placeholder.PLAYER_COUNT, String.valueOf(profiles.size()));
     if (profiles.size() >= gamemode.getMinPlayers()) {
       startCountdown();
@@ -209,35 +328,57 @@ public class Lobby implements CRUD.Identifiable, ISidebarContext {
         "&7Waiting for " + (gamemode.getMinPlayers() - profiles.size()) + " player(s)...");
   }
 
-  public void startCountdown() {
+  /** Starts the countdown to match start. Uses ScheduledExecutorService for timing. */
+  public synchronized void startCountdown() {
+    // Prevent multiple countdowns
     if (scheduler != null && !scheduler.isShutdown()) {
       return;
     }
-    scheduler = Executors.newScheduledThreadPool(1);
-    AtomicInteger count = new AtomicInteger(15);
-    String message = "&6Starting in " + count.get() + " seconds!";
-    getPlayers().forEach(player -> player.sendMessage(TextUtil.format(message)));
 
-    sidebarGroup.updateAll(Placeholder.UPDATING_MESSAGE, message);
+    scheduler = Executors.newScheduledThreadPool(1);
+    AtomicInteger count = new AtomicInteger(COUNTDOWN_SECONDS);
+
+    // Initial announcement
+    announceCountdown(count.get());
 
     Runnable countdownTask =
         () -> {
-          int afterCount = count.decrementAndGet();
-          String sideMessage = "&6Starting in " + afterCount + " seconds!";
-          sidebarGroup.updateAll(Placeholder.UPDATING_MESSAGE, sideMessage);
+          try {
+            int remaining = count.decrementAndGet();
 
-          if (afterCount > 5) {
-            if (afterCount % 10 == 0) {
-              getPlayers().forEach(player -> player.sendMessage(TextUtil.format(sideMessage)));
+            if (remaining > 0) {
+              announceCountdown(remaining);
+            } else {
+              // Countdown finished - start match on main thread
+              shutdownScheduler();
+              Bukkit.getScheduler().scheduleSyncDelayedTask(Main.getInstance(), this::startMatch);
             }
-          } else if (afterCount > 0) {
-            getPlayers().forEach(player -> player.sendMessage(TextUtil.format(sideMessage)));
-          } else {
-            scheduler.shutdown();
-            Bukkit.getScheduler().scheduleSyncDelayedTask(Main.getInstance(), this::startMatch);
+          } catch (Exception e) {
+            Main.severe("Error during lobby countdown for lobby " + id);
+            e.printStackTrace();
+            shutdownScheduler();
           }
         };
-    scheduler.scheduleAtFixedRate(countdownTask, 0, 1, TimeUnit.SECONDS);
+
+    scheduler.scheduleAtFixedRate(countdownTask, 1, 1, TimeUnit.SECONDS);
+  }
+
+  /**
+   * Announces the countdown to players based on the remaining time.
+   *
+   * @param remaining Seconds remaining in countdown
+   */
+  private void announceCountdown(int remaining) {
+    String message = "&6Starting in " + remaining + " seconds!";
+    sidebarGroup.updateAll(Placeholder.UPDATING_MESSAGE, message);
+
+    // Announce every second when <= 5 seconds, every 10 seconds otherwise
+    boolean shouldAnnounce =
+        remaining <= COUNTDOWN_FREQUENT_ANNOUNCE_THRESHOLD || remaining % 10 == 0;
+
+    if (shouldAnnounce) {
+      broadcastMessage(message);
+    }
   }
 
   public void startMatch() {
@@ -247,14 +388,26 @@ public class Lobby implements CRUD.Identifiable, ISidebarContext {
     iMatch.start();
   }
 
-  public void stopCountdown() {
+  /** Stops the countdown if it's running. Announces cancellation to players. */
+  public synchronized void stopCountdown() {
     if (scheduler != null && !scheduler.isShutdown()) {
-      scheduler.shutdown();
-      getPlayers()
-          .forEach(
-              player ->
-                  player.sendMessage(
-                      TextUtil.format("&c&lCountdown Cancelled!&f Not enough players.")));
+      shutdownScheduler();
+      broadcastMessage("&c&lCountdown Cancelled!&f Not enough players.");
+    }
+  }
+
+  /** Safely shuts down the scheduler with proper cleanup. */
+  private void shutdownScheduler() {
+    if (scheduler != null) {
+      try {
+        scheduler.shutdown();
+        if (!scheduler.awaitTermination(1, TimeUnit.SECONDS)) {
+          scheduler.shutdownNow();
+        }
+      } catch (InterruptedException e) {
+        scheduler.shutdownNow();
+        Thread.currentThread().interrupt();
+      }
     }
   }
 
@@ -318,19 +471,25 @@ public class Lobby implements CRUD.Identifiable, ISidebarContext {
     return id;
   }
 
-  public IMatch getiMatch() {
+  public IMatch<?> getiMatch() {
     return iMatch;
   }
 
-  public void setiMatch(IMatch iMatch) {
+  public void setiMatch(IMatch<?> iMatch) {
     this.iMatch = iMatch;
   }
 
-  public HashMap<UUID, Profile> getProfiles() {
+  public ConcurrentHashMap<UUID, Profile> getProfiles() {
     return profiles;
   }
 
+  /**
+   * Sets the profiles map. WARNING: This replaces the entire thread-safe map. Only use during
+   * initialization.
+   */
+  @Deprecated
   public void setProfiles(HashMap<UUID, Profile> profiles) {
-    this.profiles = profiles;
+    this.profiles.clear();
+    this.profiles.putAll(profiles);
   }
 }

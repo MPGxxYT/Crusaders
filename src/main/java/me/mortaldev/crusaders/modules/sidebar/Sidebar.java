@@ -36,7 +36,12 @@ public class Sidebar {
 
   public void update(Placeholder placeholder, String string) {
     placeholderData.updateData(placeholder, string);
-    update(placeholderData);
+    doMapReplacement(placeholderData);
+  }
+
+  public void update(PlaceholderData data) {
+    placeholderData = data;
+    doMapReplacement(data);
   }
 
   public void resetBoard() {
@@ -45,8 +50,7 @@ public class Sidebar {
     }
   }
 
-  public void update(PlaceholderData data) {
-    placeholderData = data;
+  private void doMapReplacement(PlaceholderData data) {
     Map<String, String> replacementMap = data.getReplacementMap();
     for (int i = 0; i < originalLines.size(); i++) {
       String line = originalLines.get(i);
@@ -55,8 +59,11 @@ public class Sidebar {
       }
       lines.set(i, line);
     }
-    resetBoard();
+    redrawLines();
+  }
 
+  private void redrawLines() {
+    resetBoard();
     for (int i = 0; i < lines.size(); i++) {
       objective.getScore(TextUtil.colorize(lines.get(i))).setScore(lines.size() - i);
     }

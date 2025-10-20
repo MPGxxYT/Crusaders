@@ -1,10 +1,14 @@
 package me.mortaldev.crusaders.match.ctf;
 
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 import me.mortaldev.crusaders.Main;
 import me.mortaldev.crusaders.match.AbstractMatch;
 import me.mortaldev.crusaders.match.IMatchPhase;
+import me.mortaldev.crusaders.modules.Gamemode;
+import me.mortaldev.crusaders.modules.buttons.Button;
+import me.mortaldev.crusaders.modules.buttons.ButtonManager;
 import me.mortaldev.crusaders.modules.classes.Classes;
 import me.mortaldev.crusaders.modules.classes.ClassesManager;
 import me.mortaldev.crusaders.modules.classes.LoadoutItem;
@@ -15,79 +19,217 @@ import me.mortaldev.crusaders.modules.lobby.LobbyManager;
 import me.mortaldev.crusaders.modules.profile.Profile;
 import me.mortaldev.crusaders.modules.profile.ProfileManager;
 import me.mortaldev.crusaders.modules.template.Template;
+import me.mortaldev.crusaders.modules.ultimates.UltimateManager;
+import me.mortaldev.crusaders.utils.ItemStackHelper;
 import org.bukkit.*;
 import org.bukkit.entity.Player;
+import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.LeatherArmorMeta;
 
 public class CTFMatch extends AbstractMatch<CTFMatch> {
 
+  // Constants
+  private static final int MAX_PLAYERS_PER_TEAM = Gamemode.CTF.getMaxPlayers();
+  private static final int TEAM_BLOCKS_AMOUNT = 10;
+  private static final String BUTTON_ID_ULTIMATE = "ultDiamond";
+
+  // Match phases
   private final List<IMatchPhase<CTFMatch>> phases = new ArrayList<>();
   private IMatchPhase<CTFMatch> currentPhase;
   private int currentPhaseIndex = -1;
-  private final HashMap<UUID, CTFTeam> teams = new HashMap<>();
-  private boolean isEnded = false;
-  private boolean allowPVP = false;
 
-  public void setAllowPVP(boolean allowPVP) {
-    this.allowPVP = allowPVP;
-  }
+  // Team management (thread-safe with caching for performance)
+  private final ConcurrentHashMap<UUID, CTFTeam> teams = new ConcurrentHashMap<>();
+  private final ConcurrentHashMap<CTFTeam, Set<UUID>> teamCache = new ConcurrentHashMap<>();
 
+  // Match state
+  private volatile boolean isEnded = false;
+  private volatile boolean allowPVP = false;
+
+  /**
+   * Creates a new CTF match for the given lobby. Initializes phases and registers buttons.
+   *
+   * @param lobby The lobby this match belongs to
+   */
   public CTFMatch(Lobby lobby) {
     super(lobby);
     addPhase(new CTFBuildPhase());
     addPhase(new CTFPVPPhase());
+    ButtonManager.getInstance().registerButton(createUltimateDiamondButton());
   }
 
+  /**
+   * Sets whether PVP is allowed in the current phase.
+   *
+   * @param allowPVP true to enable PVP, false to disable
+   */
+  public void setAllowPVP(boolean allowPVP) {
+    this.allowPVP = allowPVP;
+  }
+
+  /**
+   * Creates the ultimate diamond button that players can use to activate their ultimate ability.
+   *
+   * @return Configured Button for ultimate activation
+   */
+  private Button createUltimateDiamondButton() {
+    ItemStack diamondStack =
+        ItemStackHelper.builder(Material.DIAMOND).name("&3&lUltimate &7(right-click)").build();
+    return new Button(BUTTON_ID_ULTIMATE)
+        .creator(player -> diamondStack)
+        .consumer(this::handleUltimateActivation);
+  }
+
+  /**
+   * Handles ultimate activation when a player uses the ultimate diamond.
+   *
+   * @param event The inventory click event
+   */
+  private void handleUltimateActivation(PlayerInteractEvent event) {
+    Player player = event.getPlayer();
+
+    try {
+      Profile profile = ProfileManager.getInstance().getByIDCreate(player.getUniqueId().toString());
+
+      UltimateManager.getInstance()
+          .getByID(profile.getUltimateID())
+          .ifPresent(
+              ultimate -> {
+                // Remove the diamond from inventory
+                if (event.getHand() != null) {
+                  player.getInventory().setItem(event.getHand(), new ItemStack(Material.AIR));
+                }
+
+                // Execute the ultimate
+                ultimate.execute(event);
+
+                // Restart ultimate timer if in PVP phase
+                Lobby lobby = LobbyManager.getInstance().getLobbyByPlayer(player);
+                if (lobby != null
+                    && lobby.getiMatch() != null
+                    && lobby.getiMatch().getCurrentPhase() instanceof CTFPVPPhase ctfpvpPhase) {
+                  ctfpvpPhase.beginUltimateTimer(this);
+                }
+              });
+    } catch (Exception e) {
+      Main.severe("Error activating ultimate for player " + player.getName());
+      e.printStackTrace();
+    }
+  }
+
+  /**
+   * Starts the CTF match. Validates phases, sorts teams, equips players, and begins first phase.
+   */
   @Override
   public void start() {
-    if (phases.isEmpty()) {
-      System.out.println("Cannot start a match with no phases.");
+    try {
+      if (phases.isEmpty()) {
+        Main.warn("Cannot start a match with no phases for lobby: " + lobby.getId());
+        LobbyManager.getInstance().closeLobby(lobby);
+        return;
+      }
+
+      Main.log("Starting CTF match for lobby: " + lobby.getId());
+
+      // Sort players into teams
+      sortTeams();
+
+      // Equip all players with their selected classes
+      lobby.getPlayers().forEach(this::equipClass);
+
+      // Start the first phase
+      nextPhase();
+    } catch (Exception e) {
+      Main.severe("Error starting match for lobby " + lobby.getId());
+      e.printStackTrace();
       LobbyManager.getInstance().closeLobby(lobby);
-      return;
     }
-    sortTeams();
-
-    // Apply tab, name & chat colors
-    lobby.getPlayers().forEach(this::equipClass);
-
-    nextPhase();
   }
 
   /**
    * Removes all active passives and abilities from a player, cleaning up any effects.
    *
-   * @param player The player to clean up.
+   * @param player The player to clean up
    */
   public void clearPlayerEffects(Player player) {
-    Classes classes = getClass(player);
-    if (classes == null) return;
-    for (Ability ability : classes.getAbilities()) {
-      ability.remove(getLobby(), player);
+    Classes classes = getPlayerClass(player);
+    if (classes == null) {
+      return;
     }
-    for (Passive passive : classes.getPassives()) {
-      passive.remove(getLobby(), player);
+
+    try {
+      for (Ability ability : classes.getAbilities()) {
+        ability.remove(getLobby(), player);
+      }
+      for (Passive passive : classes.getPassives()) {
+        passive.remove(getLobby(), player);
+      }
+    } catch (Exception e) {
+      Main.severe("Error clearing effects for player " + player.getName());
+      e.printStackTrace();
     }
   }
 
+  /**
+   * Spawns a player at their team's spawn location.
+   *
+   * @param player The player to spawn
+   */
   public void spawn(Player player) {
-    CTFTeam team = teams.get(player.getUniqueId());
-    Template template = lobby.getMap().getTemplate();
-    World world = lobby.getWorld();
-    Location location =
-        template.getPoint(team.getName().toLowerCase() + "Spawn", world).getLocation();
-    player.teleport(location);
+    try {
+      CTFTeam team = teams.get(player.getUniqueId());
+      if (team == null) {
+        Main.warn("Cannot spawn player " + player.getName() + " - no team assigned");
+        return;
+      }
+
+      Template template = lobby.getMap().getTemplate();
+      World world = lobby.getWorld();
+      String spawnPointName = team.getName().toLowerCase() + "Spawn";
+
+      var point = template.getPoint(spawnPointName, world);
+      if (point == null) {
+        Main.warn(
+            "Spawn point '" + spawnPointName + "' not found for player " + player.getName());
+        return;
+      }
+
+      Location location = point.getLocation();
+      if (location == null) {
+        Main.warn(
+            "Spawn location '" + spawnPointName + "' is null for player " + player.getName());
+        return;
+      }
+
+      player.teleport(location);
+    } catch (Exception e) {
+      Main.severe("Error spawning player " + player.getName());
+      e.printStackTrace();
+    }
   }
 
+  /**
+   * Sorts players into RED and BLUE teams based on preferences and balancing rules.
+   *
+   * <p>Algorithm:
+   *
+   * <ol>
+   *   <li>Respect player team preferences (first-come-first-served)
+   *   <li>Enforce max team size (6 players or balanced split)
+   *   <li>Randomly assign players without preferences
+   *   <li>Balance teams if uneven player count
+   * </ol>
+   */
   public void sortTeams() {
     Map<Player, CTFTeam> preferredTeams = lobby.getPreferredTeam();
     Set<Player> allPlayers = lobby.getPlayers();
     int totalPlayers = allPlayers.size();
-    int hardMax = 6; // Hard cap of 6 players per team
-    int balancedMax = (totalPlayers + 1) / 2; // For uneven numbers, one team will be larger
 
-    int maxTeamSize = Math.min(hardMax, balancedMax);
+    // Calculate max team size: hard cap of 6, or balanced split for uneven numbers
+    int balancedMax = (totalPlayers + 1) / 2; // For uneven numbers, one team will be larger
+    int maxTeamSize = Math.min(MAX_PLAYERS_PER_TEAM, balancedMax);
 
     List<Player> redPrefs = new ArrayList<>();
     List<Player> bluePrefs = new ArrayList<>();
@@ -136,95 +278,228 @@ public class CTFMatch extends AbstractMatch<CTFMatch> {
       }
     }
 
-    // 4. Finalize team assignments
-    redTeam.forEach(p -> teams.put(p.getUniqueId(), CTFTeam.RED));
-    blueTeam.forEach(p -> teams.put(p.getUniqueId(), CTFTeam.BLUE));
+    // 4. Finalize team assignments and build cache
+    Set<UUID> redUUIDs = ConcurrentHashMap.newKeySet();
+    Set<UUID> blueUUIDs = ConcurrentHashMap.newKeySet();
+
+    redTeam.forEach(
+        p -> {
+          UUID uuid = p.getUniqueId();
+          teams.put(uuid, CTFTeam.RED);
+          redUUIDs.add(uuid);
+        });
+    blueTeam.forEach(
+        p -> {
+          UUID uuid = p.getUniqueId();
+          teams.put(uuid, CTFTeam.BLUE);
+          blueUUIDs.add(uuid);
+        });
+
+    // Update cache for O(1) team lookups
+    teamCache.put(CTFTeam.RED, redUUIDs);
+    teamCache.put(CTFTeam.BLUE, blueUUIDs);
+
+    Main.log(
+        "Teams sorted for lobby "
+            + lobby.getId()
+            + ": RED="
+            + redTeam.size()
+            + ", BLUE="
+            + blueTeam.size());
   }
 
+  /**
+   * Gets the team a player is assigned to.
+   *
+   * @param player The player to check
+   * @return The player's team, or null if not assigned
+   */
   public CTFTeam getPlayerTeam(Player player) {
+    if (player == null) {
+      return null;
+    }
     return teams.get(player.getUniqueId());
   }
 
+  /**
+   * Gets all players on a specific team. Uses cached team membership for O(1) lookup.
+   *
+   * @param ctfTeam The team to get players for
+   * @return Set of online players on the team (nulls filtered out)
+   */
   public Set<Player> getTeam(CTFTeam ctfTeam) {
-    return teams.entrySet().stream()
-        .filter(entry -> entry.getValue() == ctfTeam)
-        .map(entry -> Bukkit.getPlayer(entry.getKey()))
+    Set<UUID> teamUUIDs = teamCache.get(ctfTeam);
+    if (teamUUIDs == null) {
+      return Collections.emptySet();
+    }
+    return teamUUIDs.stream()
+        .map(Bukkit::getPlayer)
+        .filter(Objects::nonNull)
         .collect(Collectors.toSet());
   }
 
+  /**
+   * Gets all players on the enemy team. Uses cached team membership for O(1) lookup.
+   *
+   * @param ctfTeam The team to get enemies for
+   * @return Set of online players on the opposing team (nulls filtered out)
+   */
+  public Set<Player> getEnemyTeam(CTFTeam ctfTeam) {
+    CTFTeam enemyTeam = (ctfTeam == CTFTeam.RED) ? CTFTeam.BLUE : CTFTeam.RED;
+    return getTeam(enemyTeam);
+  }
+
+  /**
+   * Equips a player with their selected class loadout, abilities, passives, and team blocks.
+   *
+   * @param player The player to equip
+   */
   public void equipClass(Player player) {
-    player.closeInventory();
-    player.getInventory().clear();
-    Classes classes = getClass(player);
-    CTFTeam ctfTeam = teams.get(player.getUniqueId());
-    if (classes == null) return;
-    int i = 0;
+    try {
+      player.closeInventory();
+      player.getInventory().clear();
+
+      Classes classes = getPlayerClass(player);
+      CTFTeam ctfTeam = teams.get(player.getUniqueId());
+
+      if (classes == null) {
+        Main.warn("Cannot equip class for player " + player.getName() + " - no class found");
+        return;
+      }
+
+      if (ctfTeam == null) {
+        Main.warn("Cannot equip class for player " + player.getName() + " - no team assigned");
+        return;
+      }
+
+      int nextSlot = 0;
+
+      // 1. Equip loadout items (weapons, tools, armor)
+      nextSlot = equipLoadoutItems(player, classes, ctfTeam, nextSlot);
+
+      // 2. Equip and apply abilities
+      nextSlot = equipAbilities(player, classes, nextSlot);
+
+      // 3. Apply passive effects
+      applyPassives(player, classes);
+
+      // 4. Give team blocks (only during build phase)
+      if (!(getCurrentPhase() instanceof CTFPVPPhase)) {
+        player.getInventory().setItem(nextSlot, createTeamBlocks(classes, ctfTeam));
+      }
+    } catch (Exception e) {
+      Main.severe("Error equipping class for player " + player.getName());
+      e.printStackTrace();
+    }
+  }
+
+  /**
+   * Equips loadout items from the player's class.
+   *
+   * @return The next available inventory slot
+   */
+  private int equipLoadoutItems(Player player, Classes classes, CTFTeam team, int startSlot) {
+    int slot = startSlot;
     for (LoadoutItem loadoutItem : classes.getLoadout()) {
       ItemStack itemStack = loadoutItem.getAdjustedStack();
       Material type = itemStack.getType();
       EquipmentSlot equipmentSlot = type.getEquipmentSlot();
+
       if (equipmentSlot == EquipmentSlot.HAND || equipmentSlot == EquipmentSlot.OFF_HAND) {
-        player.getInventory().setItem(i, itemStack);
-        i++;
+        // Handheld items go in hotbar
+        player.getInventory().setItem(slot, itemStack);
+        slot++;
       } else {
+        // Armor goes in armor slots, dyed to team color if applicable
         if (Tag.ITEMS_DYEABLE.isTagged(type)) {
           itemStack.editMeta(
               meta -> {
-                if (!(meta instanceof LeatherArmorMeta armorMeta)) {
-                  return;
+                if (meta instanceof LeatherArmorMeta armorMeta) {
+                  armorMeta.setColor(team.getColor());
                 }
-                armorMeta.setColor(ctfTeam.getColor());
               });
         }
         player.getInventory().setItem(equipmentSlot, itemStack);
       }
     }
-    for (Ability ability : classes.getAbilities()) {
-      ability.apply(getLobby(), player);
-      System.out.println("player = " + player);
-      System.out.println("ability = " + ability.getName());
-      LoadoutItem loadoutItem = ability.getLoadoutItem();
-      if (loadoutItem == null) {
-        continue;
-      }
-      player.getInventory().setItem(i, loadoutItem.getAdjustedStack());
-      i++;
-    }
-    classes.getPassives().forEach(passive -> passive.apply(getLobby(), player));
-    if (!(getCurrentPhase() instanceof CTFPVPPhase)) {
-      player.getInventory().setItem(i, getTeamBlocks(classes, ctfTeam));
-    }
+    return slot;
   }
 
-  public ItemStack getTeamBlocks(Classes classes, CTFTeam team) {
-    // classes will be used in the future for block adjustments (some classes get them as a part of
-    // their passive/active)
+  /**
+   * Equips ability items and applies their effects.
+   *
+   * @return The next available inventory slot
+   */
+  private int equipAbilities(Player player, Classes classes, int startSlot) {
+    int slot = startSlot;
+    for (Ability ability : classes.getAbilities()) {
+      ability.apply(getLobby(), player);
+
+      LoadoutItem loadoutItem = ability.getLoadoutItem();
+      if (loadoutItem != null) {
+        player.getInventory().setItem(slot, loadoutItem.getAdjustedStack());
+        slot++;
+      }
+    }
+    return slot;
+  }
+
+  /** Applies all passive effects from the player's class. */
+  private void applyPassives(Player player, Classes classes) {
+    classes.getPassives().forEach(passive -> passive.apply(getLobby(), player));
+  }
+
+  /**
+   * Creates a stack of team-colored blocks for building.
+   *
+   * @param classes The player's class (may affect block type in future)
+   * @param team The player's team
+   * @return ItemStack of team blocks
+   */
+  private ItemStack createTeamBlocks(Classes classes, CTFTeam team) {
+    // TODO: classes will be used in the future for block adjustments
+    // (some classes get them as a part of their passive/active)
     ItemStack itemStack = new ItemStack(team.getBlockMaterial());
-    itemStack.setAmount(10);
+    itemStack.setAmount(TEAM_BLOCKS_AMOUNT);
     return itemStack;
   }
 
-  private Classes getClass(Player player) {
-    Profile profile =
-        ProfileManager.getInstance()
-            .getByID(player.getUniqueId().toString())
-            .orElse(Profile.create(player.getUniqueId().toString()));
-    ProfileManager.getInstance().add(profile);
-    Optional<Classes> optionalClasses =
-        ClassesManager.getInstance().getByID(profile.getClassesID());
-    if (optionalClasses.isEmpty()) {
-      Optional<Classes> first = ClassesManager.getInstance().getSet().stream().findFirst();
-      if (first.isEmpty()) {
-        Main.warn(
-            "No classes found in ClassesManager. Cannot equip class for player "
-                + player.getName());
-        return null;
+  /**
+   * Gets the class selected by a player. Falls back to first available class if none selected.
+   *
+   * @param player The player to get the class for
+   * @return The player's Classes, or null if no classes exist
+   */
+  private Classes getPlayerClass(Player player) {
+    try {
+      Profile profile = ProfileManager.getInstance().getByIDCreate(player.getUniqueId().toString());
+
+      Optional<Classes> optionalClasses =
+          ClassesManager.getInstance().getByID(profile.getClassesID());
+
+      if (optionalClasses.isEmpty()) {
+        // No class selected - assign first available class
+        Optional<Classes> first = ClassesManager.getInstance().getSet().stream().findFirst();
+
+        if (first.isEmpty()) {
+          Main.warn(
+              "No classes found in ClassesManager. Cannot equip class for player "
+                  + player.getName());
+          return null;
+        }
+
+        // Update profile with default class
+        profile.setClassesID(first.get().getId());
+        ProfileManager.getInstance().update(profile);
+        return first.get();
       }
-      profile.setClassesID(first.get().getId());
-      ProfileManager.getInstance().update(profile);
-      optionalClasses = first;
+
+      return optionalClasses.get();
+    } catch (Exception e) {
+      Main.severe("Error getting class for player " + player.getName());
+      e.printStackTrace();
+      return null;
     }
-    return optionalClasses.get();
   }
 
   @Override
@@ -232,23 +507,47 @@ public class CTFMatch extends AbstractMatch<CTFMatch> {
     return isEnded;
   }
 
+  /** Ends the match, cleaning up phases, player effects, and closing the lobby. */
   @Override
   public void end() {
-    if (currentPhase != null) {
-      currentPhase.end(this);
-      currentPhase = null;
+    try {
+      Main.log("Ending match for lobby: " + lobby.getId());
+
+      // End current phase
+      if (currentPhase != null) {
+        currentPhase.end(this);
+        currentPhase = null;
+      }
+
       isEnded = true;
+
+      // Clean up all players
+      lobby
+          .getPlayers()
+          .forEach(
+              player -> {
+                try {
+                  clearPlayerEffects(player);
+                  player.closeInventory();
+                  player.getInventory().clear();
+                } catch (Exception e) {
+                  Main.severe("Error cleaning up player " + player.getName() + " after match end");
+                  e.printStackTrace();
+                }
+              });
+
+      // Clear team data
+      teams.clear();
+      teamCache.clear();
+
+      Main.log("Match has ended for lobby: " + lobby.getId());
+    } catch (Exception e) {
+      Main.severe("Error ending match for lobby " + lobby.getId());
+      e.printStackTrace();
+    } finally {
+      // Always try to close lobby, even if cleanup fails
+      LobbyManager.getInstance().closeLobby(lobby);
     }
-    lobby
-        .getPlayers()
-        .forEach(
-            player -> {
-              clearPlayerEffects(player);
-              player.closeInventory();
-              player.getInventory().clear();
-            });
-    System.out.println("Match has ended for lobby: " + lobby.getId());
-    LobbyManager.getInstance().closeLobby(lobby);
   }
 
   @Override
@@ -271,18 +570,44 @@ public class CTFMatch extends AbstractMatch<CTFMatch> {
     phases.remove(phase);
   }
 
+  /**
+   * Advances to the next phase of the match. Ends current phase and starts next, or ends the match
+   * if no phases remain.
+   */
   @Override
   public void nextPhase() {
-    if (currentPhase != null) {
-      currentPhase.end(this);
-    }
+    try {
+      // End current phase
+      if (currentPhase != null) {
+        Main.log(
+            "Ending phase "
+                + currentPhase.getClass().getSimpleName()
+                + " for lobby "
+                + lobby.getId());
+        currentPhase.end(this);
+      }
 
-    currentPhaseIndex++;
-    if (currentPhaseIndex < phases.size()) {
-      setCurrentPhase(phases.get(currentPhaseIndex));
-      currentPhase.start(this);
-    } else {
-      end();
+      // Move to next phase
+      currentPhaseIndex++;
+
+      if (currentPhaseIndex < phases.size()) {
+        IMatchPhase<CTFMatch> nextPhase = phases.get(currentPhaseIndex);
+        setCurrentPhase(nextPhase);
+        Main.log(
+            "Starting phase "
+                + nextPhase.getClass().getSimpleName()
+                + " for lobby "
+                + lobby.getId());
+        currentPhase.start(this);
+      } else {
+        // No more phases - end the match
+        Main.log("All phases complete for lobby " + lobby.getId() + " - ending match");
+        end();
+      }
+    } catch (Exception e) {
+      Main.severe("Error transitioning to next phase for lobby " + lobby.getId());
+      e.printStackTrace();
+      end(); // Fail-safe: end the match if phase transition fails
     }
   }
 
@@ -296,6 +621,8 @@ public class CTFMatch extends AbstractMatch<CTFMatch> {
     this.currentPhase = phase;
   }
 
+  // <editor-fold desc="Getters">
+
   public Lobby getLobby() {
     return lobby;
   }
@@ -308,7 +635,18 @@ public class CTFMatch extends AbstractMatch<CTFMatch> {
     return currentPhaseIndex;
   }
 
-  public HashMap<UUID, CTFTeam> getTeams() {
+  public Map<UUID, CTFTeam> getTeams() {
     return teams;
+  }
+
+  // </editor-fold>
+
+  /**
+   * Clears the team cache. Should be called if team membership changes after sortTeams(). Currently
+   * unused but preserved for future dynamic team changes.
+   */
+  @SuppressWarnings("unused")
+  private void clearTeamCache() {
+    teamCache.clear();
   }
 }

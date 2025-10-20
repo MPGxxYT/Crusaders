@@ -26,6 +26,11 @@ public class MapManager extends CRUDManager<Map> {
     CRUDRegistry.getInstance().register(this);
   }
 
+  @Override
+  public Map getNewInstance(String string) {
+    return Map.create(string);
+  }
+
   public ItemStack getMapItemStack(Map map) {
     ItemStackHelper.Builder stack =
         ItemStackHelper.builder(Material.MAP)

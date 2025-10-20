@@ -9,6 +9,7 @@ public class Profile implements CRUD.Identifiable {
   private final String uuid;
   private final StatsContainer stats;
   private String classesID;
+  private String ultimateID;
   private int level;
   private long coins;
   private long credits;
@@ -22,11 +23,21 @@ public class Profile implements CRUD.Identifiable {
   public static Profile create(String uuid) {
     Profile profile = new Profile(uuid, new StatsContainer());
     profile.setClassesID("speedster");
+    profile.setUltimateID("zues_wrath");
     profile.setLevel(0);
     profile.setCoins(0);
     profile.setCredits(0);
     return profile;
   }
+
+  public String getUltimateID() {
+    return ultimateID;
+  }
+
+  public void setUltimateID(String ultimateID) {
+    this.ultimateID = ultimateID;
+  }
+
 
   public long getCredits() {
     return credits;

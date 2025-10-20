@@ -135,17 +135,17 @@ public class SpawnManager implements ISidebarContext, Listener {
             .build();
 
     inventory.setItem(0, playGame);
-    ButtonManager.getInstance().trackButton(player, 0, playButtonId);
+    ButtonManager.getInstance().trackButton(player, playButtonId);
 
     inventory.setItem(4, lead);
 
     ItemStack ultimateSelector = ButtonManager.getInstance().getIcon(ultimateSelectorId, player);
     inventory.setItem(7, ultimateSelector);
-    ButtonManager.getInstance().trackButton(player, 7, ultimateSelectorId);
+    ButtonManager.getInstance().trackButton(player, ultimateSelectorId);
 
     ItemStack classSelector = ButtonManager.getInstance().getIcon(classSelectorId, player);
     inventory.setItem(8, classSelector);
-    ButtonManager.getInstance().trackButton(player, 8, classSelectorId);
+    ButtonManager.getInstance().trackButton(player, classSelectorId);
   }
 
   public void refreshSidebar() {
@@ -156,9 +156,7 @@ public class SpawnManager implements ISidebarContext, Listener {
 
   public void clearItems(Player player) {
     player.getInventory().clear();
-    for (int i = 0; i < player.getInventory().getSize(); i++) {
-      ButtonManager.getInstance().untrackButton(player, i);
-    }
+    ButtonManager.getInstance().untrackButton(player);
   }
 
   @Override
@@ -179,11 +177,7 @@ public class SpawnManager implements ISidebarContext, Listener {
   @Override
   public PlaceholderData getInitialPlaceholderData(Player player) {
     PlaceholderData placeholderData = new PlaceholderData();
-    Profile profile =
-        ProfileManager.getInstance()
-            .getByID(player.getUniqueId().toString())
-            .orElse(Profile.create(player.getUniqueId().toString()));
-    ProfileManager.getInstance().add(profile);
+    Profile profile = ProfileManager.getInstance().getByIDCreate(player.getUniqueId().toString());
     placeholderData.updateData(Placeholder.PLAYER_LEVEL, String.valueOf(profile.getLevel()));
     placeholderData.updateData(Placeholder.PLAYER_COINS, String.valueOf(profile.getCoins()));
     placeholderData.updateData(Placeholder.PLAYER_CREDITS, String.valueOf(profile.getCredits()));

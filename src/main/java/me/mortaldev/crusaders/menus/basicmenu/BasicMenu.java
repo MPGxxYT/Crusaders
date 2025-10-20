@@ -67,7 +67,7 @@ public abstract class BasicMenu<T> extends InventoryGUI {
     if (menuData.getOrderId() == null
         && getOrderOptions() != null
         && !getOrderOptions().isEmpty()) {
-      menuData.setOrderId(getOrderOptions().getFirst().getId());
+      menuData.setOrderId(getOrderOptions().getFirst().id());
     }
   }
 
@@ -516,7 +516,7 @@ public abstract class BasicMenu<T> extends InventoryGUI {
   public LinkedHashSet<T> applyOrder(Set<T> data, MenuData menuData) {
     Optional<OrderOption<T>> selectedOption =
         getOrderOptions().stream()
-            .filter(option -> option.getId().equals(menuData.getOrderId()))
+            .filter(option -> option.id().equals(menuData.getOrderId()))
             .findFirst();
 
     // Return unsorted if no option is found
@@ -524,7 +524,7 @@ public abstract class BasicMenu<T> extends InventoryGUI {
         .map(
             tOrderOption ->
                 data.stream()
-                    .sorted(tOrderOption.getComparator())
+                    .sorted(tOrderOption.comparator())
                     .collect(Collectors.toCollection(LinkedHashSet::new)))
         .orElseGet(() -> new LinkedHashSet<>(data));
   }
@@ -541,8 +541,8 @@ public abstract class BasicMenu<T> extends InventoryGUI {
     String currentOrderId = menuData.getOrderId();
     List<String> middleLore = new ArrayList<>();
     for (OrderOption<T> orderOption : getOrderOptions()) {
-      String displayName = orderOption.getDisplayName();
-      if (orderOption.getId().equals(currentOrderId)) {
+      String displayName = orderOption.displayName();
+      if (orderOption.id().equals(currentOrderId)) {
         middleLore.add("&f> &l" + displayName);
       } else {
         middleLore.add("&7  " + displayName);

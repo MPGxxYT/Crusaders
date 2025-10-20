@@ -211,6 +211,13 @@ public class ItemStackHelper {
       this.itemStack = new ItemStack(material);
     }
 
+    // Enables the glowing of the item without enchants. BUT will also disable glowing with enchants if set to false.
+    // Set to NULL to disable any overrides.
+    public Builder setGlowing(Boolean glowing) {
+      this.itemStack.editMeta(itemMeta -> itemMeta.setEnchantmentGlintOverride(glowing));
+      return this;
+    }
+
     /**
      * Sets the lore of the item.
      *

@@ -21,6 +21,11 @@ public class ProfileManager extends CRUDManager<Profile> {
   }
 
   @Override
+  public Profile getNewInstance(String string) {
+    return Profile.create(string);
+  }
+
+  @Override
   public CRUD<Profile> getCRUD() {
     return ProfileCRUD.getInstance();
   }

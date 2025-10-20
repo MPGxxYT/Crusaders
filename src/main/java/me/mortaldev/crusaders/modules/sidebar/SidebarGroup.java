@@ -36,7 +36,7 @@ public class SidebarGroup {
             context.getContextId() + "_" + player.getName(),
             context.getSidebarTitle(),
             context.getSidebarLines(),
-            placeholderData);
+            new PlaceholderData().copy(placeholderData));
 
     playerSidebars.put(player, sidebar);
     SidebarManager.getInstance().addPlayer(player, this);

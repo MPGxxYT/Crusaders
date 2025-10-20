@@ -1,0 +1,10 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(/help)",
+      "Bash(tree /F \"C:\\Users\\YTCMP\\Desktop\\Code-Projects\\Java\\Programs\\Crusaders\\src\\main\\java\\me\\mortaldev\\crusaders\")"
+    ],
+    "deny": [],
+    "ask": []
+  }
+}

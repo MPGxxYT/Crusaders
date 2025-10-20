@@ -14,6 +14,7 @@ import me.mortaldev.crusaders.menus.maps.MapsManageMenu;
 import me.mortaldev.crusaders.menus.maps.MapsMenu;
 import me.mortaldev.crusaders.menus.template.TemplateManageMenu;
 import me.mortaldev.crusaders.menus.template.TemplatesMenu;
+import me.mortaldev.crusaders.modules.animations.UltimateAnimation;
 import me.mortaldev.crusaders.modules.maps.Map;
 import me.mortaldev.crusaders.modules.maps.MapManager;
 import me.mortaldev.crusaders.modules.template.Template;
@@ -21,9 +22,13 @@ import me.mortaldev.crusaders.modules.template.TemplateManager;
 import me.mortaldev.crusaders.utils.TextUtil;
 import me.mortaldev.menuapi.GUIManager;
 import org.bukkit.Bukkit;
+import org.bukkit.Location;
+import org.bukkit.Material;
 import org.bukkit.World;
+import org.bukkit.block.Block;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
+import org.bukkit.inventory.ItemStack;
 
 @CommandAlias("crusaders||crus")
 public class CrusaderCommand extends BaseCommand {
@@ -31,6 +36,16 @@ public class CrusaderCommand extends BaseCommand {
   @Default
   public void adminMenu(Player player) {
     GUIManager.getInstance().openGUI(new AdminMenu(), player);
+  }
+
+  @Subcommand("test")
+  public void test(Player player) {
+    Block targetBlockExact = player.getTargetBlockExact(20);
+    if (targetBlockExact == null || targetBlockExact.getType().isAir()) {
+      return;
+    }
+    Location location = targetBlockExact.getLocation().toCenterLocation();
+    new UltimateAnimation().startAnimation(location, ItemStack.of(Material.DIAMOND));
   }
 
   @Subcommand("lobbies")
