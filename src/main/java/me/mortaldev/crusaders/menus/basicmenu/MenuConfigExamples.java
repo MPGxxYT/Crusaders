@@ -93,4 +93,28 @@ public class MenuConfigExamples {
         .orderSlot(4)  // Put order in center
         .build();
   }
+
+  /**
+   * Example using toBuilder() to create variations.
+   * Start from disabled config, enable only what you need.
+   */
+  public static MenuConfig searchAndPaginationOnly() {
+    return MenuConfig.disabledConfig()
+        .toBuilder()
+        .enableSearch(true)
+        .enablePagination(true)
+        .searchSlot(4)  // Center the search
+        .build();
+  }
+
+  /**
+   * Another toBuilder() example - take default config and disable some features.
+   */
+  public static MenuConfig defaultWithoutFilters() {
+    return MenuConfig.defaultConfig()
+        .toBuilder()
+        .enableFilters(false)
+        .enableDirection(false)
+        .build();
+  }
 }

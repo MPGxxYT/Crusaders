@@ -14,7 +14,7 @@ public class MyMenu extends BasicMenu<MyData> {
 }
 ```
 
-### Custom Configuration
+### Custom Configuration from Scratch
 ```java
 public class MyMenu extends BasicMenu<MyData> {
     public MyMenu(MenuData menuData) {
@@ -31,6 +31,33 @@ public class MyMenu extends BasicMenu<MyData> {
         super(menuData, getDataSet(), config);
     }
 }
+```
+
+### Using toBuilder() - The Power Pattern ⚡
+Start from an existing config and modify only what you need:
+
+```java
+// Start from blank slate, enable only what you need
+MenuConfig config = MenuConfig.disabledConfig()
+    .toBuilder()
+    .enableSearch(true)
+    .enablePagination(true)
+    .searchSlot(4)
+    .build();
+
+// Or take default and remove features
+MenuConfig config = MenuConfig.defaultConfig()
+    .toBuilder()
+    .enableFilters(false)
+    .enableDirection(false)
+    .build();
+
+// Or modify a pre-made config
+MenuConfig config = MenuConfigExamples.readOnly()
+    .toBuilder()
+    .enableCreate(true)  // Actually, let's allow creation
+    .createSlot(1)       // Put it next to back button
+    .build();
 ```
 
 ## Available Features
@@ -62,6 +89,20 @@ public class MyMenu extends BasicMenu<MyData> {
 ```
 
 ## Common Use Cases
+
+### 0. Using disabledConfig() + toBuilder() (Recommended!)
+Start with everything off, enable only what you need:
+
+```java
+MenuConfig config = MenuConfig.disabledConfig()
+    .toBuilder()
+    .enableSearch(true)      // I want search
+    .enablePagination(true)  // I want pagination
+    .searchSlot(4)           // Center it
+    .build();
+```
+
+This is cleaner than manually disabling 5 features!
 
 ### 1. Read-Only List (No Creation)
 ```java
@@ -158,15 +199,25 @@ public class ClassesManageMenu extends BasicMenu<LoadoutItem> {
 Use the `MenuConfigExamples` class for common patterns:
 
 ```java
+// Base configs
 MenuConfig.defaultConfig()              // All features enabled
+MenuConfig.disabledConfig()             // All features disabled (use with toBuilder()!)
 MenuConfig.minimalConfig()              // Only pagination
+
+// Pre-made examples
 MenuConfigExamples.fullFeatured()       // Same as default
 MenuConfigExamples.readOnly()           // No create/filters
 MenuConfigExamples.simplePaginated()    // Only back/next
 MenuConfigExamples.sortableOnly()       // Order & direction only
 MenuConfigExamples.managerMenu()        // Search & create only
 MenuConfigExamples.classesManage()      // Order only (your use case!)
+
+// toBuilder() examples
+MenuConfigExamples.searchAndPaginationOnly()    // Uses disabledConfig().toBuilder()
+MenuConfigExamples.defaultWithoutFilters()      // Uses defaultConfig().toBuilder()
 ```
+
+**Pro Tip:** All of these can be further customized with `.toBuilder()`!
 
 ## Important Notes
 

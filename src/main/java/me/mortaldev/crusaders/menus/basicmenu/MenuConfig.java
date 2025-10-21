@@ -75,8 +75,61 @@ public class MenuConfig {
         .build();
   }
 
+  /**
+   * Creates a configuration with all features disabled.
+   *
+   * @return A MenuConfig with all features disabled
+   */
+
+  public static MenuConfig disabledConfig(){
+    return builder()
+        .enableSearch(false)
+        .enableOrder(false)
+        .enableDirection(false)
+        .enableFilters(false)
+        .enableCreate(false)
+        .enablePagination(false)
+        .build();
+
+  }
+
   public static Builder builder() {
     return new Builder();
+  }
+
+  /**
+   * Creates a builder pre-populated with this config's values.
+   * Allows you to easily create variations of existing configurations.
+   *
+   * <p><b>Example:</b>
+   * <pre>{@code
+   * MenuConfig base = MenuConfig.disabledConfig();
+   * MenuConfig custom = base.toBuilder()
+   *     .enableSearch(true)
+   *     .enablePagination(true)
+   *     .build();
+   * }</pre>
+   *
+   * @return A new Builder with this config's current values
+   */
+  public Builder toBuilder() {
+    Builder builder = new Builder();
+    builder.searchEnabled = this.searchEnabled;
+    builder.orderEnabled = this.orderEnabled;
+    builder.directionEnabled = this.directionEnabled;
+    builder.filtersEnabled = this.filtersEnabled;
+    builder.createEnabled = this.createEnabled;
+    builder.paginationEnabled = this.paginationEnabled;
+
+    builder.backSlot = this.backSlot;
+    builder.searchSlot = this.searchSlot;
+    builder.orderSlot = this.orderSlot;
+    builder.directionSlot = this.directionSlot;
+    builder.filtersSlot = this.filtersSlot;
+    builder.createSlot = this.createSlot;
+    builder.nextSlot = this.nextSlot;
+
+    return builder;
   }
 
   // Getters
