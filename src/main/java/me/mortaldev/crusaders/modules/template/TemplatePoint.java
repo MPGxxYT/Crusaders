@@ -23,6 +23,19 @@ public class TemplatePoint {
     this.id = id;
   }
 
+  /**
+   * Creates a deep copy of this TemplatePoint.
+   *
+   * @return A new TemplatePoint with the same ID and a cloned location
+   */
+  public TemplatePoint copy() {
+    TemplatePoint copy = new TemplatePoint(this.id);
+    if (this.location != null) {
+      copy.location = this.location.clone();
+    }
+    return copy;
+  }
+
   public String getId() {
     return id;
   }

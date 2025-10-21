@@ -38,9 +38,17 @@ public class Template implements CRUD.Identifiable {
     return template;
   }
 
+  /**
+   * Deep copies all points from another template.
+   * Creates new TemplatePoint instances to prevent shared references.
+   *
+   * @param template The template to copy points from
+   */
   public void copyPoints(Template template) {
     this.points.clear();
-    this.points.addAll(template.points);
+    for (TemplatePoint point : template.points) {
+      this.points.add(point.copy());
+    }
     rebuildCache();
   }
 
