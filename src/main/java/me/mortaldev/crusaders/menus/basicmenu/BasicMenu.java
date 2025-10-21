@@ -50,21 +50,37 @@ public abstract class BasicMenu<T> extends InventoryGUI {
   /** The complete, unfiltered set of data to be displayed in the menu. */
   protected final Set<T> dataSet;
 
+  /** The configuration determining which features are enabled and where buttons are placed. */
+  protected final MenuConfig config;
+
   public Set<T> getDataSet() {
     return dataSet;
   }
 
   /**
-   * Constructs a new BasicMenu.
+   * Constructs a new BasicMenu with default configuration (all features enabled).
    *
    * @param menuData The data object that maintains the state of the menu (e.g., page, search).
    * @param dataSet The full set of data items to be displayed and managed by this menu.
    *     <p>example: super(menuData, LobbyManager.getInstance().getLobbies());
    */
   public BasicMenu(MenuData menuData, Set<T> dataSet) {
+    this(menuData, dataSet, MenuConfig.defaultConfig());
+  }
+
+  /**
+   * Constructs a new BasicMenu with custom configuration.
+   *
+   * @param menuData The data object that maintains the state of the menu (e.g., page, search).
+   * @param dataSet The full set of data items to be displayed and managed by this menu.
+   * @param config The configuration for enabled features and button placement.
+   */
+  public BasicMenu(MenuData menuData, Set<T> dataSet, MenuConfig config) {
     this.menuData = menuData;
     this.dataSet = dataSet;
-    if (menuData.getOrderId() == null
+    this.config = config;
+    if (config.isOrderEnabled()
+        && menuData.getOrderId() == null
         && getOrderOptions() != null
         && !getOrderOptions().isEmpty()) {
       menuData.setOrderId(getOrderOptions().getFirst().id());
@@ -234,29 +250,35 @@ public abstract class BasicMenu<T> extends InventoryGUI {
       addButton(slot++, DataButton(data));
     }
 
-    // Add control buttons
-    // We can simplify the back button logic slightly
-    if (backButton() != null || menuData.getPage() > 1) {
-      addButton(0, BackButton());
+    // Add control buttons based on config
+    if (config.isPaginationEnabled()) {
+      if (backButton() != null || menuData.getPage() > 1) {
+        addButton(config.getBackSlot(), BackButton());
+      }
+      if (menuData.getPage() < maxPage) {
+        addButton(config.getNextSlot(), NextButton());
+      }
     }
 
-    // Add enum filter buttons
-    if (hasCreateButton()) {
-      addButton(6, CreateButton());
+    if (config.isCreateEnabled() && hasCreateButton()) {
+      addButton(config.getCreateSlot(), CreateButton());
     }
-    addButton(5, SearchButton());
-    addButton(4, DirectionButton());
-    int optionSlot = 3;
-    if (getOrderOptions() != null && !getOrderOptions().isEmpty()) {
-      addButton(optionSlot--, OrderButton());
+
+    if (config.isSearchEnabled()) {
+      addButton(config.getSearchSlot(), SearchButton());
     }
+
+    if (config.isDirectionEnabled()) {
+      addButton(config.getDirectionSlot(), DirectionButton());
+    }
+
+    if (config.isOrderEnabled() && getOrderOptions() != null && !getOrderOptions().isEmpty()) {
+      addButton(config.getOrderSlot(), OrderButton());
+    }
+
     List<EnumFilter<T, ?>> enumFilters = getEnumFilters();
-    if (enumFilters != null && !enumFilters.isEmpty()) {
-      addButton(optionSlot, FilterManagerButton());
-    }
-    // Check against the current page to show the next button
-    if (menuData.getPage() < maxPage) {
-      addButton(8, NextButton());
+    if (config.isFiltersEnabled() && enumFilters != null && !enumFilters.isEmpty()) {
+      addButton(config.getFiltersSlot(), FilterManagerButton());
     }
 
     super.decorate(player);
@@ -283,7 +305,7 @@ public abstract class BasicMenu<T> extends InventoryGUI {
    * }
    * }</pre>
    */
-  public abstract BasicMenu<T> getNewInstance(MenuData menuData, Set<T> dataSet);
+  public abstract BasicMenu<T> getNewMenuInstance(MenuData menuData, Set<T> dataSet);
 
   /**
    * Gets the name to be displayed at the top of the inventory.
@@ -634,7 +656,7 @@ public abstract class BasicMenu<T> extends InventoryGUI {
                 cycleActiveFilterValue(filters.get(menuData.getActiveFilterIndex()));
               }
               // Refresh the menu without resetting the page
-              GUIManager.getInstance().openGUI(getNewInstance(menuData, dataSet), player);
+              GUIManager.getInstance().openGUI(getNewMenuInstance(menuData, dataSet), player);
               player.playSound(player.getLocation(), Sound.UI_BUTTON_CLICK, 1f, 1.5f);
             });
   }
@@ -735,7 +757,7 @@ public abstract class BasicMenu<T> extends InventoryGUI {
                             player.sendMessage(TextUtil.format("&cMust enter an id!"));
                             player.playSound(player.getLocation(), getDenySound(), 0.5f, 0.75f);
                             GUIManager.getInstance()
-                                .openGUI(getNewInstance(menuData, dataSet), player);
+                                .openGUI(getNewMenuInstance(menuData, dataSet), player);
                             return Collections.emptyList();
                           }
                           if (isDuplicate(textEntry)) {
@@ -816,7 +838,7 @@ public abstract class BasicMenu<T> extends InventoryGUI {
               int page = menuData.getPage();
               if (page > 1) {
                 menuData.setPage(page - 1);
-                GUIManager.getInstance().openGUI(getNewInstance(menuData, dataSet), player);
+                GUIManager.getInstance().openGUI(getNewMenuInstance(menuData, dataSet), player);
               } else {
                 // This handles the case where page is 1 but a back action is defined
                 if (backButton() != null) {
@@ -841,7 +863,7 @@ public abstract class BasicMenu<T> extends InventoryGUI {
               if (menuData.getPage() < getMaxPage()) {
                 menuData.setPage(menuData.getPage() + 1);
               }
-              GUIManager.getInstance().openGUI(getNewInstance(menuData, dataSet), player);
+              GUIManager.getInstance().openGUI(getNewMenuInstance(menuData, dataSet), player);
             });
   }
 
@@ -856,7 +878,7 @@ public abstract class BasicMenu<T> extends InventoryGUI {
     action.run();
     menuData.setPage(1);
     player.playSound(player.getLocation(), Sound.UI_BUTTON_CLICK, 1f, 1.5f);
-    GUIManager.getInstance().openGUI(getNewInstance(menuData, dataSet), player);
+    GUIManager.getInstance().openGUI(getNewMenuInstance(menuData, dataSet), player);
   }
 
   /** Handles the input from the search Anvil GUI. */
@@ -872,7 +894,7 @@ public abstract class BasicMenu<T> extends InventoryGUI {
           .runTask(
               Main.getInstance(),
               () -> {
-                GUIManager.getInstance().openGUI(getNewInstance(menuData, dataSet), player);
+                GUIManager.getInstance().openGUI(getNewMenuInstance(menuData, dataSet), player);
                 player.playSound(player.getLocation(), Sound.BLOCK_TRIPWIRE_CLICK_ON, 0.5f, 1f);
               });
     }
