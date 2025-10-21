@@ -1,7 +1,9 @@
 package me.mortaldev.crusaders.modules.template;
 
+import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import me.mortaldev.crudapi.CRUD;
 import me.mortaldev.crudapi.CRUDManager;
@@ -15,6 +17,16 @@ import org.bukkit.inventory.ItemStack;
 
 @AutoRegister
 public class TemplateManager extends CRUDManager<Template> {
+
+  private static final String CTF_PREMADE_ID = "CTF_premade";
+  private static final String KOTH_PREMADE_ID = "KOTH_premade";
+  private static final String TDM_PREMADE_ID = "TDM_premade";
+
+  private static final Set<String> CTF_POINT_IDS = new HashSet<>(Arrays.asList(
+      "blueSpawn", "redSpawn", "blueFlag", "redFlag",
+      "capturePoint1", "capturePoint2", "ultSpawn",
+      "wallCorner1", "wallCorner2", "lobbySpawn"
+  ));
   private static class Singleton {
     private static final TemplateManager INSTANCE = new TemplateManager();
   }
@@ -33,53 +45,42 @@ public class TemplateManager extends CRUDManager<Template> {
   }
 
   public void preloadTemplates() {
-    if (getByID("CTF_premade").isEmpty()) {
+    if (getByID(CTF_PREMADE_ID).isEmpty()) {
       add(createCTFPremadeTemplate());
     }
-    if (getByID("KOTH_premade").isEmpty()) {
-      Template template = Template.create("KOTH_premade");
+    if (getByID(KOTH_PREMADE_ID).isEmpty()) {
+      Template template = Template.create(KOTH_PREMADE_ID);
       template.setPremade(true);
       add(template); // TODO: Make premade for other modes
     }
-    if (getByID("TDM_premade").isEmpty()) {
-      Template template = Template.create("TDM_premade");
+    if (getByID(TDM_PREMADE_ID).isEmpty()) {
+      Template template = Template.create(TDM_PREMADE_ID);
       template.setPremade(true);
       add(template); // TODO: Make premade for other modes
     }
   }
 
   private Template createCTFPremadeTemplate() {
-    Template ctfPremade = Template.create("CTF_premade");
-    Set<String> points =
-        new HashSet<>() {
-          {
-            add("blueSpawn");
-            add("redSpawn");
-            add("blueFlag");
-            add("redFlag");
-            add("capturePoint1");
-            add("capturePoint2");
-            add("ultSpawn");
-            add("wallCorner1");
-            add("wallCorner2");
-            add("lobbySpawn");
-          }
-        };
-    for (String point : points) {
-      ctfPremade.addPoint(point);
+    Template ctfPremade = Template.create(CTF_PREMADE_ID);
+    for (String pointId : CTF_POINT_IDS) {
+      ctfPremade.addPoint(pointId);
     }
     ctfPremade.setPremade(true);
     return ctfPremade;
   }
 
-  public Template getPreloadedTemplateByGamemode(Gamemode gamemode) {
-    return getSet().stream()
-        .filter(
-            template ->
-                Objects.equals(template.getId(), gamemode.name() + "_premade")
-                    && template.getPremade())
-        .findFirst()
-        .orElse(null);
+  /**
+   * Gets the preloaded template for a specific gamemode.
+   *
+   * @param gamemode The gamemode to get the template for
+   * @return An Optional containing the template if found
+   */
+  public Optional<Template> getPreloadedTemplateByGamemode(Gamemode gamemode) {
+    if (gamemode == null) {
+      return Optional.empty();
+    }
+    String templateId = gamemode.name() + "_premade";
+    return getByID(templateId).filter(Template::getPremade);
   }
 
   public ItemStack getTemplateItemStack(Template template) {

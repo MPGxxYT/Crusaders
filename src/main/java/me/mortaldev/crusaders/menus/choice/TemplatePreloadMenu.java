@@ -64,13 +64,11 @@ public class TemplatePreloadMenu extends InventoryGUI {
         .creator(player -> getGamemodeStack(gamemode))
         .consumer(
             event -> {
-              Template preloadedTemplateByGamemode =
-                  TemplateManager.getInstance().getPreloadedTemplateByGamemode(gamemode);
-              if (preloadedTemplateByGamemode == null) {
-                templateConsumer.accept(template);
-              } else {
-                templateConsumer.accept(preloadedTemplateByGamemode);
-              }
+              Template preloadedTemplate =
+                  TemplateManager.getInstance()
+                      .getPreloadedTemplateByGamemode(gamemode)
+                      .orElse(template);
+              templateConsumer.accept(preloadedTemplate);
             });
   }
 }

@@ -101,33 +101,30 @@ public class TemplateManageMenu extends BasicMenu<TemplatePoint> {
   public Consumer<InventoryClickEvent> dataButtonClickConsumer(
       TemplatePoint data, MenuData menuData) {
     return (event) -> {
-      {
-        Player player = (Player) event.getWhoClicked();
-        if (event.getClick().isLeftClick()) {
-          promptUser(event, data);
-        } else if (event.isRightClick()) {
-          ItemStack centerItem =
-              ItemStackHelper.builder(getDataButtonDisplayStack(data, player))
-                  .removeLastLore(2)
-                  .build();
-          ConfirmMenu confirmMenu =
-              new ConfirmMenu(
-                  "Delete Point: " + data.getId(),
-                  centerItem,
-                  (player2) -> {
-                    template.removePoint(data);
-                    TemplateManager.getInstance().update(template);
-                    GUIManager.getInstance()
-                        .openGUI(new TemplateManageMenu(menuData, template), player);
-                  },
-                  (player2) -> {
-                    GUIManager.getInstance()
-                        .openGUI(new TemplateManageMenu(menuData, template), player);
-                  });
-          GUIManager.getInstance().openGUI(confirmMenu, player);
-        }
+      Player player = (Player) event.getWhoClicked();
+      if (event.getClick().isLeftClick()) {
+        promptUser(event, data);
+      } else if (event.isRightClick()) {
+        ItemStack centerItem =
+            ItemStackHelper.builder(getDataButtonDisplayStack(data, player))
+                .removeLastLore(2)
+                .build();
+        ConfirmMenu confirmMenu =
+            new ConfirmMenu(
+                "Delete Point: " + data.getId(),
+                centerItem,
+                (player2) -> {
+                  template.removePoint(data);
+                  TemplateManager.getInstance().update(template);
+                  GUIManager.getInstance()
+                      .openGUI(new TemplateManageMenu(menuData, template), player);
+                },
+                (player2) -> {
+                  GUIManager.getInstance()
+                      .openGUI(new TemplateManageMenu(menuData, template), player);
+                });
+        GUIManager.getInstance().openGUI(confirmMenu, player);
       }
-      ;
     };
   }
 

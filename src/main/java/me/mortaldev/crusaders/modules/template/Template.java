@@ -2,23 +2,34 @@ package me.mortaldev.crusaders.modules.template;
 
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import me.mortaldev.crudapi.CRUD;
 import me.mortaldev.crusaders.Main;
 import org.bukkit.Location;
 import org.bukkit.World;
 
+/**
+ * Represents a template containing named points for game setup.
+ *
+ * <p>Performance: Uses HashMap cache for O(1) point lookups by ID.
+ */
 public class Template implements CRUD.Identifiable {
   private final String id;
   private final HashSet<TemplatePoint> points;
-  private Boolean premade;
+  private final Map<String, TemplatePoint> pointCache = new HashMap<>();
+  private boolean premade;
 
   @JsonCreator
   public Template(
       @JsonProperty("id") String id, @JsonProperty("points") HashSet<TemplatePoint> points) {
     this.id = id;
     this.points = points;
+    rebuildCache();
   }
 
   public static Template create(String id) {
@@ -29,70 +40,112 @@ public class Template implements CRUD.Identifiable {
 
   public void copyPoints(Template template) {
     this.points.clear();
-    this.points.addAll(template.getPoints());
+    this.points.addAll(template.points);
+    rebuildCache();
   }
 
-  public Boolean allPointsValid() {
-    Optional<TemplatePoint> first =
-        points.stream().filter(point -> point.getLocation() == null).findFirst();
-    return first.isEmpty();
+  /** Rebuilds the point cache for efficient lookups. */
+  private void rebuildCache() {
+    pointCache.clear();
+    for (TemplatePoint point : points) {
+      pointCache.put(point.getId().toLowerCase(), point);
+    }
   }
 
-  public Boolean getPremade() {
+  public boolean allPointsValid() {
+    return points.stream().noneMatch(point -> point.getLocation() == null);
+  }
+
+  public boolean getPremade() {
     return premade;
   }
 
-  public void setPremade(Boolean premade) {
+  public void setPremade(boolean premade) {
     this.premade = premade;
   }
 
-  public TemplatePoint getPoint(String id, World world) {
-    TemplatePoint templatePoint =
-        points.stream()
-            .filter(point -> point.getId().equalsIgnoreCase(id))
-            .findFirst()
-            .orElse(null);
-    if (templatePoint == null) {
-      Main.warn("No point found with id " + id + " in template: " + this.getId());
+  /**
+   * Gets a point by ID with a specific world set.
+   * Creates a NEW TemplatePoint with the world applied - does NOT mutate the original.
+   *
+   * @param id The point ID (case-insensitive)
+   * @param world The world to apply to the location
+   * @return A new TemplatePoint with the world set, or null if point not found
+   */
+  public TemplatePoint getPointWithWorld(String id, World world) {
+    TemplatePoint original = getPoint(id);
+    if (original == null) {
       return null;
     }
-    Location newLocation = templatePoint.getLocation().clone();
+    Location originalLocation = original.getLocation();
+    if (originalLocation == null) {
+      return original;
+    }
+    TemplatePoint copy = new TemplatePoint(original.getId());
+    Location newLocation = originalLocation.clone();
     newLocation.setWorld(world);
-    templatePoint.setLocation(newLocation);
-    return templatePoint;
+    copy.setLocation(newLocation);
+    return copy;
   }
 
+  /**
+   * Gets a point by ID using O(1) cache lookup.
+   *
+   * @param id The point ID (case-insensitive)
+   * @return The TemplatePoint, or null if not found
+   */
   public TemplatePoint getPoint(String id) {
-    TemplatePoint templatePoint =
-        points.stream()
-            .filter(point -> point.getId().equalsIgnoreCase(id))
-            .findFirst()
-            .orElse(null);
-    if (templatePoint == null) {
-      Main.warn("No point found with id " + id + " in template: " + this.getId());
+    if (id == null) {
       return null;
     }
-    return templatePoint;
+    TemplatePoint point = pointCache.get(id.toLowerCase());
+    if (point == null) {
+      Main.warn("No point found with id " + id + " in template: " + this.getId());
+    }
+    return point;
   }
 
-  public HashSet<TemplatePoint> getPoints() {
-    return points;
+  /**
+   * Returns an unmodifiable view of the points to preserve encapsulation.
+   *
+   * @return An unmodifiable set of template points
+   */
+  public Set<TemplatePoint> getPoints() {
+    return Collections.unmodifiableSet(points);
   }
 
   public void addPoint(TemplatePoint point) {
+    if (point == null) {
+      return;
+    }
     points.add(point);
+    pointCache.put(point.getId().toLowerCase(), point);
   }
 
   public void addPoint(String id) {
-    points.add(new TemplatePoint(id));
+    if (id == null || id.isEmpty()) {
+      return;
+    }
+    TemplatePoint point = new TemplatePoint(id);
+    addPoint(point);
   }
 
   public void removePoint(TemplatePoint point) {
+    if (point == null) {
+      return;
+    }
     points.remove(point);
+    pointCache.remove(point.getId().toLowerCase());
   }
 
   public void removePoint(String id) {
-    points.removeIf(point -> point.getId().equals(id));
+    if (id == null) {
+      return;
+    }
+    TemplatePoint point = pointCache.get(id.toLowerCase());
+    if (point != null) {
+      removePoint(point);
+    }
   }
 
   public void setPointLocation(String id, Location location) {

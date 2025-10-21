@@ -129,7 +129,12 @@ public class TemplatesMenu extends BasicMenu<Template> {
         new OrderOption<>(
             "alphabetical",
             "Alphabetical",
-            Comparator.comparing(Template::getId, String.CASE_INSENSITIVE_ORDER)));
+            Comparator.comparing(Template::getId, String.CASE_INSENSITIVE_ORDER)),
+        new OrderOption<>(
+            "points",
+            "Points",
+            Comparator.comparingInt((Template template) -> template.getPoints().size())
+                .reversed()));
   }
 
   @Override
