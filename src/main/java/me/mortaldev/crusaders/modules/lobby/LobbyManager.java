@@ -63,34 +63,7 @@ public class LobbyManager {
   }
 
   public void init() {
-    Button classSelector =
-        new Button("class_selector")
-            .creator(
-                player ->
-                    ItemStackHelper.builder(Material.NETHER_STAR)
-                        .name("&9&lClasses")
-                        .addLore("&7Select your class.")
-                        .build())
-            .consumer(
-                event ->
-                    GUIManager.getInstance().openGUI(new ClassSelectionMenu(), event.getPlayer()));
-
-    Button ultimateSelector =
-        new Button("ultimate_selector")
-            .creator(
-                player ->
-                    ItemStackHelper.builder(Material.DIAMOND)
-                        .name("&1&lUltimates")
-                        .addLore("&7Select your ultimate.")
-                        .addLore("&cThis cannot be changed once a game has begun!")
-                        .build())
-            .consumer(
-                event ->
-                    GUIManager.getInstance()
-                        .openGUI(new UltimateSelectionMenu(), event.getPlayer()));
-
-    ButtonManager.getInstance().registerButton(classSelector);
-    ButtonManager.getInstance().registerButton(ultimateSelector);
+    // Initialization logic if needed in the future
   }
 
   public ItemStack getLobbyDisplayStack(Lobby lobby) {
@@ -312,6 +285,8 @@ public class LobbyManager {
             });
     // Clean up ability state to prevent memory leaks
     Medkit.clearLobbyCharges(lobby);
+    // Clean up button manager
+    lobby.cleanup();
     killLobby(lobby);
   }
 

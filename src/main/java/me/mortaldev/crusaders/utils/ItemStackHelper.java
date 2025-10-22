@@ -1,12 +1,17 @@
 package me.mortaldev.crusaders.utils;
 
-import com.google.common.collect.HashMultimap;
-import com.google.common.collect.Multimap;
+import io.papermc.paper.datacomponent.DataComponentType;
+import io.papermc.paper.datacomponent.DataComponentTypes;
+import io.papermc.paper.datacomponent.item.TooltipDisplay;
 import java.util.*;
+
+import io.papermc.paper.registry.RegistryAccess;
+import io.papermc.paper.registry.RegistryKey;
+import io.papermc.paper.registry.TypedKey;
+import io.papermc.paper.registry.keys.DataComponentTypeKeys;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Material;
-import org.bukkit.attribute.Attribute;
-import org.bukkit.attribute.AttributeModifier;
+import org.bukkit.Registry;
 import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.NotNull;
@@ -15,7 +20,9 @@ import org.jetbrains.annotations.NotNull;
  * Utility class for handling ItemStack objects, including serialization, deserialization, and
  * building with custom properties.
  *
- * <p>v1.1.1
+ * <p>For Paper 1.21.8+ DataComponentTypes examples, see DataComponentTypes.md
+ *
+ * <p>v1.2.0
  */
 public class ItemStackHelper {
 
@@ -41,6 +48,8 @@ public class ItemStackHelper {
     }
   }
 
+  private static final Set<Character> VOWELS = Set.of('a', 'e', 'i', 'o', 'u');
+
   /**
    * Converts the given ItemStack into a grammatically correct item name string.
    *
@@ -49,37 +58,44 @@ public class ItemStackHelper {
    */
   public static String grammarItem(@NotNull ItemStack itemStack) {
     String name = itemName(itemStack);
-    if (itemStack.getAmount() > 1 && !name.isEmpty()) {
-      String lowerName = name.toLowerCase();
-      char lastChar = lowerName.charAt(lowerName.length() - 1);
-      if (lastChar == 's'
-          || lastChar == 'x'
-          || lastChar == 'z'
-          || (lowerName.endsWith("sh") || lowerName.endsWith("ch"))) {
-        return itemStack.getAmount() + " " + name + "es";
-      } else {
-        return itemStack.getAmount() + " " + name + "s";
-      }
-    } else {
-      if (name.isEmpty()) {
-        return "an Item";
-      }
-      char lastChar = name.toLowerCase().charAt(name.length() - 1);
-      if (lastChar == 's') { // Only check for 's' for singular, as "a grass" is fine.
-        return name;
-      } else {
-        char firstChar = name.toLowerCase().charAt(0);
-        if (firstChar == 'a'
-            || firstChar == 'e'
-            || firstChar == 'i'
-            || firstChar == 'o'
-            || firstChar == 'u') {
-          return "an " + name;
-        } else {
-          return "a " + name;
-        }
-      }
+    if (name.isEmpty()) {
+      return "an Item";
     }
+
+    if (itemStack.getAmount() > 1) {
+      return itemStack.getAmount() + " " + pluralize(name);
+    }
+
+    String lowerName = name.toLowerCase();
+    char lastChar = lowerName.charAt(lowerName.length() - 1);
+
+    // Items ending in 's' don't need article modification
+    if (lastChar == 's') {
+      return name;
+    }
+
+    char firstChar = lowerName.charAt(0);
+    return (VOWELS.contains(firstChar) ? "an " : "a ") + name;
+  }
+
+  /**
+   * Converts a singular item name to its plural form.
+   *
+   * @param name The singular name to pluralize.
+   * @return The pluralized name.
+   */
+  private static String pluralize(@NotNull String name) {
+    String lowerName = name.toLowerCase();
+    char lastChar = lowerName.charAt(lowerName.length() - 1);
+
+    if (lastChar == 's'
+        || lastChar == 'x'
+        || lastChar == 'z'
+        || lowerName.endsWith("sh")
+        || lowerName.endsWith("ch")) {
+      return name + "es";
+    }
+    return name + "s";
   }
 
   /**
@@ -110,16 +126,39 @@ public class ItemStackHelper {
    */
   public static String itemName(@NotNull ItemStack itemStack) {
     String key = itemStack.getType().getKey().getKey();
-    String[] strings = key.split("_");
-    StringBuilder stringBuilder = new StringBuilder();
-    for (String string : strings) {
-      if (!string.isEmpty())
-        stringBuilder
-            .append(Character.toUpperCase(string.charAt(0)))
-            .append(string.substring(1))
-            .append(" ");
+    String[] parts = key.split("_");
+
+    if (parts.length == 0) {
+      return "";
     }
-    return stringBuilder.toString().trim();
+
+    if (parts.length == 1) {
+      return capitalize(parts[0]);
+    }
+
+    StringBuilder result = new StringBuilder(key.length() + parts.length);
+    for (int i = 0; i < parts.length; i++) {
+      if (!parts[i].isEmpty()) {
+        if (i > 0) {
+          result.append(' ');
+        }
+        result.append(capitalize(parts[i]));
+      }
+    }
+    return result.toString();
+  }
+
+  /**
+   * Capitalizes the first character of a string.
+   *
+   * @param str The string to capitalize.
+   * @return The capitalized string.
+   */
+  private static String capitalize(@NotNull String str) {
+    if (str.isEmpty()) {
+      return str;
+    }
+    return Character.toUpperCase(str.charAt(0)) + str.substring(1);
   }
 
   /**
@@ -151,7 +190,7 @@ public class ItemStackHelper {
    * material}:{@code amount}:{@code itemMeta}".
    *
    * <p>If {@code asHover} is false, the returned string will be the result of calling {@link
-   * org.bukkit.inventory.ItemStack#getItemMeta()}{@code .getAsString()}.
+   * ItemStack#getItemMeta()}{@code .getAsString()}.
    *
    * <p>Usage in hover:
    *
@@ -198,10 +237,13 @@ public class ItemStackHelper {
     return new Builder(material);
   }
 
-  /** Class used for building ItemStack objects with customized lore and attributes. */
+  /**
+   * Builder class for creating ItemStack objects with customized properties. Provides a fluent API
+   * for setting display name, lore, item flags, and other attributes.
+   */
   public static class Builder {
 
-    ItemStack itemStack;
+    private final ItemStack itemStack;
 
     private Builder(@NotNull ItemStack itemStack) {
       this.itemStack = itemStack;
@@ -211,8 +253,14 @@ public class ItemStackHelper {
       this.itemStack = new ItemStack(material);
     }
 
-    // Enables the glowing of the item without enchants. BUT will also disable glowing with enchants if set to false.
-    // Set to NULL to disable any overrides.
+    /**
+     * Enables or disables the enchantment glint effect on the item. When true, the item will glow
+     * without enchants. When false, the item won't glow even with enchants. When null, default
+     * behavior is used.
+     *
+     * @param glowing The glowing state to set, or null to reset.
+     * @return The builder instance.
+     */
     public Builder setGlowing(Boolean glowing) {
       this.itemStack.editMeta(itemMeta -> itemMeta.setEnchantmentGlintOverride(glowing));
       return this;
@@ -232,19 +280,82 @@ public class ItemStackHelper {
     /**
      * Adds item flags to the item.
      *
+     * <p>Note: HIDE_ADDITIONAL_TOOLTIP is deprecated in Paper 1.21.8+. Use {@link
+     * #setTooltipDisplay(TooltipDisplay)} instead for modern component-based tooltip hiding.
+     *
      * @param itemFlags The array of item flags to add.
      * @return The builder instance.
      */
     public Builder addItemFlags(@NotNull ItemFlag... itemFlags) {
-      this.itemStack.editMeta(
-          meta -> {
-            Multimap<Attribute, AttributeModifier> modifiers = meta.getAttributeModifiers();
-            if (modifiers == null) {
-              modifiers = HashMultimap.create();
-              meta.setAttributeModifiers(modifiers);
-            }
-            meta.addItemFlags(itemFlags);
-          });
+      this.itemStack.editMeta(itemMeta -> itemMeta.addItemFlags(itemFlags));
+      return this;
+    }
+
+    /**
+     * Hides specific tooltip components using TypedKeys from the registry.
+     *
+     * <p>This method is useful for hiding components that aren't available as constants in
+     * DataComponentTypes. Use TypedKeys from DataComponentTypeKeys (e.g., DataComponentTypeKeys.BEES).
+     *
+     * <p>Example:
+     * <pre>{@code
+     * ItemStack beeNest = ItemStackHelper.builder(Material.BEE_NEST)
+     *     .hideComponents(DataComponentTypeKeys.BEES)
+     *     .build();
+     * }</pre>
+     *
+     * @param dataComponentTypeKeys The component type keys to hide from the tooltip.
+     * @return The builder instance.
+     */
+    @SafeVarargs
+    public final Builder hideComponentsByKey(TypedKey<DataComponentType>... dataComponentTypeKeys) {
+      Registry<DataComponentType> registry =
+          RegistryAccess.registryAccess().getRegistry(RegistryKey.DATA_COMPONENT_TYPE);
+      List<DataComponentType> dataComponentTypes = new ArrayList<>();
+      for (TypedKey<DataComponentType> dataComponentTypeKey : dataComponentTypeKeys) {
+        dataComponentTypes.add(registry.get(dataComponentTypeKey));
+      }
+      return setTooltipDisplay(
+          TooltipDisplay.tooltipDisplay()
+              .addHiddenComponents(dataComponentTypes.toArray(new DataComponentType[0]))
+              .build());
+    }
+
+    /**
+     * Hides specific tooltip components using DataComponentType instances.
+     *
+     * <p>This method is for hiding common components available in DataComponentTypes.
+     * For less common components, use the TypedKey variant with DataComponentTypeKeys.
+     *
+     * <p>Example:
+     * <pre>{@code
+     * ItemStack sword = ItemStackHelper.builder(Material.DIAMOND_SWORD)
+     *     .hideComponents(
+     *         DataComponentTypes.ATTRIBUTE_MODIFIERS,
+     *         DataComponentTypes.ENCHANTMENTS
+     *     )
+     *     .build();
+     * }</pre>
+     *
+     * @param dataComponentTypes The component types to hide from the tooltip.
+     * @return The builder instance.
+     */
+    public Builder hideComponents(DataComponentType... dataComponentTypes) {
+      return setTooltipDisplay(
+          TooltipDisplay.tooltipDisplay().addHiddenComponents(dataComponentTypes).build());
+    }
+
+    /**
+     * Sets a custom tooltip display configuration.
+     *
+     * <p>This allows fine-grained control over what tooltip components are shown. Use
+     * TooltipDisplay.tooltipDisplay() to build a custom configuration.
+     *
+     * @param tooltipDisplay The tooltip display configuration.
+     * @return The builder instance.
+     */
+    public Builder setTooltipDisplay(@NotNull TooltipDisplay tooltipDisplay) {
+      this.itemStack.setData(DataComponentTypes.TOOLTIP_DISPLAY, tooltipDisplay);
       return this;
     }
 
@@ -269,30 +380,47 @@ public class ItemStackHelper {
     }
 
     /**
-     * Adds a lore to the item. Empty will add blank lore.
+     * Adds lore components to the item.
      *
      * @param components The Components to add as the lore.
      * @return The builder instance.
      */
     public Builder addLore(@NotNull Component... components) {
-      for (Component component : components) {
-        addLore(component);
-      }
+      if (components.length == 0) return this;
+      this.itemStack.editMeta(
+          itemMeta -> {
+            List<Component> loreList = itemMeta.lore();
+            if (loreList == null) {
+              loreList = new ArrayList<>(components.length);
+            }
+            Collections.addAll(loreList, components);
+            itemMeta.lore(loreList);
+          });
       return this;
     }
 
+    /**
+     * Adds formatted string lore to the item.
+     *
+     * @param strings The strings to format and add as lore.
+     * @return The builder instance.
+     */
     public Builder addLore(@NotNull String... strings) {
-      for (String string : strings) {
-        addLore(TextUtil.format(string));
-      }
-      return this;
+      if (strings.length == 0) return this;
+      Component[] components =
+          Arrays.stream(strings).map(TextUtil::format).toArray(Component[]::new);
+      return addLore(components);
     }
 
+    /**
+     * Adds formatted string lore from a list to the item.
+     *
+     * @param strings The list of strings to format and add as lore.
+     * @return The builder instance.
+     */
     public Builder addLore(@NotNull List<String> strings) {
-      for (String string : strings) {
-        addLore(TextUtil.format(string));
-      }
-      return this;
+      if (strings.isEmpty()) return this;
+      return addLore(strings.toArray(String[]::new));
     }
 
     /**
@@ -448,10 +576,7 @@ public class ItemStackHelper {
      * @return The updated builder instance.
      */
     public Builder replaceAllLore(@NotNull String replacement, @NotNull String... lores) {
-      Component[] components = new Component[lores.length];
-      for (int i = 0; i < lores.length; i++) {
-        components[i] = TextUtil.format(lores[i]);
-      }
+      Component[] components = Arrays.stream(lores).map(TextUtil::format).toArray(Component[]::new);
       return replaceAllLore(TextUtil.format(replacement), components);
     }
 
@@ -464,10 +589,7 @@ public class ItemStackHelper {
      * @return The updated builder instance.
      */
     public Builder replaceAllLore(@NotNull Component replacement, @NotNull String... lores) {
-      Component[] components = new Component[lores.length];
-      for (int i = 0; i < lores.length; i++) {
-        components[i] = TextUtil.format(lores[i]);
-      }
+      Component[] components = Arrays.stream(lores).map(TextUtil::format).toArray(Component[]::new);
       return replaceAllLore(replacement, components);
     }
 
@@ -480,17 +602,19 @@ public class ItemStackHelper {
      * @return The updated builder instance.
      */
     public Builder replaceAllLore(@NotNull Component replacement, @NotNull Component... lores) {
+      if (lores.length == 0) return this;
+
       this.itemStack.editMeta(
           itemMeta -> {
             List<Component> loreList = itemMeta.lore();
-            if (loreList == null) {
+            if (loreList == null || loreList.isEmpty()) {
               return;
             }
-            for (Component loreToCompare : lores) {
-              for (int i = 0; i < loreList.size(); i++) {
-                if (loreList.get(i).equals(loreToCompare)) {
-                  loreList.set(i, replacement);
-                }
+
+            Set<Component> loresToReplace = Set.of(lores);
+            for (int i = 0; i < loreList.size(); i++) {
+              if (loresToReplace.contains(loreList.get(i))) {
+                loreList.set(i, replacement);
               }
             }
             itemMeta.lore(loreList);

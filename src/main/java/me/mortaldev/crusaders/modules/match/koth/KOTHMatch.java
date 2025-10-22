@@ -1,7 +1,7 @@
-package me.mortaldev.crusaders.match.koth;
+package me.mortaldev.crusaders.modules.match.koth;
 
-import me.mortaldev.crusaders.match.AbstractMatch;
-import me.mortaldev.crusaders.match.IMatchPhase;
+import me.mortaldev.crusaders.modules.match.AbstractMatch;
+import me.mortaldev.crusaders.modules.match.IMatchPhase;
 import me.mortaldev.crusaders.modules.lobby.Lobby;
 
 public class KOTHMatch extends AbstractMatch<KOTHMatch> {

@@ -1,7 +1,7 @@
 package me.mortaldev.crusaders.listeners.protections;
 
 import me.mortaldev.crusaders.Main;
-import me.mortaldev.crusaders.match.ctf.CTFMatch;
+import me.mortaldev.crusaders.modules.match.ctf.CTFMatch;
 import me.mortaldev.crusaders.modules.lobby.Lobby;
 import me.mortaldev.crusaders.modules.lobby.LobbyManager;
 import me.mortaldev.crusaders.modules.lobby.LobbyStatus;

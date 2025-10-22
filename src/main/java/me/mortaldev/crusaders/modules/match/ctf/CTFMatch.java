@@ -1,11 +1,11 @@
-package me.mortaldev.crusaders.match.ctf;
+package me.mortaldev.crusaders.modules.match.ctf;
 
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 import me.mortaldev.crusaders.Main;
-import me.mortaldev.crusaders.match.AbstractMatch;
-import me.mortaldev.crusaders.match.IMatchPhase;
+import me.mortaldev.crusaders.modules.match.AbstractMatch;
+import me.mortaldev.crusaders.modules.match.IMatchPhase;
 import me.mortaldev.crusaders.modules.Gamemode;
 import me.mortaldev.crusaders.modules.buttons.Button;
 import me.mortaldev.crusaders.modules.buttons.ButtonManager;
@@ -57,7 +57,9 @@ public class CTFMatch extends AbstractMatch<CTFMatch> {
     super(lobby);
     addPhase(new CTFBuildPhase());
     addPhase(new CTFPVPPhase());
-    ButtonManager.getInstance().registerButton(createUltimateDiamondButton());
+
+    // Register ultimate button with the lobby's ButtonManager
+    lobby.getButtonManager().registerButton(createUltimateDiamondButton());
   }
 
   /**
@@ -85,7 +87,7 @@ public class CTFMatch extends AbstractMatch<CTFMatch> {
   /**
    * Handles ultimate activation when a player uses the ultimate diamond.
    *
-   * @param event The inventory click event
+   * @param event The player interact event
    */
   private void handleUltimateActivation(PlayerInteractEvent event) {
     Player player = event.getPlayer();
@@ -106,10 +108,7 @@ public class CTFMatch extends AbstractMatch<CTFMatch> {
                 ultimate.execute(event);
 
                 // Restart ultimate timer if in PVP phase
-                Lobby lobby = LobbyManager.getInstance().getLobbyByPlayer(player);
-                if (lobby != null
-                    && lobby.getiMatch() != null
-                    && lobby.getiMatch().getCurrentPhase() instanceof CTFPVPPhase ctfpvpPhase) {
+                if (getCurrentPhase() instanceof CTFPVPPhase ctfpvpPhase) {
                   ctfpvpPhase.beginUltimateTimer(this);
                 }
               });
@@ -191,15 +190,13 @@ public class CTFMatch extends AbstractMatch<CTFMatch> {
 
       var point = template.getPointWithWorld(spawnPointName, world);
       if (point == null) {
-        Main.warn(
-            "Spawn point '" + spawnPointName + "' not found for player " + player.getName());
+        Main.warn("Spawn point '" + spawnPointName + "' not found for player " + player.getName());
         return;
       }
 
       Location location = point.getLocation();
       if (location == null) {
-        Main.warn(
-            "Spawn location '" + spawnPointName + "' is null for player " + player.getName());
+        Main.warn("Spawn location '" + spawnPointName + "' is null for player " + player.getName());
         return;
       }
 

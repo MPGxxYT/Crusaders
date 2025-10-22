@@ -1,4 +1,4 @@
-package me.mortaldev.crusaders.match;
+package me.mortaldev.crusaders.modules.match;
 
 import me.mortaldev.crusaders.modules.lobby.Lobby;
 

@@ -23,8 +23,8 @@ import me.mortaldev.crusaders.listeners.LobbyListener;
 import me.mortaldev.crusaders.listeners.PerWorldController;
 import me.mortaldev.crusaders.listeners.TemplatePointPrompt;
 import me.mortaldev.crusaders.listeners.protections.GlobalListener;
-import me.mortaldev.crusaders.match.MatchListener;
-import me.mortaldev.crusaders.match.ctf.CTFListener;
+import me.mortaldev.crusaders.modules.match.MatchListener;
+import me.mortaldev.crusaders.modules.match.ctf.CTFListener;
 import me.mortaldev.crusaders.modules.buttons.ButtonManager;
 import me.mortaldev.crusaders.modules.classes.Classes;
 import me.mortaldev.crusaders.modules.classes.ClassesManager;
@@ -224,7 +224,7 @@ public final class Main extends JavaPlugin {
     getServer().getPluginManager().registerEvents(new GlobalListener(), this);
     getServer().getPluginManager().registerEvents(new MatchListener(), this);
     getServer().getPluginManager().registerEvents(new CTFListener(), this);
-    getServer().getPluginManager().registerEvents(ButtonManager.getInstance(), this);
+    getServer().getPluginManager().registerEvents(new ButtonManager.GlobalButtonListener(), this);
     registerListeners();
 
     SpawnManager.getInstance().init();

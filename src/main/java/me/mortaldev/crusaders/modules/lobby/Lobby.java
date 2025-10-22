@@ -10,8 +10,10 @@ import java.util.stream.Collectors;
 import me.mortaldev.crudapi.CRUD;
 import me.mortaldev.crusaders.Main;
 import me.mortaldev.crusaders.configs.SidebarConfig;
-import me.mortaldev.crusaders.match.IMatch;
-import me.mortaldev.crusaders.match.ctf.CTFTeam;
+import me.mortaldev.crusaders.menus.classes.ClassSelectionMenu;
+import me.mortaldev.crusaders.menus.ultimates.UltimateSelectionMenu;
+import me.mortaldev.crusaders.modules.match.IMatch;
+import me.mortaldev.crusaders.modules.match.ctf.CTFTeam;
 import me.mortaldev.crusaders.modules.Gamemode;
 import me.mortaldev.crusaders.modules.buttons.Button;
 import me.mortaldev.crusaders.modules.buttons.ButtonManager;
@@ -22,6 +24,7 @@ import me.mortaldev.crusaders.modules.sidebar.*;
 import me.mortaldev.crusaders.modules.spawn.SpawnManager;
 import me.mortaldev.crusaders.utils.ItemStackHelper;
 import me.mortaldev.crusaders.utils.TextUtil;
+import me.mortaldev.menuapi.GUIManager;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
@@ -56,6 +59,7 @@ public class Lobby implements CRUD.Identifiable, ISidebarContext {
 
   // UI components
   private final SidebarGroup sidebarGroup;
+  private final ButtonManager buttonManager;
 
   public Lobby(String id, Gamemode gamemode, Map map, World world) {
     this.id = id;
@@ -63,11 +67,14 @@ public class Lobby implements CRUD.Identifiable, ISidebarContext {
     this.map = map;
     this.world = world;
     this.sidebarGroup = new SidebarGroup(this);
+    this.buttonManager = new ButtonManager("lobby:" + id);
 
-    // Register lobby-specific buttons with unique IDs
-    ButtonManager.getInstance().registerButton(createTeamButton(CTFTeam.RED));
-    ButtonManager.getInstance().registerButton(createTeamButton(CTFTeam.BLUE));
-    ButtonManager.getInstance().registerButton(createLeaveButton());
+    // Register lobby-specific buttons
+    buttonManager.registerButton(createTeamButton(CTFTeam.RED));
+    buttonManager.registerButton(createTeamButton(CTFTeam.BLUE));
+    buttonManager.registerButton(createLeaveButton());
+    buttonManager.registerButton(createClassSelectorButton());
+    buttonManager.registerButton(createUltimateSelectorButton());
   }
 
   /**
@@ -142,7 +149,6 @@ public class Lobby implements CRUD.Identifiable, ISidebarContext {
     player.closeInventory();
     inventory.clear();
 
-    ButtonManager buttonManager = ButtonManager.getInstance();
     String redTeamButtonId = getTeamButtonId(CTFTeam.RED);
     String blueTeamButtonId = getTeamButtonId(CTFTeam.BLUE);
     String leaveButtonId = getLeaveButtonId();
@@ -156,7 +162,10 @@ public class Lobby implements CRUD.Identifiable, ISidebarContext {
 
     // Global selection buttons
     inventory.setItem(SLOT_ULTIMATE_SELECTOR, buttonManager.getIcon("ultimate_selector", player));
+    buttonManager.trackButton(player, "ultimate_selector");
+
     inventory.setItem(SLOT_CLASS_SELECTOR, buttonManager.getIcon("class_selector", player));
+    buttonManager.trackButton(player, "class_selector");
 
     // Leave button
     inventory.setItem(SLOT_LEAVE, buttonManager.getIcon(leaveButtonId, player));
@@ -165,12 +174,12 @@ public class Lobby implements CRUD.Identifiable, ISidebarContext {
 
   /** Helper method to generate consistent team button IDs */
   private String getTeamButtonId(CTFTeam team) {
-    return id + "_team_" + team.name().toLowerCase();
+    return "team_" + team.name().toLowerCase();
   }
 
   /** Helper method to generate consistent leave button ID */
   private String getLeaveButtonId() {
-    return id + "_leave";
+    return "leave";
   }
 
   /**
@@ -180,8 +189,7 @@ public class Lobby implements CRUD.Identifiable, ISidebarContext {
    * @return Configured Button instance
    */
   private Button createTeamButton(CTFTeam team) {
-    String buttonId = getTeamButtonId(team);
-    return new Button(buttonId)
+    return new Button(getTeamButtonId(team))
         .creator(
             player -> {
               long teamSize = getTeamPreferenceCount(team);
@@ -225,7 +233,6 @@ public class Lobby implements CRUD.Identifiable, ISidebarContext {
     player.sendMessage(TextUtil.format("&7Teams will auto balance if uneven."));
 
     // Update both team buttons for all players
-    ButtonManager buttonManager = ButtonManager.getInstance();
     buttonManager.updateButton(getTeamButtonId(CTFTeam.RED));
     buttonManager.updateButton(getTeamButtonId(CTFTeam.BLUE));
   }
@@ -238,8 +245,7 @@ public class Lobby implements CRUD.Identifiable, ISidebarContext {
   }
 
   private Button createLeaveButton() {
-    String buttonId = id + "_leave";
-    return new Button(buttonId)
+    return new Button("leave")
         .creator(
             player ->
                 ItemStackHelper.builder(Material.RED_BED)
@@ -252,10 +258,38 @@ public class Lobby implements CRUD.Identifiable, ISidebarContext {
             });
   }
 
+  private Button createClassSelectorButton() {
+    return new Button("class_selector")
+        .creator(
+            player ->
+                ItemStackHelper.builder(Material.NETHER_STAR)
+                    .name("&9&lClasses")
+                    .addLore("&7Select your class.")
+                    .build())
+        .consumer(
+            event ->
+                GUIManager.getInstance().openGUI(new ClassSelectionMenu(), event.getPlayer()));
+  }
+
+  private Button createUltimateSelectorButton() {
+    return new Button("ultimate_selector")
+        .creator(
+            player ->
+                ItemStackHelper.builder(Material.DIAMOND)
+                    .name("&1&lUltimates")
+                    .addLore("&7Select your ultimate.")
+                    .addLore("&cThis cannot be changed once a game has begun!")
+                    .build())
+        .consumer(
+            event ->
+                GUIManager.getInstance()
+                    .openGUI(new UltimateSelectionMenu(), event.getPlayer()));
+  }
+
   public void clearLobbyItems(Player player) {
     player.closeInventory();
     player.getInventory().clear();
-    ButtonManager.getInstance().untrackButton(player);
+    buttonManager.untrackButton(player);
   }
 
   /**
@@ -296,7 +330,7 @@ public class Lobby implements CRUD.Identifiable, ISidebarContext {
     // Update team button if they had a preference
     CTFTeam team = preferredTeam.remove(player);
     if (team != null) {
-      ButtonManager.getInstance().updateButton(getTeamButtonId(team));
+      buttonManager.updateButton(getTeamButtonId(team));
     }
 
     // Check if lobby should still run
@@ -445,6 +479,18 @@ public class Lobby implements CRUD.Identifiable, ISidebarContext {
   }
 
   // </editor-fold>
+
+  /**
+   * Cleans up resources when this lobby is destroyed.
+   * Must be called when the lobby is being permanently removed.
+   */
+  public void cleanup() {
+    buttonManager.cleanup();
+  }
+
+  public ButtonManager getButtonManager() {
+    return buttonManager;
+  }
 
   public Gamemode getGamemode() {
     return gamemode;

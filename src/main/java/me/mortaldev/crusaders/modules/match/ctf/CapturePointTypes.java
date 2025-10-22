@@ -1,4 +1,4 @@
-package me.mortaldev.crusaders.match.ctf;
+package me.mortaldev.crusaders.modules.match.ctf;
 
 import org.bukkit.potion.PotionEffectType;
 

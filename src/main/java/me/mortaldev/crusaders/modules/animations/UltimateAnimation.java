@@ -260,7 +260,7 @@ public class UltimateAnimation implements IAnimation {
                   item.setGravity(false);
                 });
 
-    itemEntity.setPickupDelay((itemFallDurationTicks / 20) + 20); // Fall duration + 1s buffer
+    itemEntity.setPickupDelay(itemFallDurationTicks + 20); // Fall duration + 1s buffer
     itemEntity.setGlowing(true);
     this.spawnedItem = itemEntity;
 

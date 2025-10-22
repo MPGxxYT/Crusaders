@@ -1,4 +1,4 @@
-package me.mortaldev.crusaders.match.ctf;
+package me.mortaldev.crusaders.modules.match.ctf;
 
 public enum CTFScore {
   ZERO("&7① ② ③"),

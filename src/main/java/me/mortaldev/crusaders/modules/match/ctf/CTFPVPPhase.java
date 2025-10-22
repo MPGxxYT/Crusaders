@@ -1,4 +1,4 @@
-package me.mortaldev.crusaders.match.ctf;
+package me.mortaldev.crusaders.modules.match.ctf;
 
 import java.util.List;
 import java.util.Optional;
@@ -7,7 +7,8 @@ import java.util.concurrent.atomic.AtomicInteger;
 import me.mortaldev.crusaders.Main;
 import me.mortaldev.crusaders.configs.MainConfig;
 import me.mortaldev.crusaders.configs.SidebarConfig;
-import me.mortaldev.crusaders.match.IMatchPhase;
+import me.mortaldev.crusaders.modules.lobby.LobbyManager;
+import me.mortaldev.crusaders.modules.match.IMatchPhase;
 import me.mortaldev.crusaders.modules.animations.UltimateAnimation;
 import me.mortaldev.crusaders.modules.buttons.ButtonManager;
 import me.mortaldev.crusaders.modules.sidebar.ISidebarContext;
@@ -28,6 +29,9 @@ public class CTFPVPPhase implements IMatchPhase<CTFMatch>, ISidebarContext {
   // Sidebar and scoreboard
   private final SidebarGroup sidebarGroup = new SidebarGroup(this);
   private final PlaceholderData placeholderData = new PlaceholderData();
+
+  // Data
+  private CTFMatch match;
 
   // Game state
   private BukkitTask timerTask;
@@ -53,6 +57,7 @@ public class CTFPVPPhase implements IMatchPhase<CTFMatch>, ISidebarContext {
 
   @Override
   public void start(CTFMatch match) {
+    this.match = match;
     prepBoard(match);
     beginTimer(match);
     match.setAllowPVP(true);
@@ -101,7 +106,7 @@ public class CTFPVPPhase implements IMatchPhase<CTFMatch>, ISidebarContext {
 
   public void clearUltimateHolder() {
     if (ultimateHolder != null) {
-      ButtonManager.getInstance().untrackButton(ultimateHolder, "ultDiamond");
+      match.getLobby().getButtonManager().untrackButton(ultimateHolder, "ultDiamond");
     }
     this.ultimateHolder = null;
 
@@ -175,7 +180,7 @@ public class CTFPVPPhase implements IMatchPhase<CTFMatch>, ISidebarContext {
       }
 
       // Get the ultimate item
-      ItemStack itemStack = ButtonManager.getInstance().getIcon("ultDiamond", null);
+      ItemStack itemStack = match.getLobby().getButtonManager().getIcon("ultDiamond", null);
       if (itemStack == null) {
         Main.warn("Cannot spawn ultimate - ultDiamond button icon is null");
         return;

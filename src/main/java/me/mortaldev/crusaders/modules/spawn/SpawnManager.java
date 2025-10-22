@@ -43,6 +43,9 @@ public class SpawnManager implements ISidebarContext, Listener {
     return Singleton.INSTANCE;
   }
 
+  private final ButtonManager buttonManager = new ButtonManager("spawn");
+  private final SidebarGroup sidebarGroup = new SidebarGroup(this);
+
   private SpawnManager() {}
 
   public void init() {
@@ -55,10 +58,41 @@ public class SpawnManager implements ISidebarContext, Listener {
                         .addLore("&7( click to play )")
                         .build())
             .consumer(event -> GUIManager.getInstance().openGUI(new PlayMenu(), event.getPlayer()));
-    ButtonManager.getInstance().registerButton(playButton);
+
+    Button classSelector =
+        new Button("class_selector")
+            .creator(
+                player ->
+                    ItemStackHelper.builder(Material.NETHER_STAR)
+                        .name("&9&lClasses")
+                        .addLore("&7Select your class.")
+                        .build())
+            .consumer(
+                event ->
+                    GUIManager.getInstance().openGUI(new me.mortaldev.crusaders.menus.classes.ClassSelectionMenu(), event.getPlayer()));
+
+    Button ultimateSelector =
+        new Button("ultimate_selector")
+            .creator(
+                player ->
+                    ItemStackHelper.builder(Material.DIAMOND)
+                        .name("&1&lUltimates")
+                        .addLore("&7Select your ultimate.")
+                        .addLore("&cThis cannot be changed once a game has begun!")
+                        .build())
+            .consumer(
+                event ->
+                    GUIManager.getInstance()
+                        .openGUI(new me.mortaldev.crusaders.menus.ultimates.UltimateSelectionMenu(), event.getPlayer()));
+
+    buttonManager.registerButton(playButton);
+    buttonManager.registerButton(classSelector);
+    buttonManager.registerButton(ultimateSelector);
   }
 
-  private final SidebarGroup sidebarGroup = new SidebarGroup(this);
+  public ButtonManager getButtonManager() {
+    return buttonManager;
+  }
 
   public SidebarGroup getSidebarGroup() {
     return sidebarGroup;
@@ -127,7 +161,7 @@ public class SpawnManager implements ISidebarContext, Listener {
     String ultimateSelectorId = "ultimate_selector";
     String classSelectorId = "class_selector";
 
-    ItemStack playGame = ButtonManager.getInstance().getIcon(playButtonId, player);
+    ItemStack playGame = buttonManager.getIcon(playButtonId, player);
     ItemStack lead =
         ItemStackHelper.builder(Material.LEAD)
             .name("&a&lSling")
@@ -135,17 +169,17 @@ public class SpawnManager implements ISidebarContext, Listener {
             .build();
 
     inventory.setItem(0, playGame);
-    ButtonManager.getInstance().trackButton(player, playButtonId);
+    buttonManager.trackButton(player, playButtonId);
 
     inventory.setItem(4, lead);
 
-    ItemStack ultimateSelector = ButtonManager.getInstance().getIcon(ultimateSelectorId, player);
+    ItemStack ultimateSelector = buttonManager.getIcon(ultimateSelectorId, player);
     inventory.setItem(7, ultimateSelector);
-    ButtonManager.getInstance().trackButton(player, ultimateSelectorId);
+    buttonManager.trackButton(player, ultimateSelectorId);
 
-    ItemStack classSelector = ButtonManager.getInstance().getIcon(classSelectorId, player);
+    ItemStack classSelector = buttonManager.getIcon(classSelectorId, player);
     inventory.setItem(8, classSelector);
-    ButtonManager.getInstance().trackButton(player, classSelectorId);
+    buttonManager.trackButton(player, classSelectorId);
   }
 
   public void refreshSidebar() {
@@ -156,7 +190,7 @@ public class SpawnManager implements ISidebarContext, Listener {
 
   public void clearItems(Player player) {
     player.getInventory().clear();
-    ButtonManager.getInstance().untrackButton(player);
+    buttonManager.untrackButton(player);
   }
 
   @Override

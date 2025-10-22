@@ -4,6 +4,8 @@ import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import java.util.ArrayList;
 import java.util.List;
+
+import io.papermc.paper.datacomponent.DataComponentTypes;
 import me.mortaldev.crusaders.utils.ItemStackHelper;
 import me.mortaldev.crusaders.utils.TextUtil;
 import net.kyori.adventure.text.Component;
@@ -75,7 +77,8 @@ public class LoadoutItem {
       adjustedStack = ItemStackHelper.builder(itemStack.clone())
           .name(displayName)
           .lore(convertLore(description))
-          .addItemFlags(ItemFlag.values())
+          .hideComponents(DataComponentTypes.DYED_COLOR)
+          .addItemFlags(ItemFlag.HIDE_ATTRIBUTES)
           .build();
     }
     return adjustedStack;

@@ -18,6 +18,7 @@ import org.bukkit.Sound;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryCloseEvent;
+import org.bukkit.event.inventory.InventoryOpenEvent;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.scheduler.BukkitTask;
@@ -936,7 +937,14 @@ public abstract class BasicMenu<T> extends InventoryGUI {
    * but their display needs to update (e.g., lobby status changes).
    */
   public void refreshDataButtons() {
-    Player player = getRegisteredPlayer();
+    Player player;
+    try {
+      player = getRegisteredPlayer();
+    } catch (IllegalStateException e) {
+      stopAutoRefresh();
+      return;
+    }
+
     if (player == null || !player.isOnline()) {
       stopAutoRefresh();
       return;
@@ -970,11 +978,21 @@ public abstract class BasicMenu<T> extends InventoryGUI {
    * <p>Use this when the dataset size might have changed (e.g., lobbies created/deleted).
    */
   public void refreshMenu() {
-    Player player = getRegisteredPlayer();
+    Player player;
+    try {
+      player = getRegisteredPlayer();
+    } catch (IllegalStateException e) {
+      stopAutoRefresh();
+      return;
+    }
+
     if (player == null || !player.isOnline()) {
       stopAutoRefresh();
       return;
     }
+
+    // Stop auto-refresh on this instance before opening new one
+    stopAutoRefresh();
 
     GUIManager.getInstance().openGUI(getNewMenuInstance(menuData, dataSet), player);
   }
@@ -995,10 +1013,36 @@ public abstract class BasicMenu<T> extends InventoryGUI {
 
     autoRefreshTask = Bukkit.getScheduler().runTaskTimer(
         Main.getInstance(),
-        this::refreshDataButtons,
+        this::autoRefreshTick,
         config.getAutoRefreshIntervalTicks(),
         config.getAutoRefreshIntervalTicks()
     );
+  }
+
+  /**
+   * Internal method called by the auto-refresh timer.
+   * Uses full refresh to pick up any dataset changes (items added/removed).
+   */
+  private void autoRefreshTick() {
+    Player player;
+    try {
+      player = getRegisteredPlayer();
+    } catch (IllegalStateException e) {
+      stopAutoRefresh();
+      return;
+    }
+
+    if (player == null || !player.isOnline()) {
+      stopAutoRefresh();
+      return;
+    }
+
+    // Use full refresh to ensure we pick up dataset changes
+    // (e.g., lobbies being created/removed)
+    BasicMenu<T> newInstance = getNewMenuInstance(menuData, dataSet);
+
+    // Don't stop auto-refresh here since the new instance will start its own
+    GUIManager.getInstance().openGUI(newInstance, player);
   }
 
   /**
@@ -1042,9 +1086,17 @@ public abstract class BasicMenu<T> extends InventoryGUI {
   }
 
   @Override
-  public void onOpen(org.bukkit.event.inventory.InventoryOpenEvent event) {
+  public void onOpen(InventoryOpenEvent event) {
     super.onOpen(event);
     Player player = (Player) event.getPlayer();
+
+    // Stop auto-refresh for any previously open menu by this player
+    BasicMenu<?> previousMenu = openMenus.get(player);
+    if (previousMenu != null && previousMenu != this) {
+      previousMenu.stopAutoRefresh();
+    }
+
+    // Register this menu as the active one for this player
     openMenus.put(player, this);
 
     // Start auto-refresh if enabled
@@ -1057,7 +1109,11 @@ public abstract class BasicMenu<T> extends InventoryGUI {
   public void onClose(InventoryCloseEvent event) {
     super.onClose(event);
     Player player = (Player) event.getPlayer();
-    openMenus.remove(player);
+
+    // Only remove from openMenus if this is still the active menu for this player
+    if (openMenus.get(player) == this) {
+      openMenus.remove(player);
+    }
 
     // Stop auto-refresh
     stopAutoRefresh();

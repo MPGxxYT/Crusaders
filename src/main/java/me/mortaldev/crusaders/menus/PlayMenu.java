@@ -1,5 +1,6 @@
 package me.mortaldev.crusaders.menus;
 
+import io.papermc.paper.registry.keys.DataComponentTypeKeys;
 import me.mortaldev.crusaders.modules.Gamemode;
 import me.mortaldev.crusaders.modules.lobby.Lobby;
 import me.mortaldev.crusaders.modules.lobby.LobbyManager;
@@ -39,6 +40,7 @@ public class PlayMenu extends InventoryGUI {
         .addLore("&3  " + total + " &fPlaying")
         .addLore()
         .addLore("&7( click to play )")
+        .hideComponentsByKey(DataComponentTypeKeys.BEES, DataComponentTypeKeys.BLOCK_STATE)
         .addItemFlags(ItemFlag.HIDE_ATTRIBUTES)
         .build();
   }

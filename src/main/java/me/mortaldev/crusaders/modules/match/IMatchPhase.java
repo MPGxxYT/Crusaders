@@ -1,4 +1,4 @@
-package me.mortaldev.crusaders.match;
+package me.mortaldev.crusaders.modules.match;
 
 /**
  * Represents a distinct phase within a match (e.g., build phase, PVP phase). Each phase contains

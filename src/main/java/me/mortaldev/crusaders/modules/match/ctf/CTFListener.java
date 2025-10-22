@@ -1,4 +1,4 @@
-package me.mortaldev.crusaders.match.ctf;
+package me.mortaldev.crusaders.modules.match.ctf;
 
 import me.mortaldev.crusaders.Main;
 import me.mortaldev.crusaders.modules.buttons.ButtonManager;
@@ -6,7 +6,6 @@ import me.mortaldev.crusaders.modules.lobby.Lobby;
 import me.mortaldev.crusaders.modules.lobby.LobbyManager;
 import me.mortaldev.crusaders.utils.TextUtil;
 import org.bukkit.Bukkit;
-import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -30,12 +29,16 @@ public class CTFListener implements Listener {
       return;
     }
 
-    if (ButtonManager.getInstance()
+    if (lobby
+        .getButtonManager()
         .getIcon("ultDiamond", player)
         .isSimilar(event.getItem().getItemStack())) {
       // Animation on pickup
-      ButtonManager.getInstance().trackButton(player, "ultDiamond");
-      player.getWorld().playSound(player.getLocation(), Sound.BLOCK_CHISELED_BOOKSHELF_PICKUP_ENCHANTED, 2.0f, 0.75f);
+      lobby.getButtonManager().trackButton(player, "ultDiamond");
+      player
+          .getWorld()
+          .playSound(
+              player.getLocation(), Sound.BLOCK_CHISELED_BOOKSHELF_PICKUP_ENCHANTED, 2.0f, 0.75f);
       phase.setUltimateHolder(player);
       player.sendMessage(TextUtil.format("&3You picked up the &lUltimate Perk&3!"));
       player.sendActionBar(TextUtil.format("&3You picked up the &lUltimate Perk&3!"));

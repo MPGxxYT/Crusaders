@@ -1,4 +1,4 @@
-package me.mortaldev.crusaders.match;
+package me.mortaldev.crusaders.modules.match;
 
 import java.util.Collections;
 import java.util.HashSet;

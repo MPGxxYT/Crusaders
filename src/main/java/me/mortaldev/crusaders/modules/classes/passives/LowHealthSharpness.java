@@ -7,6 +7,7 @@ import me.mortaldev.crusaders.modules.classes.trait.Listen;
 import me.mortaldev.crusaders.modules.classes.trait.Passive;
 import me.mortaldev.crusaders.modules.lobby.Lobby;
 import org.bukkit.Tag;
+import org.bukkit.attribute.Attribute;
 import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
@@ -55,7 +56,7 @@ public class LowHealthSharpness extends Passive implements Listen {
   private void checkAndUpdate(Player player) {
     double health = player.getHealth();
     double maxHealth =
-        player.getAttribute(org.bukkit.attribute.Attribute.GENERIC_MAX_HEALTH).getValue();
+        player.getAttribute(Attribute.MAX_HEALTH).getValue();
 
     boolean conditionMet = health <= (maxHealth / 2.0);
     updateSword(player, conditionMet);

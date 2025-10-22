@@ -1,4 +1,4 @@
-package me.mortaldev.crusaders.match;
+package me.mortaldev.crusaders.modules.match;
 
 import java.util.Set;
 import org.bukkit.Material;

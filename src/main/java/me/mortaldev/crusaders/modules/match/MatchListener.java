@@ -1,4 +1,4 @@
-package me.mortaldev.crusaders.match;
+package me.mortaldev.crusaders.modules.match;
 
 import java.util.HashSet;
 import java.util.Set;
@@ -24,7 +24,7 @@ public class MatchListener implements Listener {
           add(Material.LARGE_FERN);
           add(Material.SNOW);
           add(Material.DEAD_BUSH);
-          addAll(Tag.TALL_FLOWERS.getValues());
+          addAll(Tag.FLOWERS.getValues());
           addAll(Tag.SMALL_FLOWERS.getValues());
           addAll(Tag.BUTTONS.getValues());
         }
