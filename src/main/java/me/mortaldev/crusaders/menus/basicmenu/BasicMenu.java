@@ -1,6 +1,7 @@
 package me.mortaldev.crusaders.menus.basicmenu;
 
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
@@ -16,8 +17,10 @@ import org.bukkit.Material;
 import org.bukkit.Sound;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.scheduler.BukkitTask;
 
 /**
  * An abstract, generic base class for creating powerful, paginated, and interactive menus.
@@ -53,6 +56,12 @@ public abstract class BasicMenu<T> extends InventoryGUI {
   /** The configuration determining which features are enabled and where buttons are placed. */
   protected final MenuConfig config;
 
+  /** Tracks all currently open menus by player for refreshing capabilities. */
+  private static final Map<Player, BasicMenu<?>> openMenus = new ConcurrentHashMap<>();
+
+  /** The auto-refresh task for this menu instance, if enabled. */
+  private BukkitTask autoRefreshTask;
+
   public Set<T> getDataSet() {
     return dataSet;
   }
@@ -80,10 +89,15 @@ public abstract class BasicMenu<T> extends InventoryGUI {
     this.dataSet = dataSet;
     this.config = config;
     if (config.isOrderEnabled()
-        && menuData.getOrderId() == null
         && getOrderOptions() != null
         && !getOrderOptions().isEmpty()) {
-      menuData.setOrderId(getOrderOptions().getFirst().id());
+      // Set to first option if orderId is null or doesn't exist in current options
+      String currentOrderId = menuData.getOrderId();
+      boolean orderIdExists = currentOrderId != null
+          && getOrderOptions().stream().anyMatch(opt -> opt.id().equals(currentOrderId));
+      if (!orderIdExists) {
+        menuData.setOrderId(getOrderOptions().getFirst().id());
+      }
     }
   }
 
@@ -251,13 +265,12 @@ public abstract class BasicMenu<T> extends InventoryGUI {
     }
 
     // Add control buttons based on config
-    if (config.isPaginationEnabled()) {
-      if (backButton() != null || menuData.getPage() > 1) {
-        addButton(config.getBackSlot(), BackButton());
-      }
-      if (menuData.getPage() < maxPage) {
-        addButton(config.getNextSlot(), NextButton());
-      }
+    if (config.isBackEnabled() && (backButton() != null || menuData.getPage() > 1)) {
+      addButton(config.getBackSlot(), BackButton());
+    }
+
+    if (config.isPaginationEnabled() && menuData.getPage() < maxPage) {
+      addButton(config.getNextSlot(), NextButton());
     }
 
     if (config.isCreateEnabled() && hasCreateButton()) {
@@ -279,6 +292,12 @@ public abstract class BasicMenu<T> extends InventoryGUI {
     List<EnumFilter<T, ?>> enumFilters = getEnumFilters();
     if (config.isFiltersEnabled() && enumFilters != null && !enumFilters.isEmpty()) {
       addButton(config.getFiltersSlot(), FilterManagerButton());
+    }
+
+    if (!getCustomButtons().isEmpty()) {
+      for (Map.Entry<InventoryButton, Integer> entry : getCustomButtons().entrySet()) {
+        addButton(entry.getValue(), entry.getKey());
+      }
     }
 
     super.decorate(player);
@@ -325,33 +344,28 @@ public abstract class BasicMenu<T> extends InventoryGUI {
   public abstract String getInventoryName();
 
   /**
-   * Defines the action to be performed when the back button is clicked on the first page. If this
-   * returns null, the back button will not be displayed on the first page.
+   * Defines the action to be performed when the back button is clicked on the first page.
+   *
+   * <p><b>Default:</b> Returns null (no back button on page 1). Override only if you enable back in
+   * your config and want a back action on page 1.
    *
    * @return A {@link Consumer} for the click event, or null to define no action.
-   */
-  /**
-   * Defines the action to be performed when the back button is clicked on the first page. If this
-   * returns null, the back button will not be displayed on the first page.
-   *
-   * <p><b>Example:</b>
-   *
-   * <pre>{@code
+   *     <p><b>Example:</b>
+   *     <pre>{@code
    * @Override
    * public Consumer<InventoryClickEvent> backButton() {
    *   return event -> GUIManager.getInstance().openGUI(new MainMenu(), (Player) event.getWhoClicked());
    * }
    * }</pre>
    */
-  public abstract Consumer<InventoryClickEvent> backButton();
+  public Consumer<InventoryClickEvent> backButton() {
+    return null;
+  }
 
   /**
    * Determines whether the "Create" button should be displayed in the control bar.
    *
-   * @return True to show the create button, false otherwise.
-   */
-  /**
-   * Determines whether the "Create" button should be displayed in the control bar.
+   * <p><b>Default:</b> Returns false. Override only if you enable create in your config.
    *
    * <p><b>Example:</b>
    *
@@ -360,18 +374,14 @@ public abstract class BasicMenu<T> extends InventoryGUI {
    * public boolean hasCreateButton() { return true; }
    * }</pre>
    */
-  public abstract boolean hasCreateButton();
+  public boolean hasCreateButton() {
+    return false;
+  }
 
   /**
    * Defines the action to be performed when a new data item is created via the Anvil GUI.
    *
-   * @param textEntry The sanitized ID entered by the user.
-   * @param event The original click event that initiated the creation.
-   * @param menuData The current menu state.
-   * @return A {@link Runnable} containing the logic to create and persist the new data item.
-   */
-  /**
-   * Defines the action to be performed when a new data item is created via the Anvil GUI.
+   * <p><b>Default:</b> Does nothing. Override only if you enable create in your config.
    *
    * <p><b>Example:</b>
    *
@@ -387,13 +397,15 @@ public abstract class BasicMenu<T> extends InventoryGUI {
    * }
    * }</pre>
    */
-  public abstract Runnable createNewData(
-      String textEntry, InventoryClickEvent event, MenuData menuData);
+  public Runnable createNewData(String textEntry, InventoryClickEvent event, MenuData menuData) {
+    return () -> {};
+  }
 
   /**
    * Checks if a given ID already exists in the dataset.
    *
-   * <p>Used only when creating new data.
+   * <p><b>Default:</b> Returns false (no duplicates). Override only if you enable create in your
+   * config.
    *
    * <p><b>Example:</b>
    *
@@ -404,9 +416,15 @@ public abstract class BasicMenu<T> extends InventoryGUI {
    * }
    * }</pre>
    */
-  public abstract boolean isDuplicate(String id);
+  public boolean isDuplicate(String id) {
+    return false;
+  }
 
   /**
+   * Returns a predicate for filtering items based on a search query.
+   *
+   * <p><b>Default:</b> Matches nothing. Override only if you enable search in your config.
+   *
    * @param searchQuery The user-provided search string, already converted to lowercase.
    * @return A {@link Predicate} that returns true for items that match the query.
    *     <p><b>Example:</b>
@@ -417,7 +435,9 @@ public abstract class BasicMenu<T> extends InventoryGUI {
    * }
    * }</pre>
    */
-  public abstract Predicate<T> getSearchPredicate(String searchQuery);
+  public Predicate<T> getSearchPredicate(String searchQuery) {
+    return item -> false;
+  }
 
   /**
    * Creates the {@link ItemStack} used to represent a single data item in the menu.
@@ -482,19 +502,22 @@ public abstract class BasicMenu<T> extends InventoryGUI {
    * public Sound getDenySound() { return Sound.BLOCK_NOTE_BLOCK_BASS; }
    * }</pre>
    */
-  public abstract Sound getDenySound();
+  public Sound getDenySound() {
+    return Sound.BLOCK_NOTE_BLOCK_BASS;
+  }
+
+  public HashMap<InventoryButton, Integer> getCustomButtons() {
+    return new HashMap<>();
+  }
 
   /**
    * Provides the list of available sorting options for this menu.
    *
+   * <p><b>Default:</b> Returns empty list. Override only if you enable order in your config.
+   *
    * @return A list of {@link OrderOption} objects.
-   */
-  /**
-   * Provides the list of available sorting options for this menu.
-   *
-   * <p><b>Example:</b>
-   *
-   * <pre>{@code
+   *     <p><b>Example:</b>
+   *     <pre>{@code
    * @Override
    * public List<OrderOption<Lobby>> getOrderOptions() {
    *   return List.of(
@@ -504,19 +527,18 @@ public abstract class BasicMenu<T> extends InventoryGUI {
    * }
    * }</pre>
    */
-  public abstract List<OrderOption<T>> getOrderOptions();
+  public List<OrderOption<T>> getOrderOptions() {
+    return List.of();
+  }
 
   /**
    * Provides the list of available enum-based filters for this menu.
    *
+   * <p><b>Default:</b> Returns empty list. Override only if you enable filters in your config.
+   *
    * @return A list of {@link EnumFilter} objects.
-   */
-  /**
-   * Provides the list of available enum-based filters for this menu.
-   *
-   * <p><b>Example:</b>
-   *
-   * <pre>{@code
+   *     <p><b>Example:</b>
+   *     <pre>{@code
    * @Override
    * public List<EnumFilter<Lobby, ?>> getEnumFilters() {
    *   return List.of(
@@ -526,7 +548,9 @@ public abstract class BasicMenu<T> extends InventoryGUI {
    * }
    * }</pre>
    */
-  public abstract List<EnumFilter<T, ?>> getEnumFilters();
+  public List<EnumFilter<T, ?>> getEnumFilters() {
+    return List.of();
+  }
 
   /**
    * Applies the currently selected sorting option to the dataset.
@@ -899,5 +923,143 @@ public abstract class BasicMenu<T> extends InventoryGUI {
               });
     }
     return Collections.emptyList();
+  }
+
+  // ========== Dynamic Update Methods ==========
+
+  /**
+   * Refreshes only the data buttons in the menu without recreating the inventory.
+   * This is efficient for updating item displays when the underlying data changes,
+   * but doesn't handle size changes (when items are added/removed from the dataset).
+   *
+   * <p>Use this when you know the number of items hasn't changed significantly,
+   * but their display needs to update (e.g., lobby status changes).
+   */
+  public void refreshDataButtons() {
+    Player player = getRegisteredPlayer();
+    if (player == null || !player.isOnline()) {
+      stopAutoRefresh();
+      return;
+    }
+
+    // Clear existing data buttons (slots 9+)
+    getButtonMap().entrySet().removeIf(entry -> entry.getKey() >= 9);
+
+    // Re-process data
+    Set<T> searchFiltered = applySearch(dataSet);
+    Set<T> filtered = applyEnumFilters(searchFiltered);
+    LinkedHashSet<T> ordered = applyOrder(filtered, menuData);
+    LinkedHashSet<T> directionApplied = applyDirection(ordered);
+    LinkedHashSet<T> pageAdjusted = applyPage(directionApplied);
+
+    // Re-add data buttons
+    int slot = 9;
+    for (T data : pageAdjusted) {
+      addButton(slot++, DataButton(data));
+    }
+
+    // Refresh the button visuals
+    refreshButtons();
+  }
+
+  /**
+   * Performs a full menu refresh, handling potential size changes.
+   * This reopens the menu with updated data, which is necessary when items are
+   * added or removed from the dataset.
+   *
+   * <p>Use this when the dataset size might have changed (e.g., lobbies created/deleted).
+   */
+  public void refreshMenu() {
+    Player player = getRegisteredPlayer();
+    if (player == null || !player.isOnline()) {
+      stopAutoRefresh();
+      return;
+    }
+
+    GUIManager.getInstance().openGUI(getNewMenuInstance(menuData, dataSet), player);
+  }
+
+  /**
+   * Starts automatic refreshing of this menu at the configured interval.
+   * Only activates if auto-refresh is enabled in the MenuConfig.
+   *
+   * <p>This is automatically called when the menu is opened if configured.
+   */
+  public void startAutoRefresh() {
+    if (!config.isAutoRefreshEnabled()) {
+      return;
+    }
+
+    // Stop existing task if any
+    stopAutoRefresh();
+
+    autoRefreshTask = Bukkit.getScheduler().runTaskTimer(
+        Main.getInstance(),
+        this::refreshDataButtons,
+        config.getAutoRefreshIntervalTicks(),
+        config.getAutoRefreshIntervalTicks()
+    );
+  }
+
+  /**
+   * Stops the automatic refresh task for this menu.
+   */
+  public void stopAutoRefresh() {
+    if (autoRefreshTask != null && !autoRefreshTask.isCancelled()) {
+      autoRefreshTask.cancel();
+      autoRefreshTask = null;
+    }
+  }
+
+  /**
+   * Refreshes all open menus of a specific type.
+   * Useful for globally updating all players viewing a particular menu when data changes.
+   *
+   * <p><b>Example:</b>
+   * <pre>{@code
+   * // When a lobby is created/destroyed, refresh all LobbiesMenu instances
+   * BasicMenu.refreshAllMenusOfType(LobbiesMenu.class);
+   * }</pre>
+   *
+   * @param menuClass The class of menus to refresh
+   */
+  public static void refreshAllMenusOfType(Class<? extends BasicMenu> menuClass) {
+    openMenus.values().stream()
+        .filter(menu -> menuClass.isInstance(menu))
+        .forEach(BasicMenu::refreshMenu);
+  }
+
+  /**
+   * Refreshes data buttons for all open menus of a specific type.
+   * More efficient than full refresh when only button displays need updating.
+   *
+   * @param menuClass The class of menus to refresh
+   */
+  public static void refreshDataButtonsForType(Class<? extends BasicMenu> menuClass) {
+    openMenus.values().stream()
+        .filter(menu -> menuClass.isInstance(menu))
+        .forEach(BasicMenu::refreshDataButtons);
+  }
+
+  @Override
+  public void onOpen(org.bukkit.event.inventory.InventoryOpenEvent event) {
+    super.onOpen(event);
+    Player player = (Player) event.getPlayer();
+    openMenus.put(player, this);
+
+    // Start auto-refresh if enabled
+    if (config.isAutoRefreshEnabled()) {
+      startAutoRefresh();
+    }
+  }
+
+  @Override
+  public void onClose(InventoryCloseEvent event) {
+    super.onClose(event);
+    Player player = (Player) event.getPlayer();
+    openMenus.remove(player);
+
+    // Stop auto-refresh
+    stopAutoRefresh();
   }
 }

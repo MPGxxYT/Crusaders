@@ -76,8 +76,8 @@ public class CTFBuildPhase implements IMatchPhase<CTFMatch>, ISidebarContext {
     Lobby lobby = ctfMatch.getLobby();
     Template template = lobby.getMap().getTemplate();
     World world = lobby.getWorld();
-    Location wallCorner1 = template.getPoint("wallCorner1", world).getLocation();
-    Location wallCorner2 = template.getPoint("wallCorner2", world).getLocation();
+    Location wallCorner1 = template.getPointWithWorld("wallCorner1", world).getLocation();
+    Location wallCorner2 = template.getPointWithWorld("wallCorner2", world).getLocation();
 
     locationBlockDataMap =
         Utils.setBlocksInRegion(

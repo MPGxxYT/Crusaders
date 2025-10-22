@@ -9,6 +9,7 @@ import me.mortaldev.crusaders.utils.TextUtil;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
+import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataType;
 
@@ -16,6 +17,8 @@ public class LoadoutItem {
   private ItemStack itemStack;
   private String displayName;
   private String description;
+  private transient ItemStack adjustedStack;
+  private transient boolean adjustedStackNeedsUpdate = true;
 
   @JsonCreator
   public LoadoutItem() {}
@@ -68,17 +71,19 @@ public class LoadoutItem {
 
   @JsonIgnore
   public ItemStack getAdjustedStack() {
-    ItemStack clone = itemStack.clone();
-    clone.editMeta(
-        meta -> {
-          meta.displayName(TextUtil.format(displayName));
-          meta.lore(convertLore(description));
-        });
-    return clone;
+    if (adjustedStack == null || adjustedStackNeedsUpdate) {
+      adjustedStack = ItemStackHelper.builder(itemStack.clone())
+          .name(displayName)
+          .lore(convertLore(description))
+          .addItemFlags(ItemFlag.values())
+          .build();
+    }
+    return adjustedStack;
   }
 
   public void setItemStack(ItemStack itemStack) {
     this.itemStack = itemStack;
+    adjustedStackNeedsUpdate = true;
   }
 
   public String getDisplayName() {
@@ -87,6 +92,7 @@ public class LoadoutItem {
 
   public LoadoutItem setDisplayName(String displayName) {
     this.displayName = displayName;
+    adjustedStackNeedsUpdate = true;
     return this;
   }
 
@@ -96,6 +102,7 @@ public class LoadoutItem {
 
   public LoadoutItem setDescription(String description) {
     this.description = description;
+    adjustedStackNeedsUpdate = true;
     return this;
   }
 }

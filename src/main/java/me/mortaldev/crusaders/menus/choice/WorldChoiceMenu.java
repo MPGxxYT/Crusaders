@@ -44,7 +44,7 @@ public class WorldChoiceMenu extends BasicMenu<World> {
   }
 
   @Override
-  public BasicMenu<World> getNewInstance(MenuData menuData, Set<World> dataSet) {
+  public BasicMenu<World> getNewMenuInstance(MenuData menuData, Set<World> dataSet) {
     return new WorldChoiceMenu(title, worldConsumer, currentWorld, menuData);
   }
 

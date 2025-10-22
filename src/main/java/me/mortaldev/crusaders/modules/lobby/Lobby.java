@@ -107,7 +107,7 @@ public class Lobby implements CRUD.Identifiable, ISidebarContext {
 
     // Teleport to lobby spawn
     try {
-      Location lobbySpawn = map.getTemplate().getPoint("lobbySpawn", world).getLocation();
+      Location lobbySpawn = map.getTemplate().getPointWithWorld("lobbySpawn", world).getLocation();
       if (lobbySpawn == null) {
         Main.warn("Lobby spawn location is null for lobby " + id);
         return;

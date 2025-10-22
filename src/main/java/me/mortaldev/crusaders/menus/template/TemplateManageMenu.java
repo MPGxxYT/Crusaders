@@ -35,7 +35,7 @@ public class TemplateManageMenu extends BasicMenu<TemplatePoint> {
   }
 
   @Override
-  public BasicMenu<TemplatePoint> getNewInstance(MenuData menuData, Set<TemplatePoint> dataSet) {
+  public BasicMenu<TemplatePoint> getNewMenuInstance(MenuData menuData, Set<TemplatePoint> dataSet) {
     return new TemplateManageMenu(menuData, template);
   }
 

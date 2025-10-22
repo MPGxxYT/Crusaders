@@ -7,6 +7,7 @@ import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.util.HashSet;
+import java.util.logging.Logger;
 import java.util.stream.Collectors;
 import me.mortaldev.YAML;
 import me.mortaldev.crudapi.loading.CRUDRegistry;
@@ -17,6 +18,7 @@ import me.mortaldev.crusaders.commands.TagCheckCommand;
 import me.mortaldev.crusaders.configs.AbilitiesConfig;
 import me.mortaldev.crusaders.configs.MainConfig;
 import me.mortaldev.crusaders.configs.SidebarConfig;
+import me.mortaldev.crusaders.listeners.ChatPromptListener;
 import me.mortaldev.crusaders.listeners.LobbyListener;
 import me.mortaldev.crusaders.listeners.PerWorldController;
 import me.mortaldev.crusaders.listeners.TemplatePointPrompt;
@@ -24,6 +26,8 @@ import me.mortaldev.crusaders.listeners.protections.GlobalListener;
 import me.mortaldev.crusaders.match.MatchListener;
 import me.mortaldev.crusaders.match.ctf.CTFListener;
 import me.mortaldev.crusaders.modules.buttons.ButtonManager;
+import me.mortaldev.crusaders.modules.classes.Classes;
+import me.mortaldev.crusaders.modules.classes.ClassesManager;
 import me.mortaldev.crusaders.modules.classes.trait.Listen;
 import me.mortaldev.crusaders.modules.classes.trait.Trait;
 import me.mortaldev.crusaders.modules.lobby.LobbyManager;
@@ -44,6 +48,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.Listener;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.java.JavaPlugin;
+import org.jetbrains.annotations.NotNull;
 
 public final class Main extends JavaPlugin {
 
@@ -51,6 +56,7 @@ public final class Main extends JavaPlugin {
   private static final HashSet<String> dependencies = new HashSet<>();
   private static boolean debug = false;
   private static Main instance;
+  private static Logger logger = Logger.getLogger(LABEL);
 
   public static void playDenySound(Player player) {
     player.playSound(player.getLocation(), Sound.BLOCK_NOTE_BLOCK_BASS, 0.5f, 1);
@@ -104,15 +110,19 @@ public final class Main extends JavaPlugin {
   }
 
   public static void log(String message) {
-    Bukkit.getLogger().info("[" + Main.getLabel() + "] " + message);
+    logger.info(message);
   }
 
   public static void warn(String message) {
-    Bukkit.getLogger().warning("[" + Main.getLabel() + "] " + message);
+    logger.warning(message);
   }
 
   public static void severe(String message) {
-    Bukkit.getLogger().severe("[" + Main.getLabel() + "] " + message);
+    logger.severe(message);
+  }
+
+  public @NotNull Logger getLogger() {
+    return logger;
   }
 
   // EST Based Local Date
@@ -209,6 +219,7 @@ public final class Main extends JavaPlugin {
     getServer().getPluginManager().registerEvents(new TemplatePointPrompt(), this);
     getServer().getPluginManager().registerEvents(new PerWorldController(this), this);
     getServer().getPluginManager().registerEvents(new LobbyListener(), this);
+    getServer().getPluginManager().registerEvents(new ChatPromptListener(), this);
     getServer().getPluginManager().registerEvents(SpawnManager.getInstance(), this);
     getServer().getPluginManager().registerEvents(new GlobalListener(), this);
     getServer().getPluginManager().registerEvents(new MatchListener(), this);
@@ -236,6 +247,14 @@ public final class Main extends JavaPlugin {
             c ->
                 TemplateManager.getInstance().getSet().stream()
                     .map(Template::getId)
+                    .collect(Collectors.toList()));
+    commandManager
+        .getCommandCompletions()
+        .registerCompletion(
+            "classes",
+            c ->
+                ClassesManager.getInstance().getSet().stream()
+                    .map(Classes::getId)
                     .collect(Collectors.toList()));
 
     commandManager.registerCommand(new CrusaderCommand());

@@ -9,12 +9,16 @@ import me.mortaldev.crusaders.configs.MainConfig;
 import me.mortaldev.crusaders.configs.SidebarConfig;
 import me.mortaldev.crusaders.menus.AdminMenu;
 import me.mortaldev.crusaders.menus.basicmenu.MenuData;
+import me.mortaldev.crusaders.menus.classes.ClassesManageMenu;
+import me.mortaldev.crusaders.menus.classes.ClassesMenu;
 import me.mortaldev.crusaders.menus.lobbies.LobbiesMenu;
 import me.mortaldev.crusaders.menus.maps.MapsManageMenu;
 import me.mortaldev.crusaders.menus.maps.MapsMenu;
 import me.mortaldev.crusaders.menus.template.TemplateManageMenu;
 import me.mortaldev.crusaders.menus.template.TemplatesMenu;
 import me.mortaldev.crusaders.modules.animations.UltimateAnimation;
+import me.mortaldev.crusaders.modules.classes.Classes;
+import me.mortaldev.crusaders.modules.classes.ClassesManager;
 import me.mortaldev.crusaders.modules.maps.Map;
 import me.mortaldev.crusaders.modules.maps.MapManager;
 import me.mortaldev.crusaders.modules.template.Template;
@@ -95,6 +99,32 @@ public class CrusaderCommand extends BaseCommand {
                     }));
     sender.sendMessage(
         TextUtil.format("Cleared all non-player entities. &7(" + count.get() + " Entities)"));
+  }
+
+  @Subcommand("classes")
+  class ClassesSubcommand extends BaseCommand {
+
+    @Default
+    public void classes(Player player) {
+      GUIManager.getInstance().openGUI(new ClassesMenu(new MenuData()), player);
+    }
+
+    @Subcommand("edit")
+    @Syntax("<class>")
+    @CommandCompletion("@classes @nothing")
+    public void edit(Player player, String[] args) {
+      if (args.length < 1) {
+        player.sendMessage(TextUtil.format("&cNo class specified!"));
+        return;
+      }
+      Optional<Classes> dataOptional = ClassesManager.getInstance().getByID(args[0]);
+      if (dataOptional.isEmpty()) {
+        player.sendMessage(TextUtil.format("&cClass by id " + args[0] + " not found!"));
+        return;
+      }
+      Classes data = dataOptional.get();
+      GUIManager.getInstance().openGUI(new ClassesManageMenu(new MenuData(), data), player);
+    }
   }
 
   @Subcommand("map")

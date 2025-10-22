@@ -18,12 +18,14 @@ package me.mortaldev.crusaders.menus.basicmenu;
 public class MenuConfig {
 
   // Feature toggles
+  private final boolean backEnabled;
   private final boolean searchEnabled;
   private final boolean orderEnabled;
   private final boolean directionEnabled;
   private final boolean filtersEnabled;
   private final boolean createEnabled;
   private final boolean paginationEnabled;
+  private final boolean autoRefreshEnabled;
 
   // Button slots (0-8 for top row)
   private final int backSlot;
@@ -34,13 +36,18 @@ public class MenuConfig {
   private final int createSlot;
   private final int nextSlot;
 
+  // Auto-refresh settings
+  private final long autoRefreshIntervalTicks;
+
   private MenuConfig(Builder builder) {
+    this.backEnabled = builder.backEnabled;
     this.searchEnabled = builder.searchEnabled;
     this.orderEnabled = builder.orderEnabled;
     this.directionEnabled = builder.directionEnabled;
     this.filtersEnabled = builder.filtersEnabled;
     this.createEnabled = builder.createEnabled;
     this.paginationEnabled = builder.paginationEnabled;
+    this.autoRefreshEnabled = builder.autoRefreshEnabled;
 
     this.backSlot = builder.backSlot;
     this.searchSlot = builder.searchSlot;
@@ -49,6 +56,8 @@ public class MenuConfig {
     this.filtersSlot = builder.filtersSlot;
     this.createSlot = builder.createSlot;
     this.nextSlot = builder.nextSlot;
+
+    this.autoRefreshIntervalTicks = builder.autoRefreshIntervalTicks;
   }
 
   /**
@@ -67,6 +76,7 @@ public class MenuConfig {
    */
   public static MenuConfig minimalConfig() {
     return builder()
+        .enableBack(false)
         .enableSearch(false)
         .enableOrder(false)
         .enableDirection(false)
@@ -80,9 +90,9 @@ public class MenuConfig {
    *
    * @return A MenuConfig with all features disabled
    */
-
-  public static MenuConfig disabledConfig(){
+  public static MenuConfig disabledConfig() {
     return builder()
+        .enableBack(false)
         .enableSearch(false)
         .enableOrder(false)
         .enableDirection(false)
@@ -90,7 +100,6 @@ public class MenuConfig {
         .enableCreate(false)
         .enablePagination(false)
         .build();
-
   }
 
   public static Builder builder() {
@@ -114,12 +123,14 @@ public class MenuConfig {
    */
   public Builder toBuilder() {
     Builder builder = new Builder();
+    builder.backEnabled = this.backEnabled;
     builder.searchEnabled = this.searchEnabled;
     builder.orderEnabled = this.orderEnabled;
     builder.directionEnabled = this.directionEnabled;
     builder.filtersEnabled = this.filtersEnabled;
     builder.createEnabled = this.createEnabled;
     builder.paginationEnabled = this.paginationEnabled;
+    builder.autoRefreshEnabled = this.autoRefreshEnabled;
 
     builder.backSlot = this.backSlot;
     builder.searchSlot = this.searchSlot;
@@ -129,16 +140,20 @@ public class MenuConfig {
     builder.createSlot = this.createSlot;
     builder.nextSlot = this.nextSlot;
 
+    builder.autoRefreshIntervalTicks = this.autoRefreshIntervalTicks;
+
     return builder;
   }
 
   // Getters
+  public boolean isBackEnabled() { return backEnabled; }
   public boolean isSearchEnabled() { return searchEnabled; }
   public boolean isOrderEnabled() { return orderEnabled; }
   public boolean isDirectionEnabled() { return directionEnabled; }
   public boolean isFiltersEnabled() { return filtersEnabled; }
   public boolean isCreateEnabled() { return createEnabled; }
   public boolean isPaginationEnabled() { return paginationEnabled; }
+  public boolean isAutoRefreshEnabled() { return autoRefreshEnabled; }
 
   public int getBackSlot() { return backSlot; }
   public int getSearchSlot() { return searchSlot; }
@@ -148,13 +163,17 @@ public class MenuConfig {
   public int getCreateSlot() { return createSlot; }
   public int getNextSlot() { return nextSlot; }
 
+  public long getAutoRefreshIntervalTicks() { return autoRefreshIntervalTicks; }
+
   public static class Builder {
+    private boolean backEnabled = true;
     private boolean searchEnabled = true;
     private boolean orderEnabled = true;
     private boolean directionEnabled = true;
     private boolean filtersEnabled = true;
     private boolean createEnabled = true;
     private boolean paginationEnabled = true;
+    private boolean autoRefreshEnabled = false;
 
     private int backSlot = 0;
     private int searchSlot = 5;
@@ -163,6 +182,13 @@ public class MenuConfig {
     private int filtersSlot = 2;
     private int createSlot = 6;
     private int nextSlot = 8;
+
+    private long autoRefreshIntervalTicks = 20L; // 1 second default
+
+    public Builder enableBack(boolean enabled) {
+      this.backEnabled = enabled;
+      return this;
+    }
 
     public Builder enableSearch(boolean enabled) {
       this.searchEnabled = enabled;
@@ -191,6 +217,19 @@ public class MenuConfig {
 
     public Builder enablePagination(boolean enabled) {
       this.paginationEnabled = enabled;
+      return this;
+    }
+
+    public Builder enableAutoRefresh(boolean enabled) {
+      this.autoRefreshEnabled = enabled;
+      return this;
+    }
+
+    public Builder autoRefreshIntervalTicks(long ticks) {
+      if (ticks <= 0) {
+        throw new IllegalArgumentException("Auto-refresh interval must be positive, got: " + ticks);
+      }
+      this.autoRefreshIntervalTicks = ticks;
       return this;
     }
 

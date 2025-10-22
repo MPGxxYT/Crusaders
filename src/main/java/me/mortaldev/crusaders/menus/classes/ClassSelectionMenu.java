@@ -56,37 +56,36 @@ public class ClassSelectionMenu extends InventoryGUI {
     super.decorate(player);
   }
 
-  private InventoryButton SelectClassesButton(Classes classes) {
-    ItemStack itemStack = ClassesManager.getInstance().getItemStack(classes);
-    AtomicBoolean hasClass = new AtomicBoolean(false);
+  private InventoryButton SelectClassesButton(Classes data) {
+    ItemStack itemStack = ClassesManager.getInstance().getItemStack(data);
+    AtomicBoolean isAlreadySelected = new AtomicBoolean(false);
     return new InventoryButton()
         .creator(
             player -> {
               Profile profile =
-                  ProfileManager.getInstance()
-                      .getByIDCreate(player.getUniqueId().toString());
-              hasClass.set(profile.getClassesID().equals(classes.getId()));
+                  ProfileManager.getInstance().getByIDCreate(player.getUniqueId().toString());
+              isAlreadySelected.set(profile.getClassesID().equals(data.getId()));
               return ItemStackHelper.builder(itemStack)
                   .removeLastLore(1)
                   .addItemFlags(ItemFlag.values())
-                  .setGlowing(hasClass.get() ? true : null)
+                  .setGlowing(isAlreadySelected.get() ? true : null)
+                  .addLore(isAlreadySelected.get() ? "&3&l [ SELECTED ]" : "&7 ( click to select )")
                   .build();
             })
         .consumer(
             event -> {
               Player player = (Player) event.getWhoClicked();
-              if (hasClass.get()) {
+              if (isAlreadySelected.get()) {
                 Main.playDenySound(player);
                 return;
               }
               Profile profile =
-                  ProfileManager.getInstance()
-                      .getByIDCreate(player.getUniqueId().toString());
-              profile.setClassesID(classes.getId());
+                  ProfileManager.getInstance().getByIDCreate(player.getUniqueId().toString());
+              profile.setClassesID(data.getId());
               ProfileManager.getInstance().update(profile);
               player.sendMessage(
                   TextUtil.format(
-                      "&fYou have selected the &3&l" + classes.getName() + " &fclass!"));
+                      "&fYou have selected the &3&l" + data.getName() + " &fclass!"));
               GUIManager.getInstance().openGUI(new ClassSelectionMenu(), player);
             });
   }

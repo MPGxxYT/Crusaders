@@ -2,7 +2,14 @@
   "permissions": {
     "allow": [
       "Bash(/help)",
-      "Bash(tree /F \"C:\\Users\\YTCMP\\Desktop\\Code-Projects\\Java\\Programs\\Crusaders\\src\\main\\java\\me\\mortaldev\\crusaders\")"
+      "Bash(tree /F \"C:\\Users\\YTCMP\\Desktop\\Code-Projects\\Java\\Programs\\Crusaders\\src\\main\\java\\me\\mortaldev\\crusaders\")",
+      "Read(//c/Users/YTCMP/Desktop/Code-Projects/Java/Minecraft/Plugin/Bukkit/Paper/Libraries/AbstractCRUD/src/main/java/me/mortaldev/crudapi/**)",
+      "Read(//c/Users/YTCMP/Desktop/Code-Projects/Java/Minecraft/Plugin/Bukkit/Paper/Libraries/AbstractCRUD/src/main/java/me/mortaldev/typeadapters/**)",
+      "Read(//c/Users/YTCMP/Desktop/Code-Projects/Java/Minecraft/Plugin/Bukkit/Paper/Libraries/AbstractCRUD/**)",
+      "Bash(git commit:*)",
+      "Bash(git add:*)",
+      "Read(//c/Users/YTCMP/Desktop/Code-Projects/Java/Minecraft/Plugin/Bukkit/Paper/Libraries/MenuAPI/src/main/java/me/mortaldev/menuapi/**)",
+      "Read(//c/Users/YTCMP/Desktop/Code-Projects/Java/Minecraft/Plugin/Bukkit/Paper/Libraries/MenuAPI/**)"
     ],
     "deny": [],
     "ask": []

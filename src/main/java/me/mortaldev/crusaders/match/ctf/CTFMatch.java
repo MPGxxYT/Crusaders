@@ -189,7 +189,7 @@ public class CTFMatch extends AbstractMatch<CTFMatch> {
       World world = lobby.getWorld();
       String spawnPointName = team.getName().toLowerCase() + "Spawn";
 
-      var point = template.getPoint(spawnPointName, world);
+      var point = template.getPointWithWorld(spawnPointName, world);
       if (point == null) {
         Main.warn(
             "Spawn point '" + spawnPointName + "' not found for player " + player.getName());

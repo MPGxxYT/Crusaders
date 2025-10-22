@@ -1,9 +1,12 @@
 package me.mortaldev.crusaders.menus.classes;
 
+import java.util.Comparator;
 import java.util.List;
 import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
+
+import me.mortaldev.crusaders.Main;
 import me.mortaldev.crusaders.menus.AdminMenu;
 import me.mortaldev.crusaders.menus.basicmenu.BasicMenu;
 import me.mortaldev.crusaders.menus.basicmenu.EnumFilter;
@@ -23,7 +26,7 @@ public class ClassesMenu extends BasicMenu<Classes> {
   }
 
   @Override
-  public BasicMenu<Classes> getNewInstance(MenuData menuData, Set<Classes> dataSet) {
+  public BasicMenu<Classes> getNewMenuInstance(MenuData menuData, Set<Classes> dataSet) {
     return new ClassesMenu(menuData);
   }
 
@@ -67,17 +70,27 @@ public class ClassesMenu extends BasicMenu<Classes> {
 
   @Override
   public Consumer<InventoryClickEvent> dataButtonClickConsumer(Classes data, MenuData menuData) {
-    return null;
+    return (event) -> {
+      if (!(event.getWhoClicked() instanceof Player player)) {
+        Main.warn("INVALID: Event was not triggered by a player! (IMPOSSIBLE)");
+        return;
+      }
+      GUIManager.getInstance().openGUI(new ClassesManageMenu(menuData, data), player);
+    };
   }
 
   @Override
   public Sound getDenySound() {
-    return null;
+    return Sound.BLOCK_NOTE_BLOCK_BASS;
   }
 
   @Override
   public List<OrderOption<Classes>> getOrderOptions() {
-    return List.of();
+    return List.of(
+        new OrderOption<>(
+            "alphabetical",
+            "Alphabetical",
+            Comparator.comparing(Classes::getId, String.CASE_INSENSITIVE_ORDER)));
   }
 
   @Override

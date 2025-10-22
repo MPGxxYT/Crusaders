@@ -28,7 +28,7 @@ public class MapsMenu extends BasicMenu<Map> {
   }
 
   @Override
-  public BasicMenu<Map> getNewInstance(MenuData menuData, Set<Map> dataSet) {
+  public BasicMenu<Map> getNewMenuInstance(MenuData menuData, Set<Map> dataSet) {
     return new MapsMenu(menuData);
   }
 

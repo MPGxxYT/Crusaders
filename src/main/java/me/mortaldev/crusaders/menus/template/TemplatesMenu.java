@@ -33,7 +33,7 @@ public class TemplatesMenu extends BasicMenu<Template> {
   }
 
   @Override
-  public BasicMenu<Template> getNewInstance(MenuData menuData, Set<Template> dataSet) {
+  public BasicMenu<Template> getNewMenuInstance(MenuData menuData, Set<Template> dataSet) {
     return new TemplatesMenu(menuData);
   }
 

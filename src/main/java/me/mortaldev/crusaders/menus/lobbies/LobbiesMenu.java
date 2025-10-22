@@ -6,10 +6,7 @@ import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 import me.mortaldev.crusaders.menus.AdminMenu;
-import me.mortaldev.crusaders.menus.basicmenu.BasicMenu;
-import me.mortaldev.crusaders.menus.basicmenu.EnumFilter;
-import me.mortaldev.crusaders.menus.basicmenu.MenuData;
-import me.mortaldev.crusaders.menus.basicmenu.OrderOption;
+import me.mortaldev.crusaders.menus.basicmenu.*;
 import me.mortaldev.crusaders.menus.factories.ConfirmMenu;
 import me.mortaldev.crusaders.modules.Gamemode;
 import me.mortaldev.crusaders.modules.lobby.Lobby;
@@ -25,7 +22,13 @@ import org.bukkit.inventory.ItemStack;
 public class LobbiesMenu extends BasicMenu<Lobby> {
 
   public LobbiesMenu(MenuData menuData) {
-    super(menuData, LobbyManager.getInstance().getLobbies());
+    super(
+        menuData,
+        LobbyManager.getInstance().getLobbies(),
+        MenuConfig.defaultConfig().toBuilder()
+            .enableAutoRefresh(true)
+            .autoRefreshIntervalTicks(20L)
+            .build());
   }
 
   @Override
@@ -40,7 +43,7 @@ public class LobbiesMenu extends BasicMenu<Lobby> {
   }
 
   @Override
-  public BasicMenu<Lobby> getNewInstance(MenuData menuData, Set<Lobby> dataSet) {
+  public BasicMenu<Lobby> getNewMenuInstance(MenuData menuData, Set<Lobby> dataSet) {
     return new LobbiesMenu(menuData);
   }
 

@@ -22,11 +22,20 @@ public class TemplateManager extends CRUDManager<Template> {
   private static final String KOTH_PREMADE_ID = "KOTH_premade";
   private static final String TDM_PREMADE_ID = "TDM_premade";
 
-  private static final Set<String> CTF_POINT_IDS = new HashSet<>(Arrays.asList(
-      "blueSpawn", "redSpawn", "blueFlag", "redFlag",
-      "capturePoint1", "capturePoint2", "ultSpawn",
-      "wallCorner1", "wallCorner2", "lobbySpawn"
-  ));
+  private static final Set<String> CTF_POINT_IDS =
+      new HashSet<>(
+          Arrays.asList(
+              "blueSpawn",
+              "redSpawn",
+              "blueFlag",
+              "redFlag",
+              "capturePoint1",
+              "capturePoint2",
+              "ultSpawn",
+              "wallCorner1",
+              "wallCorner2",
+              "lobbySpawn"));
+
   private static class Singleton {
     private static final TemplateManager INSTANCE = new TemplateManager();
   }

@@ -67,6 +67,7 @@ public class UltimateSelectionMenu extends InventoryGUI {
                   .removeLastLore(1)
                   .addItemFlags(ItemFlag.values())
                   .setGlowing(isAlreadySelected.get() ? true : null)
+                  .addLore(isAlreadySelected.get() ? "&3&l [ SELECTED ]" : "&7 ( click to select )")
                   .build();
             })
         .consumer(

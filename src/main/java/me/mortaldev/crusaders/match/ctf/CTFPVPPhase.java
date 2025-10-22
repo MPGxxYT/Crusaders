@@ -162,7 +162,7 @@ public class CTFPVPPhase implements IMatchPhase<CTFMatch>, ISidebarContext {
         return;
       }
 
-      var point = template.getPoint("ultSpawn", world);
+      var point = template.getPointWithWorld("ultSpawn", world);
       if (point == null) {
         Main.warn("Cannot spawn ultimate - ultSpawn point not found in template");
         return;
