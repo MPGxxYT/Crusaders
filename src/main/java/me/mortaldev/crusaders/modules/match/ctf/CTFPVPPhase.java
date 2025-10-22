@@ -3,21 +3,17 @@ package me.mortaldev.crusaders.modules.match.ctf;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicInteger;
-
 import me.mortaldev.crusaders.Main;
 import me.mortaldev.crusaders.configs.MainConfig;
 import me.mortaldev.crusaders.configs.SidebarConfig;
-import me.mortaldev.crusaders.modules.lobby.LobbyManager;
-import me.mortaldev.crusaders.modules.match.IMatchPhase;
 import me.mortaldev.crusaders.modules.animations.UltimateAnimation;
-import me.mortaldev.crusaders.modules.buttons.ButtonManager;
+import me.mortaldev.crusaders.modules.match.IMatchPhase;
 import me.mortaldev.crusaders.modules.sidebar.ISidebarContext;
 import me.mortaldev.crusaders.modules.sidebar.Placeholder;
 import me.mortaldev.crusaders.modules.sidebar.PlaceholderData;
 import me.mortaldev.crusaders.modules.sidebar.SidebarGroup;
 import me.mortaldev.crusaders.modules.template.Template;
 import me.mortaldev.crusaders.utils.TextUtil;
-
 import org.bukkit.*;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;

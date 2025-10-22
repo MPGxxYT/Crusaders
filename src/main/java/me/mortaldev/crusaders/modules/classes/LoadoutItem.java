@@ -2,10 +2,9 @@ package me.mortaldev.crusaders.modules.classes;
 
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import io.papermc.paper.datacomponent.DataComponentTypes;
 import java.util.ArrayList;
 import java.util.List;
-
-import io.papermc.paper.datacomponent.DataComponentTypes;
 import me.mortaldev.crusaders.utils.ItemStackHelper;
 import me.mortaldev.crusaders.utils.TextUtil;
 import net.kyori.adventure.text.Component;
@@ -74,12 +73,13 @@ public class LoadoutItem {
   @JsonIgnore
   public ItemStack getAdjustedStack() {
     if (adjustedStack == null || adjustedStackNeedsUpdate) {
-      adjustedStack = ItemStackHelper.builder(itemStack.clone())
-          .name(displayName)
-          .lore(convertLore(description))
-          .hideComponents(DataComponentTypes.DYED_COLOR)
-          .addItemFlags(ItemFlag.HIDE_ATTRIBUTES)
-          .build();
+      adjustedStack =
+          ItemStackHelper.builder(itemStack.clone())
+              .name(displayName)
+              .lore(convertLore(description))
+              .hideComponents(DataComponentTypes.DYED_COLOR)
+              .addItemFlags(ItemFlag.HIDE_ATTRIBUTES)
+              .build();
     }
     return adjustedStack;
   }

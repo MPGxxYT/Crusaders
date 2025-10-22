@@ -18,7 +18,6 @@ public class ConfirmMenu extends InventoryGUI {
   private final ItemStack centerItem;
   private final String prompt;
 
-
   private ConfirmMenu(Builder builder) {
     this.confirmConsumer = builder.confirmConsumer;
     this.cancelConsumer = builder.cancelConsumer;
@@ -37,7 +36,6 @@ public class ConfirmMenu extends InventoryGUI {
     this.confirmConsumer = confirmConsumer;
     this.cancelConsumer = cancelConsumer;
   }
-
 
   public static class Builder {
     private Consumer<Player> confirmConsumer;
@@ -72,7 +70,6 @@ public class ConfirmMenu extends InventoryGUI {
 
   public static Builder builder() {
     return new Builder();
-
   }
 
   @Override

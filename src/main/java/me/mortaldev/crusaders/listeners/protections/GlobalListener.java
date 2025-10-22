@@ -1,10 +1,10 @@
 package me.mortaldev.crusaders.listeners.protections;
 
 import me.mortaldev.crusaders.Main;
-import me.mortaldev.crusaders.modules.match.ctf.CTFMatch;
 import me.mortaldev.crusaders.modules.lobby.Lobby;
 import me.mortaldev.crusaders.modules.lobby.LobbyManager;
 import me.mortaldev.crusaders.modules.lobby.LobbyStatus;
+import me.mortaldev.crusaders.modules.match.ctf.CTFMatch;
 import org.bukkit.GameMode;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -82,7 +82,6 @@ public class GlobalListener implements Listener {
       event.setCancelled(true);
     }
   }
-
 
   @EventHandler
   public void onDamage(EntityDamageEvent event) {

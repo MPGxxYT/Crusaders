@@ -1,9 +1,8 @@
 package me.mortaldev.crusaders.modules.match;
 
-import me.mortaldev.crusaders.modules.lobby.Lobby;
-
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import me.mortaldev.crusaders.modules.lobby.Lobby;
 
 /**
  * Thread-safe singleton manager for tracking active matches and their associated lobbies.
@@ -65,9 +64,9 @@ public class MatchManager {
   /**
    * Finds the match associated with a given lobby.
    *
-   * <p>This performs a reverse lookup (O(n) operation) by iterating through all matches. For
-   * better performance with large numbers of matches, consider using {@link #getLobbyByMatch}
-   * instead if you have the match reference.
+   * <p>This performs a reverse lookup (O(n) operation) by iterating through all matches. For better
+   * performance with large numbers of matches, consider using {@link #getLobbyByMatch} instead if
+   * you have the match reference.
    *
    * @param lobby The lobby to find the match for
    * @return The match associated with the lobby, or null if not found

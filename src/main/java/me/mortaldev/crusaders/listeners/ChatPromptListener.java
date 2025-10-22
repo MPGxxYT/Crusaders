@@ -1,16 +1,15 @@
 package me.mortaldev.crusaders.listeners;
 
 import io.papermc.paper.event.player.AsyncChatEvent;
+import java.util.HashMap;
+import java.util.UUID;
+import java.util.function.Consumer;
 import me.mortaldev.crusaders.Main;
 import me.mortaldev.crusaders.utils.TextUtil;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
-
-import java.util.HashMap;
-import java.util.UUID;
-import java.util.function.Consumer;
 
 public class ChatPromptListener implements Listener {
   private static final HashMap<String, Integer> scheduledTasks = new HashMap<>();
@@ -65,7 +64,9 @@ public class ChatPromptListener implements Listener {
           .runTask(
               Main.getInstance(),
               () -> {
-                consumers.remove(uuid).accept(TextUtil.chatComponentToString(event.originalMessage()));
+                consumers
+                    .remove(uuid)
+                    .accept(TextUtil.chatComponentToString(event.originalMessage()));
                 if (scheduledTasks.containsKey("task-" + uuid)) {
                   Bukkit.getScheduler().cancelTask(scheduledTasks.remove("task-" + uuid));
                 }

@@ -89,13 +89,12 @@ public abstract class BasicMenu<T> extends InventoryGUI {
     this.menuData = menuData;
     this.dataSet = dataSet;
     this.config = config;
-    if (config.isOrderEnabled()
-        && getOrderOptions() != null
-        && !getOrderOptions().isEmpty()) {
+    if (config.isOrderEnabled() && getOrderOptions() != null && !getOrderOptions().isEmpty()) {
       // Set to first option if orderId is null or doesn't exist in current options
       String currentOrderId = menuData.getOrderId();
-      boolean orderIdExists = currentOrderId != null
-          && getOrderOptions().stream().anyMatch(opt -> opt.id().equals(currentOrderId));
+      boolean orderIdExists =
+          currentOrderId != null
+              && getOrderOptions().stream().anyMatch(opt -> opt.id().equals(currentOrderId));
       if (!orderIdExists) {
         menuData.setOrderId(getOrderOptions().getFirst().id());
       }
@@ -929,12 +928,12 @@ public abstract class BasicMenu<T> extends InventoryGUI {
   // ========== Dynamic Update Methods ==========
 
   /**
-   * Refreshes only the data buttons in the menu without recreating the inventory.
-   * This is efficient for updating item displays when the underlying data changes,
-   * but doesn't handle size changes (when items are added/removed from the dataset).
+   * Refreshes only the data buttons in the menu without recreating the inventory. This is efficient
+   * for updating item displays when the underlying data changes, but doesn't handle size changes
+   * (when items are added/removed from the dataset).
    *
-   * <p>Use this when you know the number of items hasn't changed significantly,
-   * but their display needs to update (e.g., lobby status changes).
+   * <p>Use this when you know the number of items hasn't changed significantly, but their display
+   * needs to update (e.g., lobby status changes).
    */
   public void refreshDataButtons() {
     Player player;
@@ -971,9 +970,8 @@ public abstract class BasicMenu<T> extends InventoryGUI {
   }
 
   /**
-   * Performs a full menu refresh, handling potential size changes.
-   * This reopens the menu with updated data, which is necessary when items are
-   * added or removed from the dataset.
+   * Performs a full menu refresh, handling potential size changes. This reopens the menu with
+   * updated data, which is necessary when items are added or removed from the dataset.
    *
    * <p>Use this when the dataset size might have changed (e.g., lobbies created/deleted).
    */
@@ -998,8 +996,8 @@ public abstract class BasicMenu<T> extends InventoryGUI {
   }
 
   /**
-   * Starts automatic refreshing of this menu at the configured interval.
-   * Only activates if auto-refresh is enabled in the MenuConfig.
+   * Starts automatic refreshing of this menu at the configured interval. Only activates if
+   * auto-refresh is enabled in the MenuConfig.
    *
    * <p>This is automatically called when the menu is opened if configured.
    */
@@ -1011,17 +1009,18 @@ public abstract class BasicMenu<T> extends InventoryGUI {
     // Stop existing task if any
     stopAutoRefresh();
 
-    autoRefreshTask = Bukkit.getScheduler().runTaskTimer(
-        Main.getInstance(),
-        this::autoRefreshTick,
-        config.getAutoRefreshIntervalTicks(),
-        config.getAutoRefreshIntervalTicks()
-    );
+    autoRefreshTask =
+        Bukkit.getScheduler()
+            .runTaskTimer(
+                Main.getInstance(),
+                this::autoRefreshTick,
+                config.getAutoRefreshIntervalTicks(),
+                config.getAutoRefreshIntervalTicks());
   }
 
   /**
-   * Internal method called by the auto-refresh timer.
-   * Uses full refresh to pick up any dataset changes (items added/removed).
+   * Internal method called by the auto-refresh timer. Uses full refresh to pick up any dataset
+   * changes (items added/removed).
    */
   private void autoRefreshTick() {
     Player player;
@@ -1045,9 +1044,7 @@ public abstract class BasicMenu<T> extends InventoryGUI {
     GUIManager.getInstance().openGUI(newInstance, player);
   }
 
-  /**
-   * Stops the automatic refresh task for this menu.
-   */
+  /** Stops the automatic refresh task for this menu. */
   public void stopAutoRefresh() {
     if (autoRefreshTask != null && !autoRefreshTask.isCancelled()) {
       autoRefreshTask.cancel();
@@ -1056,10 +1053,11 @@ public abstract class BasicMenu<T> extends InventoryGUI {
   }
 
   /**
-   * Refreshes all open menus of a specific type.
-   * Useful for globally updating all players viewing a particular menu when data changes.
+   * Refreshes all open menus of a specific type. Useful for globally updating all players viewing a
+   * particular menu when data changes.
    *
    * <p><b>Example:</b>
+   *
    * <pre>{@code
    * // When a lobby is created/destroyed, refresh all LobbiesMenu instances
    * BasicMenu.refreshAllMenusOfType(LobbiesMenu.class);
@@ -1074,8 +1072,8 @@ public abstract class BasicMenu<T> extends InventoryGUI {
   }
 
   /**
-   * Refreshes data buttons for all open menus of a specific type.
-   * More efficient than full refresh when only button displays need updating.
+   * Refreshes data buttons for all open menus of a specific type. More efficient than full refresh
+   * when only button displays need updating.
    *
    * @param menuClass The class of menus to refresh
    */

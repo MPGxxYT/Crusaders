@@ -1,10 +1,9 @@
 package me.mortaldev.crusaders.modules.ultimates;
 
-import me.mortaldev.crusaders.utils.ItemStackHelper;
-import org.bukkit.inventory.ItemStack;
-
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
+import me.mortaldev.crusaders.utils.ItemStackHelper;
+import org.bukkit.inventory.ItemStack;
 
 /**
  * Thread-safe singleton manager for ultimate abilities in the game.

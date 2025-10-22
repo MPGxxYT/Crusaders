@@ -5,13 +5,13 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import me.mortaldev.crusaders.Main;
 import me.mortaldev.crusaders.configs.AbilitiesConfig;
-import me.mortaldev.crusaders.modules.match.ctf.CTFMatch;
-import me.mortaldev.crusaders.modules.match.ctf.CTFTeam;
 import me.mortaldev.crusaders.modules.classes.LoadoutItem;
 import me.mortaldev.crusaders.modules.classes.trait.Ability;
 import me.mortaldev.crusaders.modules.classes.trait.Listen;
 import me.mortaldev.crusaders.modules.lobby.Lobby;
 import me.mortaldev.crusaders.modules.lobby.LobbyManager;
+import me.mortaldev.crusaders.modules.match.ctf.CTFMatch;
+import me.mortaldev.crusaders.modules.match.ctf.CTFTeam;
 import me.mortaldev.crusaders.utils.TextUtil;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -44,7 +44,8 @@ public class Medkit extends Ability implements Listen {
   private Medkit() {}
 
   // Lobby-scoped charge tracking: prevents memory leaks
-  private static final ConcurrentHashMap<Lobby, Map<UUID, Integer>> lobbyCharges = new ConcurrentHashMap<>();
+  private static final ConcurrentHashMap<Lobby, Map<UUID, Integer>> lobbyCharges =
+      new ConcurrentHashMap<>();
 
   @Override
   public void apply(Lobby lobby, Player player) {

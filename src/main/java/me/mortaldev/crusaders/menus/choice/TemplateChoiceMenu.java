@@ -1,16 +1,13 @@
 package me.mortaldev.crusaders.menus.choice;
 
-import java.util.List;
 import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
-
 import me.mortaldev.crusaders.menus.basicmenu.*;
 import me.mortaldev.crusaders.modules.template.Template;
 import me.mortaldev.crusaders.modules.template.TemplateManager;
 import me.mortaldev.crusaders.utils.ItemStackHelper;
 import org.bukkit.Material;
-import org.bukkit.Sound;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.inventory.ItemStack;

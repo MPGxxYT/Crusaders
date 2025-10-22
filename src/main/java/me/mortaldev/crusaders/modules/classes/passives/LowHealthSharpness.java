@@ -55,8 +55,7 @@ public class LowHealthSharpness extends Passive implements Listen {
   /** Checks the player's health and applies or removes the enchantment. */
   private void checkAndUpdate(Player player) {
     double health = player.getHealth();
-    double maxHealth =
-        player.getAttribute(Attribute.MAX_HEALTH).getValue();
+    double maxHealth = player.getAttribute(Attribute.MAX_HEALTH).getValue();
 
     boolean conditionMet = health <= (maxHealth / 2.0);
     updateSword(player, conditionMet);

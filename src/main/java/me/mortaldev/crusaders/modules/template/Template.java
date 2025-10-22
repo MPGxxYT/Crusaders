@@ -6,7 +6,6 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
 import me.mortaldev.crudapi.CRUD;
 import me.mortaldev.crusaders.Main;
@@ -39,8 +38,8 @@ public class Template implements CRUD.Identifiable {
   }
 
   /**
-   * Deep copies all points from another template.
-   * Creates new TemplatePoint instances to prevent shared references.
+   * Deep copies all points from another template. Creates new TemplatePoint instances to prevent
+   * shared references.
    *
    * @param template The template to copy points from
    */
@@ -73,8 +72,8 @@ public class Template implements CRUD.Identifiable {
   }
 
   /**
-   * Gets a point by ID with a specific world set.
-   * Creates a NEW TemplatePoint with the world applied - does NOT mutate the original.
+   * Gets a point by ID with a specific world set. Creates a NEW TemplatePoint with the world
+   * applied - does NOT mutate the original.
    *
    * @param id The point ID (case-insensitive)
    * @param world The world to apply to the location

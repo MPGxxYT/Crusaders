@@ -12,12 +12,12 @@ import me.mortaldev.crusaders.Main;
 import me.mortaldev.crusaders.configs.SidebarConfig;
 import me.mortaldev.crusaders.menus.classes.ClassSelectionMenu;
 import me.mortaldev.crusaders.menus.ultimates.UltimateSelectionMenu;
-import me.mortaldev.crusaders.modules.match.IMatch;
-import me.mortaldev.crusaders.modules.match.ctf.CTFTeam;
 import me.mortaldev.crusaders.modules.Gamemode;
 import me.mortaldev.crusaders.modules.buttons.Button;
 import me.mortaldev.crusaders.modules.buttons.ButtonManager;
 import me.mortaldev.crusaders.modules.maps.Map;
+import me.mortaldev.crusaders.modules.match.IMatch;
+import me.mortaldev.crusaders.modules.match.ctf.CTFTeam;
 import me.mortaldev.crusaders.modules.profile.Profile;
 import me.mortaldev.crusaders.modules.profile.ProfileManager;
 import me.mortaldev.crusaders.modules.sidebar.*;
@@ -267,8 +267,7 @@ public class Lobby implements CRUD.Identifiable, ISidebarContext {
                     .addLore("&7Select your class.")
                     .build())
         .consumer(
-            event ->
-                GUIManager.getInstance().openGUI(new ClassSelectionMenu(), event.getPlayer()));
+            event -> GUIManager.getInstance().openGUI(new ClassSelectionMenu(), event.getPlayer()));
   }
 
   private Button createUltimateSelectorButton() {
@@ -282,8 +281,7 @@ public class Lobby implements CRUD.Identifiable, ISidebarContext {
                     .build())
         .consumer(
             event ->
-                GUIManager.getInstance()
-                    .openGUI(new UltimateSelectionMenu(), event.getPlayer()));
+                GUIManager.getInstance().openGUI(new UltimateSelectionMenu(), event.getPlayer()));
   }
 
   public void clearLobbyItems(Player player) {
@@ -481,8 +479,8 @@ public class Lobby implements CRUD.Identifiable, ISidebarContext {
   // </editor-fold>
 
   /**
-   * Cleans up resources when this lobby is destroyed.
-   * Must be called when the lobby is being permanently removed.
+   * Cleans up resources when this lobby is destroyed. Must be called when the lobby is being
+   * permanently removed.
    */
   public void cleanup() {
     buttonManager.cleanup();

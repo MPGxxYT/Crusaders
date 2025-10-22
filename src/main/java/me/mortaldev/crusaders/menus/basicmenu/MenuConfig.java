@@ -6,6 +6,7 @@ package me.mortaldev.crusaders.menus.basicmenu;
  * <p>Use the builder pattern to selectively enable features and customize slot positions.
  *
  * <p><b>Example:</b>
+ *
  * <pre>{@code
  * MenuConfig config = MenuConfig.builder()
  *     .enableSearch(true).searchSlot(5)
@@ -107,10 +108,11 @@ public class MenuConfig {
   }
 
   /**
-   * Creates a builder pre-populated with this config's values.
-   * Allows you to easily create variations of existing configurations.
+   * Creates a builder pre-populated with this config's values. Allows you to easily create
+   * variations of existing configurations.
    *
    * <p><b>Example:</b>
+   *
    * <pre>{@code
    * MenuConfig base = MenuConfig.disabledConfig();
    * MenuConfig custom = base.toBuilder()
@@ -146,24 +148,69 @@ public class MenuConfig {
   }
 
   // Getters
-  public boolean isBackEnabled() { return backEnabled; }
-  public boolean isSearchEnabled() { return searchEnabled; }
-  public boolean isOrderEnabled() { return orderEnabled; }
-  public boolean isDirectionEnabled() { return directionEnabled; }
-  public boolean isFiltersEnabled() { return filtersEnabled; }
-  public boolean isCreateEnabled() { return createEnabled; }
-  public boolean isPaginationEnabled() { return paginationEnabled; }
-  public boolean isAutoRefreshEnabled() { return autoRefreshEnabled; }
+  public boolean isBackEnabled() {
+    return backEnabled;
+  }
 
-  public int getBackSlot() { return backSlot; }
-  public int getSearchSlot() { return searchSlot; }
-  public int getOrderSlot() { return orderSlot; }
-  public int getDirectionSlot() { return directionSlot; }
-  public int getFiltersSlot() { return filtersSlot; }
-  public int getCreateSlot() { return createSlot; }
-  public int getNextSlot() { return nextSlot; }
+  public boolean isSearchEnabled() {
+    return searchEnabled;
+  }
 
-  public long getAutoRefreshIntervalTicks() { return autoRefreshIntervalTicks; }
+  public boolean isOrderEnabled() {
+    return orderEnabled;
+  }
+
+  public boolean isDirectionEnabled() {
+    return directionEnabled;
+  }
+
+  public boolean isFiltersEnabled() {
+    return filtersEnabled;
+  }
+
+  public boolean isCreateEnabled() {
+    return createEnabled;
+  }
+
+  public boolean isPaginationEnabled() {
+    return paginationEnabled;
+  }
+
+  public boolean isAutoRefreshEnabled() {
+    return autoRefreshEnabled;
+  }
+
+  public int getBackSlot() {
+    return backSlot;
+  }
+
+  public int getSearchSlot() {
+    return searchSlot;
+  }
+
+  public int getOrderSlot() {
+    return orderSlot;
+  }
+
+  public int getDirectionSlot() {
+    return directionSlot;
+  }
+
+  public int getFiltersSlot() {
+    return filtersSlot;
+  }
+
+  public int getCreateSlot() {
+    return createSlot;
+  }
+
+  public int getNextSlot() {
+    return nextSlot;
+  }
+
+  public long getAutoRefreshIntervalTicks() {
+    return autoRefreshIntervalTicks;
+  }
 
   public static class Builder {
     private boolean backEnabled = true;
@@ -270,7 +317,8 @@ public class MenuConfig {
 
     private int validateSlot(int slot) {
       if (slot < 0 || slot > 8) {
-        throw new IllegalArgumentException("Slot must be between 0 and 8 (inclusive), got: " + slot);
+        throw new IllegalArgumentException(
+            "Slot must be between 0 and 8 (inclusive), got: " + slot);
       }
       return slot;
     }

@@ -19,9 +19,9 @@ import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataType;
 
 /**
- * Manages buttons for a specific context (e.g., a lobby or match).
- * Each ButtonManager instance maintains its own set of buttons and tracked players.
- * This allows for proper lifecycle management and prevents button ID collisions.
+ * Manages buttons for a specific context (e.g., a lobby or match). Each ButtonManager instance
+ * maintains its own set of buttons and tracked players. This allows for proper lifecycle management
+ * and prevents button ID collisions.
  */
 public class ButtonManager {
 
@@ -45,8 +45,8 @@ public class ButtonManager {
   }
 
   /**
-   * Registers a button with this manager.
-   * The button ID will be automatically namespaced with the context ID.
+   * Registers a button with this manager. The button ID will be automatically namespaced with the
+   * context ID.
    *
    * @param button The button to register
    */
@@ -59,7 +59,11 @@ public class ButtonManager {
 
     if (buttonMap.containsKey(button.getId())) {
       throw new IllegalArgumentException(
-          "Button with ID '" + button.getId() + "' is already registered in context '" + contextId + "'.");
+          "Button with ID '"
+              + button.getId()
+              + "' is already registered in context '"
+              + contextId
+              + "'.");
     }
 
     buttonMap.put(button.getId(), button);
@@ -102,7 +106,9 @@ public class ButtonManager {
   }
 
   public void trackButton(Player player, String buttonId) {
-    playerButtons.computeIfAbsent(player.getUniqueId(), k -> ConcurrentHashMap.newKeySet()).add(buttonId);
+    playerButtons
+        .computeIfAbsent(player.getUniqueId(), k -> ConcurrentHashMap.newKeySet())
+        .add(buttonId);
   }
 
   public void untrackButton(Player player, String buttonId) {
@@ -154,8 +160,8 @@ public class ButtonManager {
   }
 
   /**
-   * Cleans up all buttons and tracked players for this context.
-   * Should be called when the context (lobby/match) is destroyed.
+   * Cleans up all buttons and tracked players for this context. Should be called when the context
+   * (lobby/match) is destroyed.
    */
   public void cleanup() {
     // Remove from global registry
@@ -181,8 +187,8 @@ public class ButtonManager {
   // ========== Static Event Handler ==========
 
   /**
-   * Global event handler that routes button clicks to the appropriate ButtonManager instance.
-   * This must be registered as a Bukkit listener exactly once during plugin initialization.
+   * Global event handler that routes button clicks to the appropriate ButtonManager instance. This
+   * must be registered as a Bukkit listener exactly once during plugin initialization.
    */
   public static class GlobalButtonListener implements Listener {
 

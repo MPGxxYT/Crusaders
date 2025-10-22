@@ -3,12 +3,10 @@ package me.mortaldev.crusaders.utils;
 import io.papermc.paper.datacomponent.DataComponentType;
 import io.papermc.paper.datacomponent.DataComponentTypes;
 import io.papermc.paper.datacomponent.item.TooltipDisplay;
-import java.util.*;
-
 import io.papermc.paper.registry.RegistryAccess;
 import io.papermc.paper.registry.RegistryKey;
 import io.papermc.paper.registry.TypedKey;
-import io.papermc.paper.registry.keys.DataComponentTypeKeys;
+import java.util.*;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Material;
 import org.bukkit.Registry;
@@ -295,9 +293,11 @@ public class ItemStackHelper {
      * Hides specific tooltip components using TypedKeys from the registry.
      *
      * <p>This method is useful for hiding components that aren't available as constants in
-     * DataComponentTypes. Use TypedKeys from DataComponentTypeKeys (e.g., DataComponentTypeKeys.BEES).
+     * DataComponentTypes. Use TypedKeys from DataComponentTypeKeys (e.g.,
+     * DataComponentTypeKeys.BEES).
      *
      * <p>Example:
+     *
      * <pre>{@code
      * ItemStack beeNest = ItemStackHelper.builder(Material.BEE_NEST)
      *     .hideComponents(DataComponentTypeKeys.BEES)
@@ -324,10 +324,11 @@ public class ItemStackHelper {
     /**
      * Hides specific tooltip components using DataComponentType instances.
      *
-     * <p>This method is for hiding common components available in DataComponentTypes.
-     * For less common components, use the TypedKey variant with DataComponentTypeKeys.
+     * <p>This method is for hiding common components available in DataComponentTypes. For less
+     * common components, use the TypedKey variant with DataComponentTypeKeys.
      *
      * <p>Example:
+     *
      * <pre>{@code
      * ItemStack sword = ItemStackHelper.builder(Material.DIAMOND_SWORD)
      *     .hideComponents(

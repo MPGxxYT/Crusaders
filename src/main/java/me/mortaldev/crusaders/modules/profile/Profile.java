@@ -38,7 +38,6 @@ public class Profile implements CRUD.Identifiable {
     this.ultimateID = ultimateID;
   }
 
-
   public long getCredits() {
     return credits;
   }

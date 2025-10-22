@@ -8,7 +8,8 @@ import me.mortaldev.crusaders.Main;
 
 public class TemplateCRUD extends CRUD<Template> {
 
-  private static final String PATH = Main.getInstance().getDataFolder() + File.separator + "templates" + File.separator;
+  private static final String PATH =
+      Main.getInstance().getDataFolder() + File.separator + "templates" + File.separator;
   private static final CRUDAdapters ADAPTERS = new CRUDAdapters();
 
   private static class Singleton {

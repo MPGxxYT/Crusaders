@@ -1,8 +1,8 @@
 package me.mortaldev.crusaders.modules.match.tdm;
 
+import me.mortaldev.crusaders.modules.lobby.Lobby;
 import me.mortaldev.crusaders.modules.match.AbstractMatch;
 import me.mortaldev.crusaders.modules.match.IMatchPhase;
-import me.mortaldev.crusaders.modules.lobby.Lobby;
 
 public class TDMMatch extends AbstractMatch<TDMMatch> {
 

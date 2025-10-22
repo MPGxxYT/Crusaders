@@ -1,9 +1,8 @@
 package me.mortaldev.crusaders.modules.match.ctf;
 
-import org.bukkit.potion.PotionEffectType;
-
 import java.util.ArrayList;
 import java.util.List;
+import org.bukkit.potion.PotionEffectType;
 
 public enum CapturePointTypes {
   SPEED("Speed", PotionEffectType.SPEED),
@@ -57,5 +56,4 @@ public enum CapturePointTypes {
 
     return availableTypes.get((int) (Math.random() * availableTypes.size()));
   }
-
 }

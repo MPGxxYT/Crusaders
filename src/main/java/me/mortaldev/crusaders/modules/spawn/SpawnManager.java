@@ -69,7 +69,10 @@ public class SpawnManager implements ISidebarContext, Listener {
                         .build())
             .consumer(
                 event ->
-                    GUIManager.getInstance().openGUI(new me.mortaldev.crusaders.menus.classes.ClassSelectionMenu(), event.getPlayer()));
+                    GUIManager.getInstance()
+                        .openGUI(
+                            new me.mortaldev.crusaders.menus.classes.ClassSelectionMenu(),
+                            event.getPlayer()));
 
     Button ultimateSelector =
         new Button("ultimate_selector")
@@ -83,7 +86,9 @@ public class SpawnManager implements ISidebarContext, Listener {
             .consumer(
                 event ->
                     GUIManager.getInstance()
-                        .openGUI(new me.mortaldev.crusaders.menus.ultimates.UltimateSelectionMenu(), event.getPlayer()));
+                        .openGUI(
+                            new me.mortaldev.crusaders.menus.ultimates.UltimateSelectionMenu(),
+                            event.getPlayer()));
 
     buttonManager.registerButton(playButton);
     buttonManager.registerButton(classSelector);

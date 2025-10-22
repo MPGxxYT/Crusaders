@@ -8,8 +8,8 @@ import org.bukkit.Location;
 /**
  * Represents a named point within a template.
  *
- * <p>Equality is based solely on the ID, allowing TemplatePoints to work correctly
- * in HashSet and HashMap collections.
+ * <p>Equality is based solely on the ID, allowing TemplatePoints to work correctly in HashSet and
+ * HashMap collections.
  */
 public class TemplatePoint {
   private final String id;

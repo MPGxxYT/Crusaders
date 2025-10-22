@@ -5,7 +5,6 @@ import java.util.LinkedHashSet;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.stream.Collectors;
-
 import me.mortaldev.crusaders.Main;
 import me.mortaldev.crusaders.modules.classes.Classes;
 import me.mortaldev.crusaders.modules.classes.ClassesManager;
@@ -84,8 +83,7 @@ public class ClassSelectionMenu extends InventoryGUI {
               profile.setClassesID(data.getId());
               ProfileManager.getInstance().update(profile);
               player.sendMessage(
-                  TextUtil.format(
-                      "&fYou have selected the &3&l" + data.getName() + " &fclass!"));
+                  TextUtil.format("&fYou have selected the &3&l" + data.getName() + " &fclass!"));
               GUIManager.getInstance().openGUI(new ClassSelectionMenu(), player);
             });
   }

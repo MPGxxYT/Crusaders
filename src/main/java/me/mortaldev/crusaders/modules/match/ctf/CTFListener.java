@@ -1,7 +1,6 @@
 package me.mortaldev.crusaders.modules.match.ctf;
 
 import me.mortaldev.crusaders.Main;
-import me.mortaldev.crusaders.modules.buttons.ButtonManager;
 import me.mortaldev.crusaders.modules.lobby.Lobby;
 import me.mortaldev.crusaders.modules.lobby.LobbyManager;
 import me.mortaldev.crusaders.utils.TextUtil;

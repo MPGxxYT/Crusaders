@@ -1,5 +1,8 @@
 package me.mortaldev.crusaders.modules.animations;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Consumer;
 import me.mortaldev.crusaders.Main;
 import org.bukkit.*;
 import org.bukkit.block.Block;
@@ -8,10 +11,6 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.scheduler.BukkitTask;
 import org.bukkit.util.Vector;
-
-import java.util.ArrayList;
-import java.util.List;
-import java.util.function.Consumer;
 
 /**
  * Handles the complete ultimate item spawn animation sequence. Can be used standalone without any
