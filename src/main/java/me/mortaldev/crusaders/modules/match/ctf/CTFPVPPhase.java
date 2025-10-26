@@ -65,6 +65,8 @@ public class CTFPVPPhase implements IMatchPhase<CTFMatch>, ISidebarContext {
   private final Map<CTFTeam, BukkitTask> flagDisplayTasks = new HashMap<>();
   private final DamageTracker damageTracker = new DamageTracker();
   private SpectatorCameraManager spectatorCameraManager;
+  private BukkitTask capturePointTask;
+  private BukkitTask buffApplicationTask;
 
   public CTFPVPPhase() {}
 
@@ -104,6 +106,7 @@ public class CTFPVPPhase implements IMatchPhase<CTFMatch>, ISidebarContext {
     beginTimer(match);
     match.setAllowPVP(true);
     beginUltimateTimer(match);
+    beginCapturePointTracking(match);
   }
 
   public void prepBoard(CTFMatch match) {
@@ -495,6 +498,73 @@ public class CTFPVPPhase implements IMatchPhase<CTFMatch>, ISidebarContext {
       Main.severe("Error spawning ultimate in CTFPVPPhase");
       e.printStackTrace();
     }
+  }
+
+  // ========== Capture Point Management ==========
+
+  public void beginCapturePointTracking(CTFMatch match) {
+    if (capturePoint1 == null || capturePoint2 == null) {
+      return;
+    }
+
+    // Task to tick capture points every tick
+    capturePointTask =
+        new BukkitRunnable() {
+          @Override
+          public void run() {
+            if (match == null || match.getLobby() == null) {
+              this.cancel();
+              return;
+            }
+
+            // Tick both capture points
+            CapturePointStatus oldStatus1 = capturePoint1.getStatus();
+            CapturePointStatus oldStatus2 = capturePoint2.getStatus();
+
+            capturePoint1.tick(match);
+            capturePoint2.tick(match);
+
+            // Update sidebar if status changed
+            if (oldStatus1 != capturePoint1.getStatus()) {
+              placeholderData.updateData(
+                  Placeholder.CAPTURE_POINT_STATUS_1, capturePoint1.getStatus().getName());
+              sidebarGroup.updateAll(
+                  Placeholder.CAPTURE_POINT_STATUS_1, capturePoint1.getStatus().getName());
+            }
+
+            if (oldStatus2 != capturePoint2.getStatus()) {
+              placeholderData.updateData(
+                  Placeholder.CAPTURE_POINT_STATUS_2, capturePoint2.getStatus().getName());
+              sidebarGroup.updateAll(
+                  Placeholder.CAPTURE_POINT_STATUS_2, capturePoint2.getStatus().getName());
+            }
+          }
+        }.runTaskTimer(Main.getInstance(), 0L, 1L); // Run every tick
+
+    // Task to apply buffs every second
+    buffApplicationTask =
+        new BukkitRunnable() {
+          @Override
+          public void run() {
+            if (match == null || match.getLobby() == null) {
+              this.cancel();
+              return;
+            }
+
+            // Apply buffs from owned capture points
+            if (capturePoint1.getStatus() == CapturePointStatus.RED_TEAM) {
+              capturePoint1.applyBuffsToTeam(match, CTFTeam.RED);
+            } else if (capturePoint1.getStatus() == CapturePointStatus.BLUE_TEAM) {
+              capturePoint1.applyBuffsToTeam(match, CTFTeam.BLUE);
+            }
+
+            if (capturePoint2.getStatus() == CapturePointStatus.RED_TEAM) {
+              capturePoint2.applyBuffsToTeam(match, CTFTeam.RED);
+            } else if (capturePoint2.getStatus() == CapturePointStatus.BLUE_TEAM) {
+              capturePoint2.applyBuffsToTeam(match, CTFTeam.BLUE);
+            }
+          }
+        }.runTaskTimer(Main.getInstance(), 0L, 20L); // Run every second
   }
 
   // ========== Game Timer ==========
@@ -926,6 +996,50 @@ public class CTFPVPPhase implements IMatchPhase<CTFMatch>, ISidebarContext {
         e.printStackTrace();
       }
       currentAnimation = null;
+    }
+
+    // Cancel capture point tasks
+    if (capturePointTask != null) {
+      try {
+        if (!capturePointTask.isCancelled()) {
+          capturePointTask.cancel();
+        }
+      } catch (Exception e) {
+        Main.severe("Error cancelling capture point task in CTFPVPPhase");
+        e.printStackTrace();
+      }
+      capturePointTask = null;
+    }
+
+    if (buffApplicationTask != null) {
+      try {
+        if (!buffApplicationTask.isCancelled()) {
+          buffApplicationTask.cancel();
+        }
+      } catch (Exception e) {
+        Main.severe("Error cancelling buff application task in CTFPVPPhase");
+        e.printStackTrace();
+      }
+      buffApplicationTask = null;
+    }
+
+    // Clean up capture points
+    if (capturePoint1 != null) {
+      try {
+        capturePoint1.cleanup();
+      } catch (Exception e) {
+        Main.severe("Error cleaning up capture point 1 in CTFPVPPhase");
+        e.printStackTrace();
+      }
+    }
+
+    if (capturePoint2 != null) {
+      try {
+        capturePoint2.cleanup();
+      } catch (Exception e) {
+        Main.severe("Error cleaning up capture point 2 in CTFPVPPhase");
+        e.printStackTrace();
+      }
     }
 
     // Cancel all flag holder trackers
