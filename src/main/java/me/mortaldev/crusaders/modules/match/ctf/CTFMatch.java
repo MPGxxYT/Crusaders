@@ -318,6 +318,24 @@ public class CTFMatch extends AbstractMatch<CTFMatch> {
   }
 
   /**
+   * Gets the team a player is assigned to.
+   *
+   * @param player The player to check
+   * @return The player's team, or null if not assigned
+   */
+  public CTFTeam getOpposingPlayerTeam(Player player) {
+    if (player == null) {
+      return null;
+    }
+    CTFTeam ctfTeam = teams.get(player.getUniqueId());
+    return switch (ctfTeam) {
+      case RED -> CTFTeam.BLUE;
+      case BLUE -> CTFTeam.RED;
+      default -> null;
+    };
+  }
+
+  /**
    * Gets all players on a specific team. Uses cached team membership for O(1) lookup.
    *
    * @param ctfTeam The team to get players for

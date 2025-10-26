@@ -15,4 +15,30 @@ public enum CTFScore {
   public String getText() {
     return text;
   }
+
+  /**
+   * Returns the next score in sequence, rotating back to ZERO after THREE.
+   *
+   * @return the next CTFScore value
+   */
+  public CTFScore nextScore() {
+    CTFScore[] values = CTFScore.values();
+    int nextIndex = (this.ordinal() + 1) % values.length;
+    return values[nextIndex];
+  }
+
+  /**
+   * Returns the previous score in sequence, rotating back to THREE from ZERO.
+   *
+   * @return the previous CTFScore value
+   */
+  public CTFScore previousScore() {
+    CTFScore[] values = CTFScore.values();
+    int prevIndex = (this.ordinal() - 1 + values.length) % values.length;
+    return values[prevIndex];
+  }
+
+  public Integer asNumber() {
+    return this.ordinal();
+  }
 }

@@ -540,9 +540,11 @@ public class TextUtil {
 
     if (rawSegments.length == 0) return "";
 
-    // Initialize currentAccumulatedText with the MiniMessage version of the first segment
+    // Build the final result piece by piece
     StringBuilder resultBuilder = new StringBuilder(convertLegacyToMiniMessage(rawSegments[0]));
 
+    // Track the current text segment that actions should be applied to
+    StringBuilder currentSegmentBuilder = new StringBuilder();
     List<Pair<Types, String>> activeNestableActions = new ArrayList<>();
 
     for (int i = 1; i < rawSegments.length; i++) {
@@ -551,16 +553,6 @@ public class TextUtil {
       if (currentRawSegment.isEmpty()
           && i < rawSegments.length - 1
           && rawSegments[i + 1].isEmpty()) {
-        // Handle "####" case which results in an empty segment between two other empty segments if
-        // they were delimiters.
-        // Or if it's just "text####tag", the middle empty segment.
-        // This might need more robust handling if "##" can be escaped in text.
-        // For now, if it's an empty segment not at the end, and not followed by another empty one
-        // (which would be from "text##")
-        // we might append "##" if it's meant to be literal, or just continue.
-        // Assuming "##" is purely a delimiter, an empty segment means "text####tag" -> text, "",
-        // tag.
-        // The "" part doesn't correspond to user text.
         continue;
       }
 
@@ -571,53 +563,56 @@ public class TextUtil {
         String legacyTagValue = currentRawSegment.substring(4);
 
         if (isNestableActionType(type)) {
+          // Accumulate nestable actions to apply to the current segment
           activeNestableActions.add(new Pair<>(type, legacyTagValue));
         } else {
-          // Non-nestable tag encountered, process any pending nestable actions first
+          // Non-nestable tag: finalize current segment first, then apply this tag to everything
           if (!activeNestableActions.isEmpty()) {
-            String processedNestable =
-                applyNestedActionTags(resultBuilder.toString(), activeNestableActions);
-            resultBuilder.setLength(0); // Clear builder
-            resultBuilder.append(processedNestable); // Append processed part
+            String processedSegment =
+                applyNestedActionTags(currentSegmentBuilder.toString(), activeNestableActions);
+            resultBuilder.append(processedSegment);
+            currentSegmentBuilder.setLength(0);
             activeNestableActions.clear();
+          } else if (currentSegmentBuilder.length() > 0) {
+            resultBuilder.append(currentSegmentBuilder);
+            currentSegmentBuilder.setLength(0);
           }
-          // Apply the current non-nestable tag
+
+          // Apply the current non-nestable tag to all accumulated result
           String processedNonNestable =
               performTypeValueReplacement(type.getKey(), legacyTagValue, resultBuilder.toString());
           resultBuilder.setLength(0);
           resultBuilder.append(processedNonNestable);
         }
       } else { // Segment is not a recognized tag, so it's plain text.
-        // Process any pending nestable actions before appending this new text
+        // Process any pending nestable actions on the previous segment first
         if (!activeNestableActions.isEmpty()) {
-          String processedNestable =
-              applyNestedActionTags(resultBuilder.toString(), activeNestableActions);
-          resultBuilder.setLength(0);
-          resultBuilder.append(processedNestable);
+          String processedSegment =
+              applyNestedActionTags(currentSegmentBuilder.toString(), activeNestableActions);
+          resultBuilder.append(processedSegment);
+          currentSegmentBuilder.setLength(0);
           activeNestableActions.clear();
+        } else if (currentSegmentBuilder.length() > 0) {
+          // Flush current segment to result
+          resultBuilder.append(currentSegmentBuilder);
+          currentSegmentBuilder.setLength(0);
         }
-        // Append the MiniMessage version of this plain text segment
-        // If currentRawSegment came from splitting "text1##text2", then "text2" is
-        // currentRawSegment.
-        // If it was "text1##", then currentRawSegment might be empty if it's the last part.
+
+        // Start a new segment with this text
         if (!currentRawSegment.isEmpty()
             || (i == rawSegments.length - 1 && rawLegacyString.endsWith("##"))) {
-          // The check for rawLegacyString.endsWith("##") handles cases like "text##" where the last
-          // segment is empty
-          // but represents the content after the last delimiter.
-          // However, split with -1 already keeps trailing empty strings.
-          // So, just convert.
-          resultBuilder.append(convertLegacyToMiniMessage(currentRawSegment));
+          currentSegmentBuilder.append(convertLegacyToMiniMessage(currentRawSegment));
         }
       }
     }
 
-    // Process any remaining nestable actions at the end of the string
+    // Process any remaining nestable actions at the end
     if (!activeNestableActions.isEmpty()) {
-      String processedNestable =
-          applyNestedActionTags(resultBuilder.toString(), activeNestableActions);
-      resultBuilder.setLength(0);
-      resultBuilder.append(processedNestable);
+      String processedSegment =
+          applyNestedActionTags(currentSegmentBuilder.toString(), activeNestableActions);
+      resultBuilder.append(processedSegment);
+    } else if (currentSegmentBuilder.length() > 0) {
+      resultBuilder.append(currentSegmentBuilder);
     }
 
     return resultBuilder.toString();

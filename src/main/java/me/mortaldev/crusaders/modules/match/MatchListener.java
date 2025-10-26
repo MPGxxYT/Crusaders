@@ -16,7 +16,7 @@ import org.bukkit.event.player.PlayerMoveEvent;
 
 public class MatchListener implements Listener {
 
-  private static final Set<Material> DESTRUCTIBLE_DECORATION =
+  public static final Set<Material> DESTRUCTIBLE_DECORATION =
       new HashSet<>() {
         {
           add(Material.TALL_GRASS);

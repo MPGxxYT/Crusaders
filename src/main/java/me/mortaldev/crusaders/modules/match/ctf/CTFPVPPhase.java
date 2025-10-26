@@ -1,17 +1,15 @@
 package me.mortaldev.crusaders.modules.match.ctf;
 
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
-import java.util.UUID;
+import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
 import me.mortaldev.crusaders.Main;
 import me.mortaldev.crusaders.configs.MainConfig;
 import me.mortaldev.crusaders.configs.SidebarConfig;
 import me.mortaldev.crusaders.modules.animations.UltimateAnimation;
 import me.mortaldev.crusaders.modules.lobby.Lobby;
+import me.mortaldev.crusaders.modules.lobby.LobbyStatus;
 import me.mortaldev.crusaders.modules.match.IMatchPhase;
+import me.mortaldev.crusaders.modules.match.SpectatorCameraManager;
 import me.mortaldev.crusaders.modules.sidebar.ISidebarContext;
 import me.mortaldev.crusaders.modules.sidebar.Placeholder;
 import me.mortaldev.crusaders.modules.sidebar.PlaceholderData;
@@ -38,6 +36,7 @@ import org.joml.Vector3f;
 public class CTFPVPPhase implements IMatchPhase<CTFMatch>, ISidebarContext {
 
   public static final double FLAG_DISPLAY_BACK_HEIGHT = 1;
+  public static final int END_TIME_TIL_LOBBY_CLOSE = 15;
   // Sidebar and scoreboard
   private final SidebarGroup sidebarGroup = new SidebarGroup(this);
   private final PlaceholderData placeholderData = new PlaceholderData();
@@ -67,6 +66,8 @@ public class CTFPVPPhase implements IMatchPhase<CTFMatch>, ISidebarContext {
   private final Map<UUID, BukkitTask> flagHolderTrackers = new HashMap<>();
   private final Map<CTFTeam, BlockDisplay> flagDisplays = new HashMap<>();
   private final Map<CTFTeam, BukkitTask> flagDisplayTasks = new HashMap<>();
+  private final DamageTracker damageTracker = new DamageTracker();
+  private SpectatorCameraManager spectatorCameraManager;
 
   public CTFPVPPhase() {
     capturePointType1 = CapturePointTypes.getRandom();
@@ -76,6 +77,28 @@ public class CTFPVPPhase implements IMatchPhase<CTFMatch>, ISidebarContext {
   @Override
   public void start(CTFMatch match) {
     this.match = match;
+    this.spectatorCameraManager =
+        new SpectatorCameraManager(
+            match.getLobby(),
+            player -> {
+              // Get teammates for a player (excluding the player themselves)
+              CTFTeam team = match.getPlayerTeam(player);
+              if (team == null) {
+                return new HashSet<>();
+              }
+              Set<Player> teammates = new HashSet<>(match.getTeam(team));
+              teammates.remove(player);
+              return teammates;
+            },
+            player -> {
+              // Get spawn location for a player
+              CTFTeam team = match.getPlayerTeam(player);
+              if (team == null) {
+                return null;
+              }
+              Location teamSpawn = getTeamSpawn(team);
+              return Objects.requireNonNullElseGet(teamSpawn, player::getLocation);
+            });
     prepBoard(match);
     beginTimer(match);
     match.setAllowPVP(true);
@@ -106,12 +129,12 @@ public class CTFPVPPhase implements IMatchPhase<CTFMatch>, ISidebarContext {
       case RED -> {
         opposingTeam = CTFTeam.BLUE;
         blueFlagHolder = player;
-        blueTeamFlag = FlagStatus.TAKEN;
+        setFlagStatus(FlagStatus.TAKEN, CTFTeam.BLUE);
       }
       case BLUE -> {
         opposingTeam = CTFTeam.RED;
         redFlagHolder = player;
-        redTeamFlag = FlagStatus.TAKEN;
+        setFlagStatus(FlagStatus.TAKEN, CTFTeam.RED);
       }
       default -> {
         return;
@@ -121,7 +144,7 @@ public class CTFPVPPhase implements IMatchPhase<CTFMatch>, ISidebarContext {
     setFlagDisplay(player, opposingTeam);
   }
 
-  private void clearFlagHolder(CTFTeam team) {
+  public void clearFlagHolder(CTFTeam team) {
     Player holder =
         switch (team) {
           case BLUE -> blueFlagHolder;
@@ -142,7 +165,7 @@ public class CTFPVPPhase implements IMatchPhase<CTFMatch>, ISidebarContext {
     clearFlagDisplay(team);
   }
 
-  private void returnFlag(CTFTeam team) {
+  private void returnFlag(CTFTeam team, boolean sendMessage) {
     setFlagStatus(FlagStatus.SAFE, team);
     Lobby lobby = match.getLobby();
     Template template = lobby.getMap().getTemplate();
@@ -157,6 +180,14 @@ public class CTFPVPPhase implements IMatchPhase<CTFMatch>, ISidebarContext {
     if (flagSpawnLocation == null) {
       Main.warn("Location is null.");
       return;
+    }
+    if (sendMessage) {
+      lobby
+          .getWorld()
+          .sendMessage(
+              TextUtil.format(
+                  team.getColorCode() + team.getName() + " Flag&f has been &2&lRETURNED&f."));
+      // play sound to indicate as well
     }
     Location ultLocation = ultSpawn.getLocation();
     BlockFace face = getBlockFaceFromDirection(ultLocation, flagSpawnLocation);
@@ -207,19 +238,34 @@ public class CTFPVPPhase implements IMatchPhase<CTFMatch>, ISidebarContext {
     float yaw = dropLocation.getYaw();
     BlockFace face = getBlockFaceFromYaw(yaw);
 
-    clearFlagHolder(team); // This stops tracking and clears safe location
+    clearFlagDisplay(team);
+    clearFlagHolder(team);
     setFlagStatus(FlagStatus.DROPPED, team);
     placeFlag(dropLocation, face, team);
   }
 
-  private void setFlagStatus(FlagStatus status, CTFTeam team) {
+  public void setFlagStatus(FlagStatus status, CTFTeam team) {
     switch (team) {
-      case BLUE -> blueTeamFlag = status;
-      case RED -> redTeamFlag = status;
+      case BLUE -> {
+        blueTeamFlag = status;
+        placeholderData.updateData(
+            Placeholder.BLUE_FLAG_STATUS,
+            blueTeamFlag.getColorCode() + "&l" + blueTeamFlag.getName());
+        sidebarGroup.updateAll(
+            Placeholder.BLUE_FLAG_STATUS,
+            blueTeamFlag.getColorCode() + "&l" + blueTeamFlag.getName());
+      }
+      case RED -> {
+        redTeamFlag = status;
+        placeholderData.updateData(
+            Placeholder.RED_FLAG_STATUS, redTeamFlag.getColorCode() + "&l" + redTeamFlag.getName());
+        sidebarGroup.updateAll(
+            Placeholder.RED_FLAG_STATUS, redTeamFlag.getColorCode() + "&l" + redTeamFlag.getName());
+      }
     }
   }
 
-  private Optional<CTFTeam> isFlagHolder(Player player) {
+  public Optional<CTFTeam> isFlagHolder(Player player) {
     if (blueFlagHolder != player && redFlagHolder != player) {
       return Optional.empty();
     }
@@ -276,7 +322,7 @@ public class CTFPVPPhase implements IMatchPhase<CTFMatch>, ISidebarContext {
             });
 
     // Hide the flag from the player carrying it to prevent glitching into their face
-//    player.hideEntity(Main.getInstance(), flagDisplay); // Will enable after done tweaking
+    //    player.hideEntity(Main.getInstance(), flagDisplay); // Will enable after done tweaking
 
     flagDisplays.put(team, flagDisplay);
 
@@ -437,7 +483,13 @@ public class CTFPVPPhase implements IMatchPhase<CTFMatch>, ISidebarContext {
 
       // Create and start new animation
       currentAnimation = new UltimateAnimation();
-      currentAnimation.startAnimation(ultSpawn, itemStack, item -> {});
+      currentAnimation.startAnimation(
+          ultSpawn,
+          itemStack,
+          item -> {
+            world.sendMessage(TextUtil.format("&3The &lUltimate Perk&3 has spawned!"));
+            world.sendMessage(TextUtil.format("&7&oFind it at the center of the map."));
+          });
     } catch (Exception e) {
       Main.severe("Error spawning ultimate in CTFPVPPhase");
       e.printStackTrace();
@@ -460,10 +512,26 @@ public class CTFPVPPhase implements IMatchPhase<CTFMatch>, ISidebarContext {
             }
 
             if (gameLength.getAndDecrement() <= 0) {
-              match.nextPhase();
+              CTFTeam teamWithHighestScore = getTeamWithHighestScore();
+              if (teamWithHighestScore == null) {
+                gameDraw();
+              } else {
+                teamWin(teamWithHighestScore);
+              }
+              this.cancel();
             }
           }
         }.runTaskTimer(Main.getInstance(), 0, 20);
+  }
+
+  private CTFTeam getTeamWithHighestScore() {
+    if (redTeamScore.asNumber() > blueTeamScore.asNumber()) {
+      return CTFTeam.RED;
+    } else if (redTeamScore.asNumber().equals(blueTeamScore.asNumber())) {
+      return null;
+    } else {
+      return CTFTeam.BLUE;
+    }
   }
 
   private void announceTimeRemaining(CTFMatch match, int seconds) {
@@ -503,7 +571,7 @@ public class CTFPVPPhase implements IMatchPhase<CTFMatch>, ISidebarContext {
         new BukkitRunnable() {
           @Override
           public void run() {
-            if (player == null || !player.isOnline()) {
+            if (!player.isOnline()) {
               this.cancel();
               flagHolderTrackers.remove(playerId);
               return;
@@ -513,10 +581,137 @@ public class CTFPVPPhase implements IMatchPhase<CTFMatch>, ISidebarContext {
             if (isSafeLocation(loc)) {
               lastSafeLocations.put(playerId, loc.clone());
             }
+            if (isScoring(player)) {
+              playerScored(player);
+            }
           }
         }.runTaskTimer(Main.getInstance(), 0L, 5L); // Check every 5 ticks (4 times per second)
 
     flagHolderTrackers.put(playerId, tracker);
+  }
+
+  private void addPoint(CTFTeam team) {
+    switch (team) {
+      case RED -> {
+        CTFScore nextScore = redTeamScore.nextScore();
+        if (nextScore == CTFScore.THREE) {
+          teamWin(team);
+          return;
+        }
+        redTeamScore = nextScore;
+        placeholderData.updateData(Placeholder.RED_SCORE, redTeamScore.getText());
+        sidebarGroup.updateAll(Placeholder.RED_SCORE, redTeamScore.getText());
+      }
+      case BLUE -> {
+        CTFScore nextScore = blueTeamScore.nextScore();
+        if (nextScore == CTFScore.THREE) {
+          teamWin(team);
+          return;
+        }
+        blueTeamScore = nextScore;
+        placeholderData.updateData(Placeholder.BLUE_SCORE, blueTeamScore.getText());
+        sidebarGroup.updateAll(Placeholder.BLUE_SCORE, redTeamScore.getText());
+      }
+    }
+  }
+
+  private void gameDraw() {
+    runEndGameRoutine(
+        () -> {
+          match
+              .getLobby()
+              .getWorld()
+              .sendMessage(TextUtil.format("&f&lGame Over! " + "&3It's a draw!"));
+        });
+  }
+
+  private void teamWin(CTFTeam team) {
+    runEndGameRoutine(
+        () -> {
+          match
+              .getLobby()
+              .getWorld()
+              .sendMessage(
+                  TextUtil.format(
+                      "&f&lGame Over! " + team.getColorCode() + team.getName() + " Team has won!"));
+          match
+              .getTeam(team)
+              .forEach(
+                  player -> {
+                    player.sendMessage(TextUtil.format("&6+30 Coins for Winning"));
+                    player.sendMessage(TextUtil.format("&3+20XP for Winning"));
+                  });
+        });
+  }
+
+  private void runEndGameRoutine(Runnable teamRunnable) {
+    match.getLobby().setStatus(LobbyStatus.CLOSED);
+    teamRunnable.run();
+    // map review
+
+    match
+        .getLobby()
+        .getWorld()
+        .sendMessage(TextUtil.format("&7This game will close in 15 seconds."));
+    match
+        .getLobby()
+        .getWorld()
+        .sendMessage(
+            TextUtil.format(
+                "&3&lNew Game? ##&2&l[YES]##cmd:/play ctf##ttp:&7Click to play another match!## - ##&c&l[NO]##cmd:/spawn##ttp:&7Click to return to spawn##"));
+    Bukkit.getScheduler()
+        .scheduleSyncDelayedTask(
+            Main.getInstance(), match::nextPhase, END_TIME_TIL_LOBBY_CLOSE * 20L);
+  }
+
+  private boolean isScoring(Player player) {
+    if (player == null) {
+      return false;
+    }
+
+    // Check if player is holding a flag first
+    Optional<CTFTeam> flagHolder = isFlagHolder(player);
+    if (flagHolder.isEmpty()) {
+      return false;
+    }
+
+    Location location = player.getLocation();
+    if (location.getWorld() == null) {
+      return false;
+    }
+    CTFTeam playerTeam = match.getPlayerTeam(player);
+    Location teamSpawn = getTeamSpawn(playerTeam);
+    if (teamSpawn == null) {
+      return false;
+    }
+    return location.distance(teamSpawn) <= 1;
+  }
+
+  private Location getTeamSpawn(CTFTeam team) {
+    Template template = match.getLobby().getMap().getTemplate();
+    World world = match.getLobby().getWorld();
+    if (template == null || world == null) {
+      return null;
+    }
+    return template.getPointWithWorld(team.getName().toLowerCase() + "Spawn", world).getLocation();
+  }
+
+  private void playerScored(Player player) {
+    if (player == null) {
+      return;
+    }
+    stopTrackingFlagHolder(player);
+    CTFTeam playerTeam = match.getPlayerTeam(player);
+    CTFTeam opposingTeam = playerTeam == CTFTeam.RED ? CTFTeam.BLUE : CTFTeam.RED;
+
+    // Play scoring animation and sound
+    playScoreAnimation(playerTeam);
+    playScoringSound();
+
+    addPoint(playerTeam);
+    clearFlagHolder(opposingTeam);
+    // give coins and xp
+    returnFlag(opposingTeam, false);
   }
 
   private void stopTrackingFlagHolder(Player player) {
@@ -590,6 +785,102 @@ public class CTFPVPPhase implements IMatchPhase<CTFMatch>, ISidebarContext {
     // Convert yaw to BlockFace (Minecraft banners use 16 rotations)
     // Each rotation is 22.5 degrees (360 / 16)
     return getBlockFaceFromYaw(yaw);
+  }
+
+  private void playScoreAnimation(CTFTeam team) {
+    Location spawnLocation = getTeamSpawn(team);
+    if (spawnLocation == null || spawnLocation.getWorld() == null) {
+      return;
+    }
+
+    World world = spawnLocation.getWorld();
+
+    // Create a particle burst animation at the team spawn
+    new BukkitRunnable() {
+      int ticks = 0;
+      final int maxTicks = 40; // 2 seconds of animation
+
+      @Override
+      public void run() {
+        if (ticks >= maxTicks) {
+          this.cancel();
+          return;
+        }
+
+        // Spawn particles in a circle pattern that rises up
+        double height = (ticks / (double) maxTicks) * 3; // Rise up to 3 blocks
+        double radius =
+            1.5 - (ticks / (double) maxTicks) * 0.5; // Shrink from 1.5 to 1 block radius
+
+        for (int i = 0; i < 8; i++) {
+          double angle = (i / 8.0) * 2 * Math.PI + (ticks * 0.3); // Rotating effect
+          double x = spawnLocation.getX() + Math.cos(angle) * radius;
+          double z = spawnLocation.getZ() + Math.sin(angle) * radius;
+          double y = spawnLocation.getY() + height;
+
+          Location particleLoc = new Location(world, x, y, z);
+
+          // Use team-colored particles
+          if (team == CTFTeam.RED) {
+            world.spawnParticle(Particle.FLAME, particleLoc, 3, 0.1, 0.1, 0.1, 0.02);
+            world.spawnParticle(
+                Particle.DUST,
+                particleLoc,
+                2,
+                0.1,
+                0.1,
+                0.1,
+                new Particle.DustOptions(org.bukkit.Color.RED, 1.5f));
+          } else {
+            world.spawnParticle(Particle.SOUL, particleLoc, 2, 0.1, 0.1, 0.1, 0.02);
+            world.spawnParticle(
+                Particle.DUST,
+                particleLoc,
+                2,
+                0.1,
+                0.1,
+                0.1,
+                new Particle.DustOptions(org.bukkit.Color.BLUE, 1.5f));
+          }
+        }
+
+        // Add some sparkle at the center
+        if (ticks % 5 == 0) {
+          world.spawnParticle(
+              Particle.END_ROD, spawnLocation.clone().add(0, height, 0), 5, 0.3, 0.3, 0.3, 0.05);
+        }
+
+        ticks++;
+      }
+    }.runTaskTimer(Main.getInstance(), 0L, 1L);
+  }
+
+  private void playScoringSound() {
+    World world = match.getLobby().getWorld();
+    if (world == null) {
+      return;
+    }
+
+    // Play triumphant sounds to all players in the match
+    match
+        .getLobby()
+        .getPlayers()
+        .forEach(
+            player -> {
+              player.playSound(player.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 1.0f, 1.2f);
+              player.playSound(player.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 0.8f, 1.5f);
+
+              // Delayed second sound for dramatic effect
+              Bukkit.getScheduler()
+                  .scheduleSyncDelayedTask(
+                      Main.getInstance(),
+                      () -> {
+                        if (player.isOnline()) {
+                          player.playSound(player.getLocation(), Sound.BLOCK_BELL_USE, 1.0f, 1.8f);
+                        }
+                      },
+                      5L);
+            });
   }
 
   // ========== Phase Lifecycle ==========
@@ -669,6 +960,34 @@ public class CTFPVPPhase implements IMatchPhase<CTFMatch>, ISidebarContext {
       Main.severe("Error clearing sidebar in CTFPVPPhase");
       e.printStackTrace();
     }
+
+    // Clear damage tracker
+    try {
+      damageTracker.clearAll();
+    } catch (Exception e) {
+      Main.severe("Error clearing damage tracker in CTFPVPPhase");
+      e.printStackTrace();
+    }
+
+    // Clear spectator camera manager
+    try {
+      if (spectatorCameraManager != null) {
+        spectatorCameraManager.cleanup();
+      }
+    } catch (Exception e) {
+      Main.severe("Error clearing spectator camera manager in CTFPVPPhase");
+      e.printStackTrace();
+    }
+  }
+
+  // ========== Getters ==========
+
+  public DamageTracker getDamageTracker() {
+    return damageTracker;
+  }
+
+  public SpectatorCameraManager getSpectatorCameraManager() {
+    return spectatorCameraManager;
   }
 
   // ========== Sidebar Implementation ==========

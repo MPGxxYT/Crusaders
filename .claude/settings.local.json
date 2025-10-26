@@ -14,7 +14,8 @@
       "Read(//c/Users/YTCMP/Desktop/Code-Projects/Java/Minecraft/Plugin/Bukkit/Paper/Libraries/AbstractYaml/src/main/java/me/mortaldev/**)",
       "Read(//c/Users/YTCMP/Desktop/Code-Projects/Java/Minecraft/Plugin/Bukkit/Paper/Libraries/AbstractYaml/**)",
       "Bash(cat:*)",
-      "Bash(javac:*)"
+      "Bash(javac:*)",
+      "Bash(git restore:*)"
     ],
     "deny": [],
     "ask": []
