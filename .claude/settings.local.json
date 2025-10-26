@@ -15,7 +15,8 @@
       "Read(//c/Users/YTCMP/Desktop/Code-Projects/Java/Minecraft/Plugin/Bukkit/Paper/Libraries/AbstractYaml/**)",
       "Bash(cat:*)",
       "Bash(javac:*)",
-      "Bash(git restore:*)"
+      "Bash(git restore:*)",
+      "Bash(mvn clean compile:*)"
     ],
     "deny": [],
     "ask": []

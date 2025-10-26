@@ -28,7 +28,6 @@ import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.scheduler.BukkitTask;
-import org.bukkit.scoreboard.Team;
 import org.bukkit.util.Transformation;
 import org.joml.AxisAngle4f;
 import org.joml.Vector3f;
@@ -50,10 +49,8 @@ public class CTFPVPPhase implements IMatchPhase<CTFMatch>, ISidebarContext {
   private CTFScore blueTeamScore = CTFScore.ZERO;
   private FlagStatus redTeamFlag = FlagStatus.SAFE;
   private FlagStatus blueTeamFlag = FlagStatus.SAFE;
-  private CapturePointStatus capturePointStatus1 = CapturePointStatus.UNCAPPED;
-  private CapturePointStatus capturePointStatus2 = CapturePointStatus.UNCAPPED;
-  private final CapturePointTypes capturePointType1;
-  private final CapturePointTypes capturePointType2;
+  private CapturePoint capturePoint1;
+  private CapturePoint capturePoint2;
 
   // Tracking
   private BukkitTask ultimateTask;
@@ -69,14 +66,18 @@ public class CTFPVPPhase implements IMatchPhase<CTFMatch>, ISidebarContext {
   private final DamageTracker damageTracker = new DamageTracker();
   private SpectatorCameraManager spectatorCameraManager;
 
-  public CTFPVPPhase() {
-    capturePointType1 = CapturePointTypes.getRandom();
-    capturePointType2 = CapturePointTypes.getRandomWithExclusion(capturePointType1);
-  }
+  public CTFPVPPhase() {}
 
   @Override
   public void start(CTFMatch match) {
     this.match = match;
+    Template template = match.getLobby().getMap().getTemplate();
+    World world = match.getLobby().getWorld();
+    capturePoint1 =
+        new CapturePoint(template.getPointWithWorld("capturePoint1", world).getLocation());
+    capturePoint2 =
+        new CapturePoint(template.getPointWithWorld("capturePoint2", world).getLocation());
+    capturePoint2.setType(CapturePointTypes.getRandomWithExclusion(capturePoint1.getType()));
     this.spectatorCameraManager =
         new SpectatorCameraManager(
             match.getLobby(),
@@ -113,10 +114,10 @@ public class CTFPVPPhase implements IMatchPhase<CTFMatch>, ISidebarContext {
         Placeholder.RED_FLAG_STATUS, redTeamFlag.getColorCode() + "&l" + redTeamFlag.getName());
     placeholderData.updateData(
         Placeholder.BLUE_FLAG_STATUS, blueTeamFlag.getColorCode() + "&l" + blueTeamFlag.getName());
-    placeholderData.updateData(Placeholder.CAPTURE_POINT_STATUS_1, capturePointStatus1.getName());
-    placeholderData.updateData(Placeholder.CAPTURE_POINT_STATUS_2, capturePointStatus2.getName());
-    placeholderData.updateData(Placeholder.CAPTURE_POINT_TYPE_1, capturePointType1.getName());
-    placeholderData.updateData(Placeholder.CAPTURE_POINT_TYPE_2, capturePointType2.getName());
+    placeholderData.updateData(Placeholder.CAPTURE_POINT_STATUS_1, capturePoint1.getStatus().getName());
+    placeholderData.updateData(Placeholder.CAPTURE_POINT_STATUS_2, capturePoint2.getStatus().getName());
+    placeholderData.updateData(Placeholder.CAPTURE_POINT_TYPE_1, capturePoint1.getType().getName());
+    placeholderData.updateData(Placeholder.CAPTURE_POINT_TYPE_2, capturePoint2.getType().getName());
     match.getLobby().getPlayers().forEach(sidebarGroup::addPlayer);
   }
 
@@ -610,7 +611,7 @@ public class CTFPVPPhase implements IMatchPhase<CTFMatch>, ISidebarContext {
         }
         blueTeamScore = nextScore;
         placeholderData.updateData(Placeholder.BLUE_SCORE, blueTeamScore.getText());
-        sidebarGroup.updateAll(Placeholder.BLUE_SCORE, redTeamScore.getText());
+        sidebarGroup.updateAll(Placeholder.BLUE_SCORE, blueTeamScore.getText());
       }
     }
   }

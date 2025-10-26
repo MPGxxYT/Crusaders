@@ -8,6 +8,7 @@ import me.mortaldev.crusaders.modules.match.MatchListener;
 import me.mortaldev.crusaders.utils.TextUtil;
 import me.mortaldev.menuapi.GUIManager;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.title.Title;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -19,6 +20,8 @@ import org.bukkit.entity.Projectile;
 import org.bukkit.event.Event;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
+import org.bukkit.event.block.BlockBreakEvent;
+import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityPickupItemEvent;
@@ -192,6 +195,13 @@ public class CTFListener implements Listener {
       return;
     }
 
+    // Dead players (spectators) should not be able to pick up items.
+    if (phase.getSpectatorCameraManager() != null
+        && phase.getSpectatorCameraManager().isSpectating(player)) {
+      event.setCancelled(true);
+      return;
+    }
+
     if (lobby
         .getButtonManager()
         .getIcon("ultDiamond", player)
@@ -199,7 +209,6 @@ public class CTFListener implements Listener {
       // Animation on pickup
       lobby.getButtonManager().trackButton(player, "ultDiamond");
       player
-          .getWorld()
           .playSound(
               player.getLocation(), Sound.BLOCK_CHISELED_BOOKSHELF_PICKUP_ENCHANTED, 2.0f, 0.75f);
       phase.setUltimateHolder(player);
@@ -289,6 +298,7 @@ public class CTFListener implements Listener {
         phase.dropUltimate(player);
       }
       phase.dropFlag(player);
+      player.showTitle(Title.title(TextUtil.format("&c&lYou Died!"), TextUtil.format("&f&oBetter luck next time."), 3, 25, 2));
 
       // player has died, get attacker from assist tracking system.
       // Last hit is considered final killer, player that caused the most damage is called assist
@@ -404,6 +414,44 @@ public class CTFListener implements Listener {
         && phase.getSpectatorCameraManager().isSpectating(player)) {
       event.setCancelled(true);
       GUIManager.getInstance().openGUI(new ClassSelectionMenu(), player);
+    }
+  }
+
+  @EventHandler
+  public void onBlockBreak(BlockBreakEvent event) {
+    Player player = event.getPlayer();
+    Lobby lobby = LobbyManager.getInstance().getLobbyByPlayer(player);
+    if (lobby == null || !(lobby.getiMatch() instanceof CTFMatch ctfMatch)) {
+      return;
+    }
+
+    if (!(ctfMatch.getCurrentPhase() instanceof CTFPVPPhase phase)) {
+      return;
+    }
+
+    // Dead players (spectators) should not be able to break blocks.
+    if (phase.getSpectatorCameraManager() != null
+        && phase.getSpectatorCameraManager().isSpectating(player)) {
+      event.setCancelled(true);
+    }
+  }
+
+  @EventHandler
+  public void onBlockPlace(BlockPlaceEvent event) {
+    Player player = event.getPlayer();
+    Lobby lobby = LobbyManager.getInstance().getLobbyByPlayer(player);
+    if (lobby == null || !(lobby.getiMatch() instanceof CTFMatch ctfMatch)) {
+      return;
+    }
+
+    if (!(ctfMatch.getCurrentPhase() instanceof CTFPVPPhase phase)) {
+      return;
+    }
+
+    // Dead players (spectators) should not be able to place blocks.
+    if (phase.getSpectatorCameraManager() != null
+        && phase.getSpectatorCameraManager().isSpectating(player)) {
+      event.setCancelled(true);
     }
   }
 }
