@@ -274,10 +274,19 @@ public class CapturePoint {
         continue;
       }
 
-      // Check if player is within capture radius horizontally and within reasonable vertical range
+      // Check if player is within capture radius
       double distance = playerLoc.distance(point);
       if (distance <= CAPTURE_RADIUS + 1) {
-        playersOnPoint.add(player.getUniqueId());
+        // Check if player is standing on glass or gold block
+        Block blockBelow = playerLoc.clone().subtract(0, 1, 0).getBlock();
+        Material blockType = blockBelow.getType();
+
+        if (blockType == Material.WHITE_STAINED_GLASS
+            || blockType == Material.RED_STAINED_GLASS
+            || blockType == Material.BLUE_STAINED_GLASS
+            || blockType == Material.GOLD_BLOCK) {
+          playersOnPoint.add(player.getUniqueId());
+        }
       }
     }
   }
