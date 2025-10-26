@@ -9,7 +9,12 @@
       "Bash(git commit:*)",
       "Bash(git add:*)",
       "Read(//c/Users/YTCMP/Desktop/Code-Projects/Java/Minecraft/Plugin/Bukkit/Paper/Libraries/MenuAPI/src/main/java/me/mortaldev/menuapi/**)",
-      "Read(//c/Users/YTCMP/Desktop/Code-Projects/Java/Minecraft/Plugin/Bukkit/Paper/Libraries/MenuAPI/**)"
+      "Read(//c/Users/YTCMP/Desktop/Code-Projects/Java/Minecraft/Plugin/Bukkit/Paper/Libraries/MenuAPI/**)",
+      "Bash(tree /F \"C:\\Users\\YTCMP\\Desktop\\Code-Projects\\Java\\Minecraft\\Plugin\\Bukkit\\Paper\\Libraries\\AbstractYaml\\src\\main\\java\\me\\mortaldev\")",
+      "Read(//c/Users/YTCMP/Desktop/Code-Projects/Java/Minecraft/Plugin/Bukkit/Paper/Libraries/AbstractYaml/src/main/java/me/mortaldev/**)",
+      "Read(//c/Users/YTCMP/Desktop/Code-Projects/Java/Minecraft/Plugin/Bukkit/Paper/Libraries/AbstractYaml/**)",
+      "Bash(cat:*)",
+      "Bash(javac:*)"
     ],
     "deny": [],
     "ask": []

@@ -3,7 +3,9 @@ package me.mortaldev.crusaders.configs;
 import java.util.ArrayList;
 import java.util.List;
 import me.mortaldev.AbstractConfig;
+import me.mortaldev.ConfigValidator;
 import me.mortaldev.ConfigValue;
+import me.mortaldev.ListValidators;
 import me.mortaldev.crusaders.Main;
 import org.bukkit.plugin.java.JavaPlugin;
 
@@ -19,19 +21,30 @@ public class SidebarConfig extends AbstractConfig {
 
   private SidebarConfig() {}
 
-  private ConfigValue<String> lobbySidebarTitle = new ConfigValue<>("lobby-sidebar-title", "");
-  private ConfigValue<List<String>> lobbySidebarText =
-      new ConfigValue<>("lobby-sidebar-text", new ArrayList<>());
-  private ConfigValue<String> ctfPvpSidebarTitle = new ConfigValue<>("ctf-pvp-sidebar-title", "");
-  private ConfigValue<List<String>> ctfPvpSidebarText =
-      new ConfigValue<>("ctf-pvp-sidebar-text", new ArrayList<>());
+  private ConfigValue<String> lobbySidebarTitle =
+      new ConfigValue<>("lobby-sidebar-title", String.class, "")
+          .setValidator(ConfigValidator.notNull());
+  private ConfigValue<List> lobbySidebarText =
+      new ConfigValue<>("lobby-sidebar-text", List.class, new ArrayList<>())
+          .setValidator(ListValidators.allStringsNotEmpty());
+  private ConfigValue<String> ctfPvpSidebarTitle =
+      new ConfigValue<>("ctf-pvp-sidebar-title", String.class, "")
+          .setValidator(ConfigValidator.notNull());
+  private ConfigValue<List> ctfPvpSidebarText =
+      new ConfigValue<>("ctf-pvp-sidebar-text", List.class, new ArrayList<>())
+          .setValidator(ListValidators.allStringsNotEmpty());
   private ConfigValue<String> ctfBuildSidebarTitle =
-      new ConfigValue<>("ctf-build-sidebar-title", "");
-  private ConfigValue<List<String>> ctfBuildSidebarText =
-      new ConfigValue<>("ctf-build-sidebar-text", new ArrayList<>());
-  private ConfigValue<String> spawnSidebarTitle = new ConfigValue<>("spawn-sidebar-title", "");
-  private ConfigValue<List<String>> spawnSidebarText =
-      new ConfigValue<>("spawn-sidebar-text", new ArrayList<>());
+      new ConfigValue<>("ctf-build-sidebar-title", String.class, "")
+          .setValidator(ConfigValidator.notNull());
+  private ConfigValue<List> ctfBuildSidebarText =
+      new ConfigValue<>("ctf-build-sidebar-text", List.class, new ArrayList<>())
+          .setValidator(ListValidators.allStringsNotEmpty());
+  private ConfigValue<String> spawnSidebarTitle =
+      new ConfigValue<>("spawn-sidebar-title", String.class, "")
+          .setValidator(ConfigValidator.notNull());
+  private ConfigValue<List> spawnSidebarText =
+      new ConfigValue<>("spawn-sidebar-text", List.class, new ArrayList<>())
+          .setValidator(ListValidators.allStringsNotEmpty());
 
   @Override
   public void log(String message) {
@@ -60,20 +73,23 @@ public class SidebarConfig extends AbstractConfig {
     spawnSidebarTitle = getConfigValue(spawnSidebarTitle);
   }
 
+  @SuppressWarnings("unchecked")
   public List<String> getSpawnSidebarText() {
-    return spawnSidebarText.getValue();
+    return (List<String>) (List<?>) spawnSidebarText.getValue();
   }
 
   public String getSpawnSidebarTitle() {
     return spawnSidebarTitle.getValue();
   }
 
+  @SuppressWarnings("unchecked")
   public List<String> getLobbySidebarText() {
-    return lobbySidebarText.getValue();
+    return (List<String>) (List<?>)  lobbySidebarText.getValue();
   }
 
+  @SuppressWarnings("unchecked")
   public List<String> getCtfPvpSidebarText() {
-    return ctfPvpSidebarText.getValue();
+    return (List<String>) (List<?>)  ctfPvpSidebarText.getValue();
   }
 
   public String getCtfPvpSidebarTitle() {
@@ -84,8 +100,9 @@ public class SidebarConfig extends AbstractConfig {
     return lobbySidebarTitle.getValue();
   }
 
+  @SuppressWarnings("unchecked")
   public List<String> getCtfBuildSidebarText() {
-    return ctfBuildSidebarText.getValue();
+    return (List<String>) (List<?>)  ctfBuildSidebarText.getValue();
   }
 
   public String getCtfBuildSidebarTitle() {

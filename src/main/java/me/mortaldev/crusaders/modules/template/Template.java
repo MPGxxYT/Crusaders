@@ -101,7 +101,7 @@ public class Template implements CRUD.Identifiable {
    * @param id The point ID (case-insensitive)
    * @return The TemplatePoint, or null if not found
    */
-  public TemplatePoint getPoint(String id) {
+  private TemplatePoint getPoint(String id) {
     if (id == null) {
       return null;
     }

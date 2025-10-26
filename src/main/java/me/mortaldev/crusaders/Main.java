@@ -33,6 +33,7 @@ import me.mortaldev.crusaders.modules.maps.Map;
 import me.mortaldev.crusaders.modules.maps.MapManager;
 import me.mortaldev.crusaders.modules.match.MatchListener;
 import me.mortaldev.crusaders.modules.match.ctf.CTFListener;
+import me.mortaldev.crusaders.modules.sidebar.Sidebar;
 import me.mortaldev.crusaders.modules.spawn.SpawnManager;
 import me.mortaldev.crusaders.modules.template.Template;
 import me.mortaldev.crusaders.modules.template.TemplateManager;

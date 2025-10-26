@@ -21,6 +21,8 @@ import me.mortaldev.crusaders.modules.classes.Classes;
 import me.mortaldev.crusaders.modules.classes.ClassesManager;
 import me.mortaldev.crusaders.modules.maps.Map;
 import me.mortaldev.crusaders.modules.maps.MapManager;
+import me.mortaldev.crusaders.modules.match.ctf.CTFPVPPhase;
+import me.mortaldev.crusaders.modules.match.ctf.CTFTeam;
 import me.mortaldev.crusaders.modules.template.Template;
 import me.mortaldev.crusaders.modules.template.TemplateManager;
 import me.mortaldev.crusaders.utils.TextUtil;
@@ -44,12 +46,9 @@ public class CrusaderCommand extends BaseCommand {
 
   @Subcommand("test")
   public void test(Player player) {
-    Block targetBlockExact = player.getTargetBlockExact(20);
-    if (targetBlockExact == null || targetBlockExact.getType().isAir()) {
-      return;
-    }
-    Location location = targetBlockExact.getLocation().toCenterLocation();
-    new UltimateAnimation().startAnimation(location, ItemStack.of(Material.DIAMOND));
+    CTFPVPPhase ctfpvpPhase = new CTFPVPPhase();
+    ctfpvpPhase.clearFlagDisplay(CTFTeam.RED);
+    ctfpvpPhase.setFlagDisplay(player, CTFTeam.RED);
   }
 
   @Subcommand("lobbies")

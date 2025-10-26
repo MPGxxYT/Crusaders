@@ -1,6 +1,7 @@
 package me.mortaldev.crusaders.configs;
 
 import me.mortaldev.AbstractConfig;
+import me.mortaldev.ConfigValidator;
 import me.mortaldev.ConfigValue;
 import me.mortaldev.crusaders.Main;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -8,12 +9,12 @@ import org.bukkit.plugin.java.JavaPlugin;
 public class AbilitiesConfig extends AbstractConfig {
 
   // MEDKIT
-  private ConfigValue<Integer> medkitTargetRange = new ConfigValue<>("medkit.target-range", 10);
-  private ConfigValue<Integer> medkitCooldown = new ConfigValue<>("medkit.cooldown", 20);
-  private ConfigValue<Integer> medkitTotalCharges = new ConfigValue<>("medkit.total-charges", 3);
+  private ConfigValue<Integer> medkitTargetRange = new ConfigValue<>("medkit.target-range", Integer.class, 10).setValidator(ConfigValidator.min(0));
+  private ConfigValue<Integer> medkitCooldown = new ConfigValue<>("medkit.cooldown", Integer.class, 20).setValidator(ConfigValidator.min(0));
+  private ConfigValue<Integer> medkitTotalCharges = new ConfigValue<>("medkit.total-charges", Integer.class, 3).setValidator(ConfigValidator.min(0));
 
   // WRAITH WATER
-  private ConfigValue<Integer> wraithWaterDuration = new ConfigValue<>("wraith-water.duration", 5);
+  private ConfigValue<Integer> wraithWaterDuration = new ConfigValue<>("wraith-water.duration", Integer.class, 5).setValidator(ConfigValidator.min(0));
 
   private static class Singleton {
     private static final AbilitiesConfig INSTANCE = new AbilitiesConfig();
