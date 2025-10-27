@@ -77,7 +77,8 @@ public class CTFPVPPhase implements IMatchPhase<CTFMatch>, ISidebarContext {
   private BukkitTask flagReturnCheckTask;
   private BukkitTask flagIdleAnimationTask;
   private final Map<CTFTeam, List<BlockDisplay>> teamSpawnGlowingDisplays = new HashMap<>();
-  private final Map<CTFTeam, org.bukkit.entity.TextDisplay> droppedFlagTextDisplays = new HashMap<>();
+  private final Map<CTFTeam, org.bukkit.entity.TextDisplay> droppedFlagTextDisplays =
+      new HashMap<>();
 
   public CTFPVPPhase() {}
 
@@ -136,11 +137,15 @@ public class CTFPVPPhase implements IMatchPhase<CTFMatch>, ISidebarContext {
         Placeholder.CAPTURE_POINT_STATUS_2, capturePoint2.getStatus().getName());
     placeholderData.updateData(Placeholder.CAPTURE_POINT_TYPE_1, capturePoint1.getType().getName());
     placeholderData.updateData(Placeholder.CAPTURE_POINT_TYPE_2, capturePoint2.getType().getName());
-    match.getLobby().getPlayers().forEach(player -> {
-      sidebarGroup.addPlayer(player);
-      // Re-apply team formatting after sidebar sets a new scoreboard
-      match.setupPlayerTeamFormatting(player);
-    });
+    match
+        .getLobby()
+        .getPlayers()
+        .forEach(
+            player -> {
+              sidebarGroup.addPlayer(player);
+              // Re-apply team formatting after sidebar sets a new scoreboard
+              match.setupPlayerTeamFormatting(player);
+            });
   }
 
   // ========== Flag Holder Management ==========
@@ -216,7 +221,10 @@ public class CTFPVPPhase implements IMatchPhase<CTFMatch>, ISidebarContext {
           .getWorld()
           .sendMessage(
               TextUtil.format(
-                  team.getColorCode() +"&l"+ team.getName() + " Flag&f has been &2&lRETURNED&f."));
+                  team.getColorCode()
+                      + "&l"
+                      + team.getName()
+                      + " Flag&f has been &2&lRETURNED&f."));
       playFlagReturnSound(flagSpawnLocation);
       playFlagReturnAnimation(flagSpawnLocation, team);
     }
@@ -842,6 +850,19 @@ public class CTFPVPPhase implements IMatchPhase<CTFMatch>, ISidebarContext {
     playScoringSound();
 
     addPoint(playerTeam);
+    match
+        .getLobby()
+        .getWorld()
+        .sendMessage(
+            TextUtil.format(
+                playerTeam.getColorCode()
+                    + "&l"
+                    + player.getName()
+                    + " &fhas captured the "
+                    + opposingTeam.getColorCode()
+                    + "&l"
+                    + opposingTeam.getName()
+                    + " Flag"));
     clearFlagHolder(opposingTeam);
     // give coins and xp
     returnFlag(opposingTeam, false);
@@ -906,7 +927,8 @@ public class CTFPVPPhase implements IMatchPhase<CTFMatch>, ISidebarContext {
               // Configure display properties
               display.setBillboard(Display.Billboard.CENTER); // Always face the player
               display.setAlignment(org.bukkit.entity.TextDisplay.TextAlignment.CENTER);
-              display.setBackgroundColor(Color.fromARGB(100, 0, 0, 0)); // Semi-transparent black background
+              display.setBackgroundColor(
+                  Color.fromARGB(100, 0, 0, 0)); // Semi-transparent black background
               display.setSeeThrough(false); // Don't show through walls
               display.setViewRange(32.0f); // Visible from 32 blocks away
               display.setBrightness(new Display.Brightness(15, 15)); // Full brightness
@@ -951,25 +973,26 @@ public class CTFPVPPhase implements IMatchPhase<CTFMatch>, ISidebarContext {
               // Create a BlockDisplay at the same location as the block
               Location displayLoc = block.getLocation();
 
-              BlockDisplay blockDisplay = world.spawn(
-                  displayLoc,
-                  BlockDisplay.class,
-                  display -> {
-                    // Set the block data to match the actual block
-                    display.setBlock(block.getBlockData());
+              BlockDisplay blockDisplay =
+                  world.spawn(
+                      displayLoc,
+                      BlockDisplay.class,
+                      display -> {
+                        // Set the block data to match the actual block
+                        display.setBlock(block.getBlockData());
 
-                    // Make it glow
-                    display.setGlowing(true);
-                    display.setGlowColorOverride(team.getColor());
+                        // Make it glow
+                        display.setGlowing(true);
+                        display.setGlowColorOverride(team.getColor());
 
-                    // Set brightness to full
-                    display.setBrightness(new Display.Brightness(15, 15));
+                        // Set brightness to full
+                        display.setBrightness(new Display.Brightness(15, 15));
 
-                    // Set view range
-                    display.setViewRange(64.0f);
+                        // Set view range
+                        display.setViewRange(64.0f);
 
-                    // No transformation needed - default is 1x1x1 block size
-                  });
+                        // No transformation needed - default is 1x1x1 block size
+                      });
 
               // Hide the glowing block from everyone EXCEPT the flag holder
               for (Player p : match.getLobby().getPlayers()) {
@@ -1009,7 +1032,7 @@ public class CTFPVPPhase implements IMatchPhase<CTFMatch>, ISidebarContext {
     }
 
     World world = spawnLocation.getWorld();
-    Location center = spawnLocation.clone().add(0.5, 0, 0.5);
+    Location center = spawnLocation.clone().toCenterLocation();
 
     // Create a spiral particle effect rising from the spawn point
     double angle = tick * 0.3;
@@ -1027,28 +1050,14 @@ public class CTFPVPPhase implements IMatchPhase<CTFMatch>, ISidebarContext {
       // Use team colors for particles
       Color color = team.getColor();
       world.spawnParticle(
-          Particle.DUST,
-          particleLoc,
-          1,
-          0,
-          0,
-          0,
-          0,
-          new Particle.DustOptions(color, 1.2f));
+          Particle.DUST, particleLoc, 1, 0, 0, 0, 0, new Particle.DustOptions(color, 1.2f));
     }
 
     // Add a beacon-like beam every 20 ticks (1 second)
     if (tick % 20 == 0) {
       for (int i = 0; i < 10; i++) {
         Location beamLoc = center.clone().add(0, i * 0.5, 0);
-        world.spawnParticle(
-            Particle.END_ROD,
-            beamLoc,
-            1,
-            0.1,
-            0.1,
-            0.1,
-            0);
+        world.spawnParticle(Particle.END_ROD, beamLoc, 1, 0.1, 0.1, 0.1, 0);
       }
     }
   }
@@ -1092,7 +1101,8 @@ public class CTFPVPPhase implements IMatchPhase<CTFMatch>, ISidebarContext {
       return;
     }
 
-    TemplatePoint flagPoint = template.getPointWithWorld(team.getName().toLowerCase() + "Flag", world);
+    TemplatePoint flagPoint =
+        template.getPointWithWorld(team.getName().toLowerCase() + "Flag", world);
     if (flagPoint == null) {
       return;
     }
@@ -1130,14 +1140,7 @@ public class CTFPVPPhase implements IMatchPhase<CTFMatch>, ISidebarContext {
 
     // Add a subtle sparkle effect every second
     if (tick % 20 == 0) {
-      world.spawnParticle(
-          Particle.END_ROD,
-          center,
-          3,
-          0.3,
-          0.3,
-          0.3,
-          0.02);
+      world.spawnParticle(Particle.END_ROD, center, 3, 0.3, 0.3, 0.3, 0.02);
     }
   }
 
@@ -1823,7 +1826,8 @@ public class CTFPVPPhase implements IMatchPhase<CTFMatch>, ISidebarContext {
       try {
         removeDroppedFlagTextDisplay(team);
       } catch (Exception e) {
-        Main.severe("Error removing dropped flag text display for team " + team + " in CTFPVPPhase");
+        Main.severe(
+            "Error removing dropped flag text display for team " + team + " in CTFPVPPhase");
         e.printStackTrace();
       }
     }

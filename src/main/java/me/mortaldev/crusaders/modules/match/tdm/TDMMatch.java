@@ -3,6 +3,8 @@ package me.mortaldev.crusaders.modules.match.tdm;
 import me.mortaldev.crusaders.modules.lobby.Lobby;
 import me.mortaldev.crusaders.modules.match.AbstractMatch;
 import me.mortaldev.crusaders.modules.match.IMatchPhase;
+import org.bukkit.Location;
+import org.bukkit.entity.Player;
 
 public class TDMMatch extends AbstractMatch<TDMMatch> {
 
@@ -22,7 +24,7 @@ public class TDMMatch extends AbstractMatch<TDMMatch> {
   }
 
   @Override
-  public boolean allowPVP() {
+  public boolean isAllowPVP() {
     return false;
   }
 
@@ -42,4 +44,9 @@ public class TDMMatch extends AbstractMatch<TDMMatch> {
 
   @Override
   public void setCurrentPhase(IMatchPhase<TDMMatch> phase) {}
+
+  @Override
+  public Location getPlayerSpawn(Player player) {
+    return null;
+  }
 }

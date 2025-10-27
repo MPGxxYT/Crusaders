@@ -17,6 +17,7 @@ public class Map implements CRUD.Identifiable {
   private World world;
   private String templateID;
   private final Ratings ratings;
+  private Integer deathFloor;
 
   @JsonCreator
   public Map(@JsonProperty("id") String id, @JsonProperty("ratings") Ratings ratings) {
@@ -32,6 +33,14 @@ public class Map implements CRUD.Identifiable {
 
   public String getDisplayName() {
     return displayName;
+  }
+
+  public Integer getDeathFloor() {
+    return deathFloor;
+  }
+
+  public void setDeathFloor(Integer deathFloor) {
+    this.deathFloor = deathFloor;
   }
 
   public void setDisplayName(String displayName) {

@@ -1,11 +1,16 @@
 package me.mortaldev.crusaders.menus.maps;
 
 import java.util.Collections;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
 import me.mortaldev.crusaders.Main;
 import me.mortaldev.crusaders.menus.basicmenu.MenuData;
 import me.mortaldev.crusaders.menus.choice.GamemodeChoiceMenu;
 import me.mortaldev.crusaders.menus.choice.TemplateChoiceMenu;
 import me.mortaldev.crusaders.menus.choice.WorldChoiceMenu;
+import me.mortaldev.crusaders.menus.classes.ClassesManageMenu;
+import me.mortaldev.crusaders.modules.classes.ClassesManager;
 import me.mortaldev.crusaders.modules.maps.Map;
 import me.mortaldev.crusaders.modules.maps.MapManager;
 import me.mortaldev.crusaders.utils.ItemStackHelper;
@@ -31,17 +36,79 @@ public class MapsManageMenu extends InventoryGUI {
 
   @Override
   protected Inventory createInventory() {
-    return Bukkit.createInventory(null, 3 * 9, TextUtil.format("Managing: " + map.getId()));
+    return Bukkit.createInventory(null, 5 * 9, TextUtil.format("Managing: " + map.getId()));
   }
 
   @Override
   public void decorate(Player player) {
     addButton(0, BackButton());
     addButton(10, DisplayNameButton());
-    addButton(12, GamemodeButton());
-    addButton(14, WorldButton());
-    addButton(16, TemplateButton());
+    addButton(13, GamemodeButton());
+    addButton(16, WorldButton());
+    addButton(28, TemplateButton());
+    addButton(31, DeathFloorButton());
     super.decorate(player);
+  }
+
+  private InventoryButton DeathFloorButton() {
+    return new InventoryButton()
+        .creator(
+            player ->
+                ItemStackHelper.builder(Material.BEDROCK)
+                    .name("&3&lDeath Floor")
+                    .addLore("&7The Y-Level which will automatically kill players.")
+                    .addLore("")
+                    .addLore("&3Current:&f " + map.getDeathFloor())
+                    .addLore()
+                    .addLore("&7( left-click to set )")
+                    .addLore("&7( right-click to clear )")
+                    .build())
+        .consumer(
+            event -> {
+              Player player = (Player) event.getWhoClicked();
+              if (event.isLeftClick()) {
+                new AnvilGUI.Builder()
+                    .plugin(Main.getInstance())
+                    .title("Death Floor")
+                    .itemLeft(
+                        ItemStackHelper.builder(Material.BEDROCK)
+                            .name(
+                                map.getDeathFloor() == null
+                                    ? " "
+                                    : String.valueOf(map.getDeathFloor()))
+                            .build())
+                    .onClick(
+                        (slot, stateSnapshot) -> {
+                          if (slot == 2) {
+                            String textEntry = stateSnapshot.getText();
+                            textEntry = textEntry.trim();
+                            String pattern = "^-?\\d+$";
+                            Pattern regex = Pattern.compile(pattern);
+                            Matcher matcher = regex.matcher(textEntry);
+                            if (!matcher.matches() || textEntry.isBlank()) {
+                              player.sendMessage(TextUtil.format("&cPlease enter a valid number."));
+                              Main.playDenySound(player);
+                              GUIManager.getInstance()
+                                  .openGUI(new MapsManageMenu(menuData, map), player);
+                              return Collections.emptyList();
+                            }
+                            Integer deathFloor = Integer.valueOf(textEntry);
+                            map.setDeathFloor(deathFloor);
+                            MapManager.getInstance().update(map);
+                            GUIManager.getInstance()
+                                .openGUI(new MapsManageMenu(menuData, map), player);
+                          }
+                          return Collections.emptyList();
+                        })
+                    .open(player);
+
+              } else if (event.isRightClick()) {
+                map.setDeathFloor(null);
+                MapManager.getInstance().update(map);
+                GUIManager.getInstance()
+                    .openGUI(new MapsManageMenu(menuData, map), player);
+              }
+            });
   }
 
   private InventoryButton DisplayNameButton() {

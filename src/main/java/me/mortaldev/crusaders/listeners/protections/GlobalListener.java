@@ -110,7 +110,7 @@ public class GlobalListener implements Listener {
 
       if (lobby == null
           || lobby.getStatus() != LobbyStatus.ACTIVE
-          || (lobby.getiMatch() != null && !lobby.getiMatch().allowPVP())) {
+          || (lobby.getiMatch() != null && !lobby.getiMatch().isAllowPVP())) {
         event.setCancelled(true);
       }
     } catch (Exception e) {
@@ -197,7 +197,7 @@ public class GlobalListener implements Listener {
       if (lobby == null
           || lobby.getStatus() != LobbyStatus.ACTIVE
           || lobby.getiMatch() == null
-          || !lobby.getiMatch().allowPVP()) {
+          || !lobby.getiMatch().isAllowPVP()) {
         event.setCancelled(true);
       }
     } catch (Exception e) {

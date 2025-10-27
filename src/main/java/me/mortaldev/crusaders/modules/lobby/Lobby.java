@@ -9,6 +9,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Collectors;
 import me.mortaldev.crudapi.CRUD;
 import me.mortaldev.crusaders.Main;
+import me.mortaldev.crusaders.configs.MainConfig;
 import me.mortaldev.crusaders.configs.SidebarConfig;
 import me.mortaldev.crusaders.menus.classes.ClassSelectionMenu;
 import me.mortaldev.crusaders.menus.ultimates.UltimateSelectionMenu;
@@ -368,7 +369,7 @@ public class Lobby implements CRUD.Identifiable, ISidebarContext {
     }
 
     scheduler = Executors.newScheduledThreadPool(1);
-    AtomicInteger count = new AtomicInteger(COUNTDOWN_SECONDS);
+    AtomicInteger count = new AtomicInteger(MainConfig.getInstance().getLobbyCountdown());
 
     // Initial announcement
     announceCountdown(count.get());

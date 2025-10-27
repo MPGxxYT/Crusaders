@@ -5,6 +5,7 @@ import me.mortaldev.crusaders.Main;
 import me.mortaldev.crusaders.configs.MainConfig;
 import me.mortaldev.crusaders.configs.SidebarConfig;
 import me.mortaldev.crusaders.modules.lobby.Lobby;
+import me.mortaldev.crusaders.modules.match.IMatch;
 import me.mortaldev.crusaders.modules.match.IMatchPhase;
 import me.mortaldev.crusaders.modules.sidebar.ISidebarContext;
 import me.mortaldev.crusaders.modules.sidebar.Placeholder;

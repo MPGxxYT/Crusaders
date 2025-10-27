@@ -33,10 +33,22 @@ public class MatchListener implements Listener {
   @EventHandler
   public void onPlayerFall(PlayerMoveEvent event) {
     Player player = event.getPlayer();
-    if (player.getLocation().getY() < 0) {
-      Lobby lobby = LobbyManager.getInstance().getLobbyByPlayer(player);
-      if (lobby != null && lobby.getiMatch() != null) {
-        player.setHealth(0);
+    Lobby lobby = LobbyManager.getInstance().getLobbyByPlayer(player);
+    if (lobby == null) {
+      return;
+    }
+    Integer deathFloor = lobby.getMap().getDeathFloor();
+    if (deathFloor == null) {
+      return;
+    }
+    if (player.getLocation().getY() < deathFloor) {
+      IMatch<?> iMatch = lobby.getiMatch();
+      if (iMatch != null) {
+        if (iMatch.isAllowPVP()) {
+          player.setHealth(0);
+        } else {
+          player.teleport(iMatch.getPlayerSpawn(player));
+        }
       }
     }
   }

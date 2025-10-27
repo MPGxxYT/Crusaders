@@ -175,30 +175,15 @@ public class CTFMatch extends AbstractMatch<CTFMatch> {
 
   /**
    * Spawns a player at their team's spawn location.
+   * That's it.
    *
    * @param player The player to spawn
    */
   public void spawn(Player player) {
     try {
-      CTFTeam team = teams.get(player.getUniqueId());
-      if (team == null) {
-        Main.warn("Cannot spawn player " + player.getName() + " - no team assigned");
-        return;
-      }
-
-      Template template = lobby.getMap().getTemplate();
-      World world = lobby.getWorld();
-      String spawnPointName = team.getName().toLowerCase() + "Spawn";
-
-      var point = template.getPointWithWorld(spawnPointName, world);
-      if (point == null) {
-        Main.warn("Spawn point '" + spawnPointName + "' not found for player " + player.getName());
-        return;
-      }
-
-      Location location = point.getLocation();
+      Location location = getPlayerSpawn(player);
       if (location == null) {
-        Main.warn("Spawn location '" + spawnPointName + "' is null for player " + player.getName());
+        Main.warn("Spawn location is null for player " + player.getName());
         return;
       }
 
@@ -207,6 +192,26 @@ public class CTFMatch extends AbstractMatch<CTFMatch> {
       Main.severe("Error spawning player " + player.getName());
       e.printStackTrace();
     }
+  }
+
+  @Override
+  public Location getPlayerSpawn(Player player) {
+    CTFTeam team = teams.get(player.getUniqueId());
+    if (team == null) {
+      Main.warn("Cannot spawn player " + player.getName() + " - no team assigned");
+      return null;
+    }
+
+    Template template = lobby.getMap().getTemplate();
+    World world = lobby.getWorld();
+    String spawnPointName = team.getName().toLowerCase() + "Spawn";
+
+    var point = template.getPointWithWorld(spawnPointName, world);
+    if (point == null) {
+      Main.warn("Spawn point '" + spawnPointName + "' not found for player " + player.getName());
+      return null;
+    }
+    return point.getLocation();
   }
 
   /**
@@ -670,7 +675,7 @@ public class CTFMatch extends AbstractMatch<CTFMatch> {
   }
 
   @Override
-  public boolean allowPVP() {
+  public boolean isAllowPVP() {
     return allowPVP;
   }
 

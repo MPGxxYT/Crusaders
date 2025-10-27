@@ -330,15 +330,15 @@ public class CTFListener implements Listener {
           int assistHealth = (int) Math.ceil(assist.getHealth() / 2);
           deathMessage =
               TextUtil.format(
-                  killerTeam.getColorCode()
+                  victimTeam.getColorCode()
+                      + "&l"
+                      + player.getName()
+                      + " &fkilled by "
+                      + killerTeam.getColorCode()
                       + "&l"
                       + killer.getName()
                       + " ❤"
                       + killerHealth
-                      + " &7killed "
-                      + victimTeam.getColorCode()
-                      + "&l"
-                      + player.getName()
                       + " &7(assisted by "
                       + killerTeam.getColorCode()
                       + assist.getName()
@@ -348,15 +348,15 @@ public class CTFListener implements Listener {
         } else {
           deathMessage =
               TextUtil.format(
-                  killerTeam.getColorCode()
+                  victimTeam.getColorCode()
+                      + "&l"
+                      + player.getName()
+                      + " &fkilled by "
+                      + killerTeam.getColorCode()
                       + "&l"
                       + killer.getName()
                       + " ❤"
-                      + killerHealth
-                      + " &7killed "
-                      + victimTeam.getColorCode()
-                      + "&l"
-                      + player.getName());
+                      + killerHealth);
         }
       } else {
         if (assist != null) {
@@ -365,13 +365,13 @@ public class CTFListener implements Listener {
               TextUtil.format(
                   killerTeam.getColorCode()
                       + "&l"
-                      + assist.getName()
-                      + " ❤"
-                      + assistHealth
-                      + " &7killed "
                       + victimTeam.getColorCode()
                       + "&l"
-                      + player.getName());
+                      + player.getName()
+                      + " &7killed by "
+                      + assist.getName()
+                      + " ❤"
+                      + assistHealth);
         } else {
           deathMessage =
               TextUtil.format(
