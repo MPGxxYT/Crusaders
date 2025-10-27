@@ -184,6 +184,22 @@ public class ButtonManager {
     return contextId;
   }
 
+  public boolean isButton(ItemStack item, String slingToy) {
+    if (item == null || !item.hasItemMeta()) {
+      return false;
+    }
+    ItemMeta meta = item.getItemMeta();
+    String namespacedId =
+        meta.getPersistentDataContainer().get(BUTTON_ID_KEY, PersistentDataType.STRING);
+
+    if (namespacedId == null) {
+      return false;
+    }
+
+    // Check if the namespaced ID belongs to this manager and matches the buttonId
+    return namespacedId.equals(getNamespacedId(slingToy));
+  }
+
   // ========== Static Event Handler ==========
 
   /**

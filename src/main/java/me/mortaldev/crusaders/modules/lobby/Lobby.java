@@ -36,7 +36,7 @@ import org.bukkit.inventory.PlayerInventory;
 public class Lobby implements CRUD.Identifiable, ISidebarContext {
 
   // Constants
-  private static final int COUNTDOWN_SECONDS = 15;
+  private static final int COUNTDOWN_SECONDS = 30;
   private static final int COUNTDOWN_FREQUENT_ANNOUNCE_THRESHOLD = 5;
   private static final int SLOT_TEAM_RED = 0;
   private static final int SLOT_TEAM_BLUE = 1;

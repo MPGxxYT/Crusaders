@@ -16,9 +16,11 @@ import me.mortaldev.crusaders.menus.maps.MapsManageMenu;
 import me.mortaldev.crusaders.menus.maps.MapsMenu;
 import me.mortaldev.crusaders.menus.template.TemplateManageMenu;
 import me.mortaldev.crusaders.menus.template.TemplatesMenu;
+import me.mortaldev.crusaders.modules.Gamemode;
 import me.mortaldev.crusaders.modules.animations.UltimateAnimation;
 import me.mortaldev.crusaders.modules.classes.Classes;
 import me.mortaldev.crusaders.modules.classes.ClassesManager;
+import me.mortaldev.crusaders.modules.lobby.LobbyManager;
 import me.mortaldev.crusaders.modules.maps.Map;
 import me.mortaldev.crusaders.modules.maps.MapManager;
 import me.mortaldev.crusaders.modules.match.ctf.CTFPVPPhase;
@@ -54,6 +56,23 @@ public class CrusaderCommand extends BaseCommand {
   @Subcommand("lobbies")
   public void lobbies(Player player) {
     GUIManager.getInstance().openGUI(new LobbiesMenu(new MenuData()), player);
+  }
+
+  @Subcommand("forceLobby")
+  @Syntax("<map>")
+  @CommandCompletion("@maps @nothing")
+  public void forceMap(Player player, String[] maps) {
+    if (maps.length < 1) {
+      player.sendMessage(TextUtil.format("&cNo map specified!"));
+      return;
+    }
+    Optional<Map> mapOptional = MapManager.getInstance().getByID(maps[0]);
+    if (mapOptional.isEmpty()) {
+      player.sendMessage(TextUtil.format("&cMap by id " + maps[0] + " not found!"));
+      return;
+    }
+    Map map = mapOptional.get();
+    LobbyManager.getInstance().forceGenerateLobby(map, Gamemode.CTF);
   }
 
   @Subcommand("reload")

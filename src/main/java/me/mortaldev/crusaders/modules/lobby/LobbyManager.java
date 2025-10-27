@@ -158,14 +158,88 @@ public class LobbyManager {
                     closeLobby(lobby);
                   }
                 },
-                0,
-                20 * 15));
+                20 * 15, // Initial delay of 15 seconds before first check
+                20 * 15)); // Then check every 15 seconds
   }
 
   public void cancelDeleteTimer(Lobby lobby) {
     if (scheduledLobbies.containsKey(lobby)) {
       Bukkit.getScheduler().cancelTask(scheduledLobbies.remove(lobby));
     }
+  }
+
+  /**
+   * Force generates a lobby with a specific map.
+   *
+   * @param map The map to use for the lobby
+   * @param gamemode The gamemode for the lobby
+   * @param autoDelete Whether to automatically delete the lobby when empty
+   * @return The generated Lobby, or null if generation failed
+   */
+  public Lobby forceGenerateLobby(Map map, Gamemode gamemode, boolean autoDelete) {
+    if (map == null) {
+      Main.getInstance().getLogger().severe("Cannot generate lobby: Map is null");
+      return null;
+    }
+
+    String id = generateLobbyId();
+    Main.getInstance().getLogger().info("Force generating lobby " + id + " with map: " + map.getId());
+
+    World lobbyWorld = generateLobbyWorld(map, id);
+    if (lobbyWorld == null) {
+      Main.getInstance().getLogger().severe("Failed to generate lobby world for: " + id);
+      return null;
+    }
+
+    Lobby lobby = new Lobby(id, gamemode, map, lobbyWorld);
+    addLobby(lobby);
+    lobby.setStatus(LobbyStatus.OPEN);
+
+    if (autoDelete) {
+      startDeleteTimer(lobby);
+    }
+
+    Main.getInstance().getLogger().info("Successfully generated lobby: " + id + " (autoDelete: " + autoDelete + ")");
+    return lobby;
+  }
+
+  /**
+   * Force generates a lobby with a specific map (with auto-delete enabled).
+   *
+   * @param map The map to use for the lobby
+   * @param gamemode The gamemode for the lobby
+   * @return The generated Lobby, or null if generation failed
+   */
+  public Lobby forceGenerateLobby(Map map, Gamemode gamemode) {
+    return forceGenerateLobby(map, gamemode, true);
+  }
+
+  /**
+   * Force generates a lobby with a specific map ID.
+   *
+   * @param mapId The ID of the map to use
+   * @param gamemode The gamemode for the lobby
+   * @param autoDelete Whether to automatically delete the lobby when empty
+   * @return The generated Lobby, or null if map not found or generation failed
+   */
+  public Lobby forceGenerateLobby(String mapId, Gamemode gamemode, boolean autoDelete) {
+    Optional<Map> mapOptional = MapManager.getInstance().getByID(mapId);
+    if (mapOptional.isEmpty()) {
+      Main.getInstance().getLogger().severe("Cannot generate lobby: Map '" + mapId + "' not found");
+      return null;
+    }
+    return forceGenerateLobby(mapOptional.get(), gamemode, autoDelete);
+  }
+
+  /**
+   * Force generates a lobby with a specific map ID (with auto-delete enabled).
+   *
+   * @param mapId The ID of the map to use
+   * @param gamemode The gamemode for the lobby
+   * @return The generated Lobby, or null if map not found or generation failed
+   */
+  public Lobby forceGenerateLobby(String mapId, Gamemode gamemode) {
+    return forceGenerateLobby(mapId, gamemode, true);
   }
 
   private Lobby generateLobby(Gamemode gamemode) {

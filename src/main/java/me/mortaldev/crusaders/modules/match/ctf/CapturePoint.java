@@ -642,7 +642,8 @@ public class CapturePoint {
         baseAmplifier = existingEffect.getAmplifier();
       }
 
-      PotionEffect effect = new PotionEffect(type.getEffectType(), duration, baseAmplifier, false, true, true);
+      // ambient = false, particles = false (hidden), icon = true (show in inventory)
+      PotionEffect effect = new PotionEffect(type.getEffectType(), duration, baseAmplifier, false, false, true);
       player.addPotionEffect(effect);
     }
   }
@@ -657,13 +658,40 @@ public class CapturePoint {
       return;
     }
 
-    // Remove the specific buff from all team members
+    // Remove the capture point buff, but restore kit effects if they had them
     for (Player player : teamPlayers) {
       if (player == null || !player.isOnline()) {
         continue;
       }
 
+      PotionEffect currentEffect = player.getPotionEffect(type.getEffectType());
+      if (currentEffect == null) {
+        continue; // No effect to remove
+      }
+
+      // Check if they have a boosted effect (amplifier > 0 means they likely had a base kit effect)
+      // We need to restore their original kit effect
       player.removePotionEffect(type.getEffectType());
+
+      // Re-apply the kit effect by re-equipping their class
+      // This should be handled by the match's equipClass method
+      // For now, we'll check if they had an amplifier > 0 and restore the base level
+      if (currentEffect.getAmplifier() > 0) {
+        // They had a boosted effect, restore to base level (amplifier - 1)
+        // Use very long duration to indicate it's a kit effect
+        int baseDuration = Integer.MAX_VALUE; // Infinite duration for kit effects
+        int baseAmplifier = currentEffect.getAmplifier() - 1;
+
+        PotionEffect kitEffect = new PotionEffect(
+            type.getEffectType(),
+            baseDuration,
+            baseAmplifier,
+            false,
+            false,
+            true);
+        player.addPotionEffect(kitEffect);
+      }
+      // If amplifier was 0, they had no base kit effect, so just remove it completely
     }
   }
 

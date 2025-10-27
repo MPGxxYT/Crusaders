@@ -232,6 +232,9 @@ public final class Main extends JavaPlugin {
     LobbyManager.getInstance().init();
     UltimateManager.getInstance().init();
 
+    // Start world time and weather controller
+    startWorldController();
+
     // COMMANDS
     commandManager
         .getCommandCompletions()
@@ -308,5 +311,26 @@ public final class Main extends JavaPlugin {
       }
     }
     log("Successfully registered " + count + " listeners.");
+  }
+
+  private void startWorldController() {
+    // Keep all worlds at day time and clear weather
+    // Run every 100 ticks (5 seconds)
+    Bukkit.getScheduler().runTaskTimer(this, () -> {
+      for (World world : Bukkit.getWorlds()) {
+        // Set time to day (1000 = early morning, 6000 = noon)
+        if (world.getTime() < 0 || world.getTime() > 12000) {
+          world.setTime(1000);
+        }
+
+        // Keep weather clear
+        if (world.hasStorm()) {
+          world.setStorm(false);
+        }
+        if (world.isThundering()) {
+          world.setThundering(false);
+        }
+      }
+    }, 0L, 100L);
   }
 }

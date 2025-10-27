@@ -16,8 +16,20 @@ import org.bukkit.event.entity.*;
 import org.bukkit.event.player.PlayerDropItemEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerItemDamageEvent;
+import org.bukkit.event.weather.WeatherChangeEvent;
 
 public class GlobalListener implements Listener {
+
+  @EventHandler
+  public void onWeatherChange(WeatherChangeEvent event) {
+    // Only cancel if weather is changing TO rain/storm (not clearing)
+    if (event.toWeatherState()) {
+      event.setCancelled(true);
+    }
+    // Ensure world stays clear
+    event.getWorld().setStorm(false);
+    event.getWorld().setThundering(false);
+  }
 
   @EventHandler
   public void onLeafDeacy(LeavesDecayEvent event) {

@@ -20,6 +20,7 @@ import org.bukkit.entity.Projectile;
 import org.bukkit.event.Event;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
+import org.bukkit.event.block.Action;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
@@ -30,6 +31,7 @@ import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerSwapHandItemsEvent;
 import org.bukkit.event.player.PlayerToggleSneakEvent;
 
+import java.text.NumberFormat;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -81,14 +83,16 @@ public class CTFListener implements Listener {
       }
       phase.setFlagHolder(player);
       clickedBlock.setBlockData(Bukkit.createBlockData(Material.AIR));
+      phase.cancelFlagAutoReturnTimer(team);
     } else if (blockType == Material.RED_BANNER) {
       if (team == CTFTeam.RED) {
         return;
       }
       phase.setFlagHolder(player);
       clickedBlock.setBlockData(Bukkit.createBlockData(Material.AIR));
+      phase.cancelFlagAutoReturnTimer(team);
     } else {
-      if (phase.isFlagHolder(player).isPresent()) {
+      if (phase.isFlagHolder(player).isPresent() && event.getAction() == Action.RIGHT_CLICK_BLOCK) {
         Location location = filterPlacementLocation(event.getBlockFace(), clickedBlock);
         if (location == null) {
           return;
@@ -99,8 +103,10 @@ public class CTFListener implements Listener {
         CTFTeam opposingPlayerTeam = ctfMatch.getOpposingPlayerTeam(player);
         phase.setFlagStatus(FlagStatus.DROPPED, opposingPlayerTeam);
         phase.placeFlag(location, opposingPlayerTeam);
+        phase.createDroppedFlagTextDisplay(opposingPlayerTeam, location);
         phase.clearFlagDisplay(opposingPlayerTeam);
         phase.clearFlagHolder(opposingPlayerTeam);
+        phase.startFlagAutoReturnTimer(opposingPlayerTeam, location);
       }
     }
     lastBlockInteraction.put(player.getUniqueId(), System.currentTimeMillis());
@@ -208,9 +214,8 @@ public class CTFListener implements Listener {
         .isSimilar(event.getItem().getItemStack())) {
       // Animation on pickup
       lobby.getButtonManager().trackButton(player, "ultDiamond");
-      player
-          .playSound(
-              player.getLocation(), Sound.BLOCK_CHISELED_BOOKSHELF_PICKUP_ENCHANTED, 2.0f, 0.75f);
+      player.playSound(
+          player.getLocation(), Sound.BLOCK_CHISELED_BOOKSHELF_PICKUP_ENCHANTED, 2.0f, 0.75f);
       phase.setUltimateHolder(player);
       player.sendMessage(TextUtil.format("&3You picked up the &lUltimate Perk&3!"));
       player.sendActionBar(TextUtil.format("&3You picked up the &lUltimate Perk&3!"));
@@ -298,7 +303,13 @@ public class CTFListener implements Listener {
         phase.dropUltimate(player);
       }
       phase.dropFlag(player);
-      player.showTitle(Title.title(TextUtil.format("&c&lYou Died!"), TextUtil.format("&f&oBetter luck next time."), 3, 25, 2));
+      player.showTitle(
+          Title.title(
+              TextUtil.format("&c&lYou Died!"),
+              TextUtil.format("&f&oBetter luck next time."),
+              3,
+              25,
+              2));
 
       // player has died, get attacker from assist tracking system.
       // Last hit is considered final killer, player that caused the most damage is called assist
@@ -314,19 +325,25 @@ public class CTFListener implements Listener {
       // Build and send death message
       Component deathMessage;
       if (killer != null) {
+        int killerHealth = (int) Math.ceil(killer.getHealth() / 2);
         if (assist != null) {
+          int assistHealth = (int) Math.ceil(assist.getHealth() / 2);
           deathMessage =
               TextUtil.format(
                   killerTeam.getColorCode()
                       + "&l"
                       + killer.getName()
+                      + " ❤"
+                      + killerHealth
                       + " &7killed "
                       + victimTeam.getColorCode()
                       + "&l"
                       + player.getName()
                       + " &7(assisted by "
                       + killerTeam.getColorCode()
-                      + assist
+                      + assist.getName()
+                      + " ❤"
+                      + assistHealth
                       + "&7)");
         } else {
           deathMessage =
@@ -334,15 +351,35 @@ public class CTFListener implements Listener {
                   killerTeam.getColorCode()
                       + "&l"
                       + killer.getName()
+                      + " ❤"
+                      + killerHealth
                       + " &7killed "
                       + victimTeam.getColorCode()
                       + "&l"
                       + player.getName());
         }
       } else {
-        deathMessage =
-            TextUtil.format(
-                victimTeam.getColorCode() + "&l" + player.getName() + " &7died of natural causes.");
+        if (assist != null) {
+          int assistHealth = (int) Math.ceil(assist.getHealth() / 2);
+          deathMessage =
+              TextUtil.format(
+                  killerTeam.getColorCode()
+                      + "&l"
+                      + assist.getName()
+                      + " ❤"
+                      + assistHealth
+                      + " &7killed "
+                      + victimTeam.getColorCode()
+                      + "&l"
+                      + player.getName());
+        } else {
+          deathMessage =
+              TextUtil.format(
+                  victimTeam.getColorCode()
+                      + "&l"
+                      + player.getName()
+                      + " &7died of natural causes.");
+        }
       }
 
       lobby.getWorld().sendMessage(deathMessage);

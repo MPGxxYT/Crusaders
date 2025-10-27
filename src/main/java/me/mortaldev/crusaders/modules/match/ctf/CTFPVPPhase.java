@@ -68,6 +68,17 @@ public class CTFPVPPhase implements IMatchPhase<CTFMatch>, ISidebarContext {
   private BukkitTask capturePointTask;
   private BukkitTask buffApplicationTask;
 
+  // Flag return mechanics
+  private final Map<CTFTeam, Location> droppedFlagLocations = new HashMap<>();
+  private final Map<CTFTeam, BukkitTask> flagAutoReturnTasks = new HashMap<>();
+  private final Map<CTFTeam, AtomicInteger> flagAutoReturnTimers = new HashMap<>();
+  private final Map<UUID, Integer> playerSneakTimers = new HashMap<>();
+  private final Map<UUID, BukkitTask> playerSneakTasks = new HashMap<>();
+  private BukkitTask flagReturnCheckTask;
+  private BukkitTask flagIdleAnimationTask;
+  private final Map<CTFTeam, List<BlockDisplay>> teamSpawnGlowingDisplays = new HashMap<>();
+  private final Map<CTFTeam, org.bukkit.entity.TextDisplay> droppedFlagTextDisplays = new HashMap<>();
+
   public CTFPVPPhase() {}
 
   @Override
@@ -107,6 +118,8 @@ public class CTFPVPPhase implements IMatchPhase<CTFMatch>, ISidebarContext {
     match.setAllowPVP(true);
     beginUltimateTimer(match);
     beginCapturePointTracking(match);
+    startFlagReturnCheckTask();
+    startFlagIdleAnimation();
   }
 
   public void prepBoard(CTFMatch match) {
@@ -117,11 +130,17 @@ public class CTFPVPPhase implements IMatchPhase<CTFMatch>, ISidebarContext {
         Placeholder.RED_FLAG_STATUS, redTeamFlag.getColorCode() + "&l" + redTeamFlag.getName());
     placeholderData.updateData(
         Placeholder.BLUE_FLAG_STATUS, blueTeamFlag.getColorCode() + "&l" + blueTeamFlag.getName());
-    placeholderData.updateData(Placeholder.CAPTURE_POINT_STATUS_1, capturePoint1.getStatus().getName());
-    placeholderData.updateData(Placeholder.CAPTURE_POINT_STATUS_2, capturePoint2.getStatus().getName());
+    placeholderData.updateData(
+        Placeholder.CAPTURE_POINT_STATUS_1, capturePoint1.getStatus().getName());
+    placeholderData.updateData(
+        Placeholder.CAPTURE_POINT_STATUS_2, capturePoint2.getStatus().getName());
     placeholderData.updateData(Placeholder.CAPTURE_POINT_TYPE_1, capturePoint1.getType().getName());
     placeholderData.updateData(Placeholder.CAPTURE_POINT_TYPE_2, capturePoint2.getType().getName());
-    match.getLobby().getPlayers().forEach(sidebarGroup::addPlayer);
+    match.getLobby().getPlayers().forEach(player -> {
+      sidebarGroup.addPlayer(player);
+      // Re-apply team formatting after sidebar sets a new scoreboard
+      match.setupPlayerTeamFormatting(player);
+    });
   }
 
   // ========== Flag Holder Management ==========
@@ -146,6 +165,13 @@ public class CTFPVPPhase implements IMatchPhase<CTFMatch>, ISidebarContext {
     }
     startTrackingFlagHolder(player);
     setFlagDisplay(player, opposingTeam);
+
+    // Remove text display when flag is picked up
+    removeDroppedFlagTextDisplay(opposingTeam);
+
+    // Cancel auto-return timer when flag is picked up
+    droppedFlagLocations.remove(opposingTeam);
+    cancelFlagAutoReturnTimer(opposingTeam);
   }
 
   public void clearFlagHolder(CTFTeam team) {
@@ -190,12 +216,30 @@ public class CTFPVPPhase implements IMatchPhase<CTFMatch>, ISidebarContext {
           .getWorld()
           .sendMessage(
               TextUtil.format(
-                  team.getColorCode() + team.getName() + " Flag&f has been &2&lRETURNED&f."));
-      // play sound to indicate as well
+                  team.getColorCode() +"&l"+ team.getName() + " Flag&f has been &2&lRETURNED&f."));
+      playFlagReturnSound(flagSpawnLocation);
+      playFlagReturnAnimation(flagSpawnLocation, team);
     }
+
+    // Clear the old dropped flag block if it exists
+    Location droppedLocation = droppedFlagLocations.get(team);
+    if (droppedLocation != null && droppedLocation.getWorld() != null) {
+      Block droppedBlock = droppedLocation.getBlock();
+      if (droppedBlock.getType() == team.getFlagMaterial()) {
+        droppedBlock.setType(Material.AIR);
+      }
+    }
+
+    // Remove text display for dropped flag
+    removeDroppedFlagTextDisplay(team);
+
     Location ultLocation = ultSpawn.getLocation();
     BlockFace face = getBlockFaceFromDirection(ultLocation, flagSpawnLocation);
     placeFlag(flagSpawnLocation, face, team);
+
+    // Clear dropped flag data and cancel auto-return timer
+    droppedFlagLocations.remove(team);
+    cancelFlagAutoReturnTimer(team);
   }
 
   public void placeFlag(Location location, CTFTeam team) {
@@ -246,6 +290,12 @@ public class CTFPVPPhase implements IMatchPhase<CTFMatch>, ISidebarContext {
     clearFlagHolder(team);
     setFlagStatus(FlagStatus.DROPPED, team);
     placeFlag(dropLocation, face, team);
+
+    // Add text display above the dropped flag
+    createDroppedFlagTextDisplay(team, dropLocation);
+
+    // Start auto-return timer (which also stores the dropped flag location)
+    startFlagAutoReturnTimer(team, dropLocation);
   }
 
   public void setFlagStatus(FlagStatus status, CTFTeam team) {
@@ -637,9 +687,17 @@ public class CTFPVPPhase implements IMatchPhase<CTFMatch>, ISidebarContext {
     // Cancel existing tracker if one exists
     stopTrackingFlagHolder(player);
 
+    // Get player's team to make their spawn glow
+    CTFTeam playerTeam = match.getPlayerTeam(player);
+    if (playerTeam != null) {
+      makeSpawnGlow(playerTeam, player, true);
+    }
+
     // Create new tracker for this flag holder
     BukkitTask tracker =
         new BukkitRunnable() {
+          int particleTick = 0;
+
           @Override
           public void run() {
             if (!player.isOnline()) {
@@ -655,6 +713,12 @@ public class CTFPVPPhase implements IMatchPhase<CTFMatch>, ISidebarContext {
             if (isScoring(player)) {
               playerScored(player);
             }
+
+            // Show spawn point particles to flag holder
+            if (playerTeam != null) {
+              particleTick++;
+              showSpawnPointParticles(playerTeam, player, particleTick);
+            }
           }
         }.runTaskTimer(Main.getInstance(), 0L, 5L); // Check every 5 ticks (4 times per second)
 
@@ -665,23 +729,21 @@ public class CTFPVPPhase implements IMatchPhase<CTFMatch>, ISidebarContext {
     switch (team) {
       case RED -> {
         CTFScore nextScore = redTeamScore.nextScore();
-        if (nextScore == CTFScore.THREE) {
-          teamWin(team);
-          return;
-        }
         redTeamScore = nextScore;
         placeholderData.updateData(Placeholder.RED_SCORE, redTeamScore.getText());
         sidebarGroup.updateAll(Placeholder.RED_SCORE, redTeamScore.getText());
+        if (nextScore == CTFScore.THREE) {
+          teamWin(team);
+        }
       }
       case BLUE -> {
         CTFScore nextScore = blueTeamScore.nextScore();
-        if (nextScore == CTFScore.THREE) {
-          teamWin(team);
-          return;
-        }
         blueTeamScore = nextScore;
         placeholderData.updateData(Placeholder.BLUE_SCORE, blueTeamScore.getText());
         sidebarGroup.updateAll(Placeholder.BLUE_SCORE, blueTeamScore.getText());
+        if (nextScore == CTFScore.THREE) {
+          teamWin(team);
+        }
       }
     }
   }
@@ -796,6 +858,12 @@ public class CTFPVPPhase implements IMatchPhase<CTFMatch>, ISidebarContext {
       tracker.cancel();
     }
     lastSafeLocations.remove(playerId);
+
+    // Remove spawn glow effect
+    CTFTeam playerTeam = match.getPlayerTeam(player);
+    if (playerTeam != null) {
+      removeSpawnGlow(playerTeam);
+    }
   }
 
   private boolean isSafeLocation(Location loc) {
@@ -812,6 +880,265 @@ public class CTFPVPPhase implements IMatchPhase<CTFMatch>, ISidebarContext {
         && blockType != Material.WATER
         && blockType != Material.LAVA
         && loc.getY() > 0; // Not in the void
+  }
+
+  // ========== Dropped Flag Text Display ==========
+
+  public void createDroppedFlagTextDisplay(CTFTeam team, Location flagLocation) {
+    if (flagLocation == null || flagLocation.getWorld() == null) {
+      return;
+    }
+
+    // Remove any existing text display for this team
+    removeDroppedFlagTextDisplay(team);
+
+    World world = flagLocation.getWorld();
+    Location textLocation = flagLocation.clone().add(0.5, 2.5, 0.5); // Above the flag
+
+    org.bukkit.entity.TextDisplay textDisplay =
+        world.spawn(
+            textLocation,
+            org.bukkit.entity.TextDisplay.class,
+            display -> {
+              // Set the text content
+              display.text(TextUtil.format("&7&o[hold sneak to return]"));
+
+              // Configure display properties
+              display.setBillboard(Display.Billboard.CENTER); // Always face the player
+              display.setAlignment(org.bukkit.entity.TextDisplay.TextAlignment.CENTER);
+              display.setBackgroundColor(Color.fromARGB(100, 0, 0, 0)); // Semi-transparent black background
+              display.setSeeThrough(false); // Don't show through walls
+              display.setViewRange(32.0f); // Visible from 32 blocks away
+              display.setBrightness(new Display.Brightness(15, 15)); // Full brightness
+            });
+
+    droppedFlagTextDisplays.put(team, textDisplay);
+  }
+
+  public void removeDroppedFlagTextDisplay(CTFTeam team) {
+    org.bukkit.entity.TextDisplay textDisplay = droppedFlagTextDisplays.remove(team);
+    if (textDisplay != null && !textDisplay.isDead()) {
+      textDisplay.remove();
+    }
+  }
+
+  // ========== Spawn Point Visual Effects ==========
+
+  private void makeSpawnGlow(CTFTeam team, Player flagHolder, boolean glow) {
+    Location spawnLocation = getTeamSpawn(team);
+    if (spawnLocation == null || spawnLocation.getWorld() == null) {
+      return;
+    }
+
+    if (glow) {
+      if (flagHolder == null) {
+        return; // No flag holder provided
+      }
+
+      // Remove any existing glow displays
+      removeSpawnGlow(team);
+
+      World world = spawnLocation.getWorld();
+      List<BlockDisplay> glowingDisplays = new ArrayList<>();
+      int radius = 1;
+
+      // Find solid blocks around spawn and create glowing BlockDisplay copies
+      for (int x = -radius; x <= radius; x++) {
+        for (int y = -radius; y <= radius; y++) {
+          for (int z = -radius; z <= radius; z++) {
+            Block block = spawnLocation.clone().add(x, y, z).getBlock();
+            if (block.getType().isSolid() && block.getType() != Material.AIR) {
+              // Create a BlockDisplay at the same location as the block
+              Location displayLoc = block.getLocation();
+
+              BlockDisplay blockDisplay = world.spawn(
+                  displayLoc,
+                  BlockDisplay.class,
+                  display -> {
+                    // Set the block data to match the actual block
+                    display.setBlock(block.getBlockData());
+
+                    // Make it glow
+                    display.setGlowing(true);
+                    display.setGlowColorOverride(team.getColor());
+
+                    // Set brightness to full
+                    display.setBrightness(new Display.Brightness(15, 15));
+
+                    // Set view range
+                    display.setViewRange(64.0f);
+
+                    // No transformation needed - default is 1x1x1 block size
+                  });
+
+              // Hide the glowing block from everyone EXCEPT the flag holder
+              for (Player p : match.getLobby().getPlayers()) {
+                if (!p.equals(flagHolder)) {
+                  p.hideEntity(Main.getInstance(), blockDisplay);
+                }
+              }
+
+              glowingDisplays.add(blockDisplay);
+            }
+          }
+        }
+      }
+
+      teamSpawnGlowingDisplays.put(team, glowingDisplays);
+    } else {
+      // Remove glow effect
+      removeSpawnGlow(team);
+    }
+  }
+
+  private void removeSpawnGlow(CTFTeam team) {
+    List<BlockDisplay> displays = teamSpawnGlowingDisplays.remove(team);
+    if (displays != null) {
+      for (BlockDisplay display : displays) {
+        if (display != null && !display.isDead()) {
+          display.remove();
+        }
+      }
+    }
+  }
+
+  private void showSpawnPointParticles(CTFTeam team, Player player, int tick) {
+    Location spawnLocation = getTeamSpawn(team);
+    if (spawnLocation == null || spawnLocation.getWorld() == null) {
+      return;
+    }
+
+    World world = spawnLocation.getWorld();
+    Location center = spawnLocation.clone().add(0.5, 0, 0.5);
+
+    // Create a spiral particle effect rising from the spawn point
+    double angle = tick * 0.3;
+    double height = (tick % 40) * 0.1; // Rise up to 4 blocks over 40 ticks, then reset
+    double radius = 1.5;
+
+    for (int i = 0; i < 2; i++) {
+      double spiralAngle = angle + (i * Math.PI);
+      double x = center.getX() + Math.cos(spiralAngle) * radius;
+      double z = center.getZ() + Math.sin(spiralAngle) * radius;
+      double y = center.getY() + height;
+
+      Location particleLoc = new Location(world, x, y, z);
+
+      // Use team colors for particles
+      Color color = team.getColor();
+      world.spawnParticle(
+          Particle.DUST,
+          particleLoc,
+          1,
+          0,
+          0,
+          0,
+          0,
+          new Particle.DustOptions(color, 1.2f));
+    }
+
+    // Add a beacon-like beam every 20 ticks (1 second)
+    if (tick % 20 == 0) {
+      for (int i = 0; i < 10; i++) {
+        Location beamLoc = center.clone().add(0, i * 0.5, 0);
+        world.spawnParticle(
+            Particle.END_ROD,
+            beamLoc,
+            1,
+            0.1,
+            0.1,
+            0.1,
+            0);
+      }
+    }
+  }
+
+  // ========== Flag Idle Animation ==========
+
+  private void startFlagIdleAnimation() {
+    if (flagIdleAnimationTask != null && !flagIdleAnimationTask.isCancelled()) {
+      flagIdleAnimationTask.cancel();
+    }
+
+    flagIdleAnimationTask =
+        new BukkitRunnable() {
+          int tick = 0;
+
+          @Override
+          public void run() {
+            tick++;
+
+            // Animate flags in their home base
+            for (CTFTeam team : CTFTeam.values()) {
+              FlagStatus flagStatus =
+                  switch (team) {
+                    case RED -> redTeamFlag;
+                    case BLUE -> blueTeamFlag;
+                  };
+
+              // Only animate if flag is safe (at home base)
+              if (flagStatus == FlagStatus.SAFE) {
+                animateFlagAtHome(team, tick);
+              }
+            }
+          }
+        }.runTaskTimer(Main.getInstance(), 0L, 5L); // Run every 5 ticks
+  }
+
+  private void animateFlagAtHome(CTFTeam team, int tick) {
+    Template template = match.getLobby().getMap().getTemplate();
+    World world = match.getLobby().getWorld();
+    if (template == null || world == null) {
+      return;
+    }
+
+    TemplatePoint flagPoint = template.getPointWithWorld(team.getName().toLowerCase() + "Flag", world);
+    if (flagPoint == null) {
+      return;
+    }
+
+    Location flagLocation = flagPoint.getLocation();
+    if (flagLocation == null || flagLocation.getWorld() == null) {
+      return;
+    }
+
+    // Create a gentle swirling particle effect around the flag
+    double angle = tick * 0.15;
+    double radius = 0.8;
+    double heightOffset = Math.sin(tick * 0.1) * 0.2; // Gentle up/down motion
+
+    Location center = flagLocation.clone().add(0.5, 1.5 + heightOffset, 0.5);
+
+    // Spiral particles around the flag
+    for (int i = 0; i < 3; i++) {
+      double spiralAngle = angle + (i * (2 * Math.PI / 3));
+      double x = center.getX() + Math.cos(spiralAngle) * radius;
+      double z = center.getZ() + Math.sin(spiralAngle) * radius;
+      Location particleLoc = new Location(world, x, center.getY(), z);
+
+      Color color = team.getColor();
+      world.spawnParticle(
+          Particle.DUST,
+          particleLoc,
+          1,
+          0.05,
+          0.05,
+          0.05,
+          0,
+          new Particle.DustOptions(color, 1.0f));
+    }
+
+    // Add a subtle sparkle effect every second
+    if (tick % 20 == 0) {
+      world.spawnParticle(
+          Particle.END_ROD,
+          center,
+          3,
+          0.3,
+          0.3,
+          0.3,
+          0.02);
+    }
   }
 
   // ========== Helper Methods ==========
@@ -954,6 +1281,367 @@ public class CTFPVPPhase implements IMatchPhase<CTFMatch>, ISidebarContext {
             });
   }
 
+  // ========== Flag Return Mechanics ==========
+
+  public void startFlagAutoReturnTimer(CTFTeam team, Location dropLocation) {
+    // Cancel any existing timer for this team
+    cancelFlagAutoReturnTimer(team);
+
+    if (dropLocation == null || dropLocation.getWorld() == null) {
+      return;
+    }
+
+    // Store the dropped flag location
+    droppedFlagLocations.put(team, dropLocation);
+
+    final int returnTimeSeconds = 15; // Total duration
+    final int returnTimeTicks = returnTimeSeconds * 20; // 300 ticks
+    final AtomicInteger ticksRemaining = new AtomicInteger(returnTimeTicks);
+
+    // Store the timer reference so we can check remaining time
+    flagAutoReturnTimers.put(team, ticksRemaining);
+
+    BukkitTask autoReturnTask =
+        new BukkitRunnable() {
+          @Override
+          public void run() {
+            int currentTicksLeft = ticksRemaining.get();
+            int secondsLeft = currentTicksLeft / 20;
+
+            // Only show the ground circle if there are 3+ seconds remaining
+            if (secondsLeft >= 3) {
+              showFlagReturnGroundCircle(team, dropLocation);
+            }
+
+            // Only show the top particles and play sound on the second (every 1s)
+            if (currentTicksLeft % 20 == 0) {
+              showFlagReturnTopParticles(team, dropLocation, secondsLeft);
+            }
+
+            // Return the flag when timer expires
+            if (currentTicksLeft <= 0) {
+              returnFlag(team, true);
+              this.cancel();
+              flagAutoReturnTasks.remove(team);
+              flagAutoReturnTimers.remove(team);
+            }
+
+            // Decrement by 10 ticks for the next run
+            ticksRemaining.addAndGet(-10);
+          }
+        }.runTaskTimer(Main.getInstance(), 10L, 10L); // Run every half-second (10 ticks)
+
+    flagAutoReturnTasks.put(team, autoReturnTask);
+  }
+
+  public void cancelFlagAutoReturnTimer(CTFTeam team) {
+    if (!flagAutoReturnTasks.containsKey(team)) {
+      return;
+    }
+    BukkitTask task = flagAutoReturnTasks.remove(team);
+    if (task != null && !task.isCancelled()) {
+      task.cancel();
+    }
+    flagAutoReturnTimers.remove(team);
+  }
+
+  private void showFlagReturnTopParticles(
+      CTFTeam team, Location flagLocation, int secondsRemaining) {
+    if (flagLocation == null || flagLocation.getWorld() == null) {
+      return;
+    }
+
+    World world = flagLocation.getWorld();
+
+    Particle particleType = team == CTFTeam.RED ? Particle.FLAME : Particle.SOUL_FIRE_FLAME;
+    Location particleLoc = flagLocation.clone().add(0.5, 1.8, 0.5);
+
+    // Create a tight ring of 15 particles, one disappears each second
+    double topRadius = 0.6; // Smaller and tighter radius
+    for (int i = 0; i < secondsRemaining; i++) {
+      double angle = (i / 15.0) * 2 * Math.PI;
+      double x = particleLoc.getX() + Math.cos(angle) * topRadius;
+      double z = particleLoc.getZ() + Math.sin(angle) * topRadius;
+      Location ringLoc = new Location(world, x, particleLoc.getY(), z);
+
+      world.spawnParticle(particleType, ringLoc, 3, 0.02, 0.02, 0.02, 0);
+    }
+
+    // Play warning sound when time is running low
+    if (secondsRemaining > 0 && secondsRemaining <= 5) {
+      world.playSound(
+          flagLocation, Sound.BLOCK_NOTE_BLOCK_HAT, 0.5f, 1.0f + (5 - secondsRemaining) * 0.2f);
+    }
+  }
+
+  private void showFlagReturnGroundCircle(CTFTeam team, Location flagLocation) {
+    if (flagLocation == null || flagLocation.getWorld() == null) {
+      return;
+    }
+
+    World world = flagLocation.getWorld();
+    // Draw a circle at the base showing the sneak radius (2 blocks)
+    Location baseLoc = flagLocation.clone().add(0.5, 0.1, 0.5);
+    double sneakRadius = 2.0;
+    int circlePoints = 20;
+
+    for (int i = 0; i < circlePoints; i++) {
+      double angle = (i / (double) circlePoints) * 2 * Math.PI;
+      double x = baseLoc.getX() + Math.cos(angle) * sneakRadius;
+      double z = baseLoc.getZ() + Math.sin(angle) * sneakRadius;
+      Location circleLoc = new Location(world, x, baseLoc.getY(), z);
+
+      // Use green particles for the sneak radius indicator
+      world.spawnParticle(
+          Particle.DUST, circleLoc, 1, 0, 0, 0, 0, new Particle.DustOptions(team.getColor(), 1));
+    }
+  }
+
+  private void playFlagReturnAnimation(Location location, CTFTeam team) {
+    if (location == null || location.getWorld() == null) {
+      return;
+    }
+
+    World world = location.getWorld();
+    Location center = location.clone().add(0.5, 0, 0.5);
+
+    // Create an upward spiral of particles
+    new BukkitRunnable() {
+      int ticks = 0;
+      final int maxTicks = 30; // 1.5 seconds
+
+      @Override
+      public void run() {
+        if (ticks >= maxTicks) {
+          // Final burst at the end
+          Color color = team == CTFTeam.RED ? org.bukkit.Color.RED : org.bukkit.Color.BLUE;
+          for (int i = 0; i < 20; i++) {
+            double angle = (i / 20.0) * 2 * Math.PI;
+            double radius = 1.0;
+            double x = center.getX() + Math.cos(angle) * radius;
+            double z = center.getZ() + Math.sin(angle) * radius;
+            Location burstLoc = new Location(world, x, center.getY() + 1, z);
+
+            world.spawnParticle(
+                Particle.DUST, burstLoc, 3, 0.1, 0.1, 0.1, new Particle.DustOptions(color, 1.2f));
+          }
+          world.spawnParticle(
+              Particle.FIREWORK, center.clone().add(0, 1, 0), 10, 0.3, 0.3, 0.3, 0.1);
+
+          this.cancel();
+          return;
+        }
+
+        // Spiral particles moving upward
+        double height = (ticks / (double) maxTicks) * 2.5;
+        double angle = ticks * 0.5;
+
+        for (int i = 0; i < 2; i++) {
+          double spiralAngle = angle + (i * Math.PI);
+          double radius = 0.5 + (height * 0.2);
+          double x = center.getX() + Math.cos(spiralAngle) * radius;
+          double z = center.getZ() + Math.sin(spiralAngle) * radius;
+          Location spiralLoc = new Location(world, x, center.getY() + height, z);
+
+          Color color = team == CTFTeam.RED ? org.bukkit.Color.RED : org.bukkit.Color.BLUE;
+          world.spawnParticle(
+              Particle.DUST, spiralLoc, 1, 0.05, 0.05, 0.05, new Particle.DustOptions(color, 1.0f));
+        }
+
+        ticks++;
+      }
+    }.runTaskTimer(Main.getInstance(), 0L, 1L);
+  }
+
+  private void playFlagReturnSound(Location location) {
+    if (location == null || location.getWorld() == null) {
+      return;
+    }
+
+    World world = location.getWorld();
+
+    // Play a distinct "return" sound with a magical chime
+    world.playSound(location, Sound.ITEM_TRIDENT_RETURN, 1.2f, 1.0f);
+    world.playSound(location, Sound.BLOCK_AMETHYST_BLOCK_CHIME, 1.0f, 1.2f);
+
+    // Delayed sparkle for emphasis
+    Bukkit.getScheduler()
+        .scheduleSyncDelayedTask(
+            Main.getInstance(),
+            () -> {
+              world.playSound(location, Sound.ENTITY_FIREWORK_ROCKET_TWINKLE, 0.8f, 1.5f);
+            },
+            8L);
+  }
+
+  public void startFlagReturnCheckTask() {
+    if (flagReturnCheckTask != null && !flagReturnCheckTask.isCancelled()) {
+      flagReturnCheckTask.cancel();
+    }
+
+    flagReturnCheckTask =
+        new BukkitRunnable() {
+          @Override
+          public void run() {
+            // Check each team's dropped flag
+            for (CTFTeam team : CTFTeam.values()) {
+              Location flagLocation = droppedFlagLocations.get(team);
+              if (flagLocation == null) {
+                continue;
+              }
+
+              FlagStatus flagStatus =
+                  switch (team) {
+                    case RED -> redTeamFlag;
+                    case BLUE -> blueTeamFlag;
+                  };
+
+              // Only check if flag is actually dropped
+              if (flagStatus != FlagStatus.DROPPED) {
+                continue;
+              }
+
+              // Check for sneaking teammates near the flag
+              for (Player player : match.getLobby().getPlayers()) {
+                if (!player.isOnline() || !player.isSneaking()) {
+                  // Player stopped sneaking, reset their timer
+                  if (playerSneakTimers.containsKey(player.getUniqueId())) {
+                    cancelPlayerSneakTimer(player);
+                  }
+                  continue;
+                }
+
+                // Skip spectators
+                if (spectatorCameraManager != null && spectatorCameraManager.isSpectating(player)) {
+                  continue;
+                }
+
+                CTFTeam playerTeam = match.getPlayerTeam(player);
+                if (playerTeam != team) {
+                  // Not their team's flag
+                  continue;
+                }
+
+                // Check remaining time on auto-return timer
+                AtomicInteger timerRef = flagAutoReturnTimers.get(team);
+                if (timerRef != null) {
+                  int ticksRemaining = timerRef.get();
+                  int secondsRemaining = ticksRemaining / 20;
+
+                  // Prevent sneak returning if less than 3 seconds remain
+                  if (secondsRemaining < 3) {
+                    // Cancel any ongoing sneak timer
+                    if (playerSneakTimers.containsKey(player.getUniqueId())) {
+                      cancelPlayerSneakTimer(player);
+                    }
+                    continue;
+                  }
+                }
+
+                // Check if player is close enough to the flag (2 block radius)
+                double distance = player.getLocation().distance(flagLocation);
+                if (distance <= 2.0) {
+                  startPlayerSneakTimer(player, team, flagLocation);
+                } else {
+                  // Player moved away, cancel their timer
+                  if (playerSneakTimers.containsKey(player.getUniqueId())) {
+                    cancelPlayerSneakTimer(player);
+                  }
+                }
+              }
+            }
+          }
+        }.runTaskTimer(Main.getInstance(), 0L, 5L); // Check every 5 ticks
+  }
+
+  private void startPlayerSneakTimer(Player player, CTFTeam team, Location flagLocation) {
+    UUID playerId = player.getUniqueId();
+
+    // Initialize timer if not already tracking
+    if (!playerSneakTimers.containsKey(playerId)) {
+      playerSneakTimers.put(playerId, 0);
+
+      // Start a task to increment the timer
+      BukkitTask timerTask =
+          new BukkitRunnable() {
+            @Override
+            public void run() {
+              if (!player.isOnline()
+                  || !player.isSneaking()
+                  || player.getLocation().distance(flagLocation) > 2.0) {
+                // Player stopped sneaking or moved away, cancel timer
+                cancelPlayerSneakTimer(player);
+                this.cancel();
+                return;
+              }
+
+              int currentTime = playerSneakTimers.getOrDefault(playerId, 0);
+              currentTime += 5; // Increment by 5 ticks (0.25 seconds)
+              playerSneakTimers.put(playerId, currentTime);
+
+              // Show progress with action bar progress bar and particles
+              // 3 seconds * 4 blocks per second = 12 total blocks
+              // Fills 1 block every 5 ticks (quarter second)
+              int totalBars = 12;
+              int filledBars = currentTime / 5; // Every 5 ticks = 1 filled bar
+              int emptyBars = totalBars - filledBars;
+
+              StringBuilder progressBar = new StringBuilder();
+              if (filledBars < totalBars) {
+                // Create progress bar with format: &f[(team color)████████████&7████&f]
+                progressBar.append("&f[");
+                progressBar.append(team.getColorCode()); // Team color for filled bars
+                for (int i = 0; i < filledBars; i++) {
+                  progressBar.append("█");
+                }
+                progressBar.append("&7"); // Gray color for empty bars
+                for (int i = 0; i < emptyBars; i++) {
+                  progressBar.append("█");
+                }
+                progressBar.append("&f]");
+
+                player.sendActionBar(TextUtil.format(progressBar.toString()));
+
+                // Spawn progress particles
+                Color color = team == CTFTeam.RED ? org.bukkit.Color.RED : org.bukkit.Color.BLUE;
+                Location particleLoc = player.getLocation().add(0, 1, 0);
+                player
+                    .getWorld()
+                    .spawnParticle(
+                        Particle.DUST,
+                        particleLoc,
+                        3,
+                        0.3,
+                        0.3,
+                        0.3,
+                        new Particle.DustOptions(color, 0.8f));
+              }
+
+              // Check if 3 seconds have passed (60 ticks)
+              if (currentTime >= 60) {
+                // Return the flag!
+                player.sendActionBar(TextUtil.format(progressBar.toString()));
+                returnFlag(team, true);
+                cancelPlayerSneakTimer(player);
+                this.cancel();
+              }
+            }
+          }.runTaskTimer(Main.getInstance(), 5L, 5L); // Run every 5 ticks
+
+      playerSneakTasks.put(playerId, timerTask);
+    }
+  }
+
+  private void cancelPlayerSneakTimer(Player player) {
+    UUID playerId = player.getUniqueId();
+    playerSneakTimers.remove(playerId);
+
+    BukkitTask task = playerSneakTasks.remove(playerId);
+    if (task != null && !task.isCancelled()) {
+      task.cancel();
+    }
+  }
+
   // ========== Phase Lifecycle ==========
 
   @Override
@@ -1093,6 +1781,81 @@ public class CTFPVPPhase implements IMatchPhase<CTFMatch>, ISidebarContext {
       Main.severe("Error clearing spectator camera manager in CTFPVPPhase");
       e.printStackTrace();
     }
+
+    // Cancel flag return check task
+    if (flagReturnCheckTask != null) {
+      try {
+        if (!flagReturnCheckTask.isCancelled()) {
+          flagReturnCheckTask.cancel();
+        }
+      } catch (Exception e) {
+        Main.severe("Error cancelling flag return check task in CTFPVPPhase");
+        e.printStackTrace();
+      }
+      flagReturnCheckTask = null;
+    }
+
+    // Cancel flag idle animation task
+    if (flagIdleAnimationTask != null) {
+      try {
+        if (!flagIdleAnimationTask.isCancelled()) {
+          flagIdleAnimationTask.cancel();
+        }
+      } catch (Exception e) {
+        Main.severe("Error cancelling flag idle animation task in CTFPVPPhase");
+        e.printStackTrace();
+      }
+      flagIdleAnimationTask = null;
+    }
+
+    // Clear spawn glowing block displays
+    for (CTFTeam team : CTFTeam.values()) {
+      try {
+        removeSpawnGlow(team);
+      } catch (Exception e) {
+        Main.severe("Error removing spawn glow for team " + team + " in CTFPVPPhase");
+        e.printStackTrace();
+      }
+    }
+
+    // Clear all dropped flag text displays
+    for (CTFTeam team : CTFTeam.values()) {
+      try {
+        removeDroppedFlagTextDisplay(team);
+      } catch (Exception e) {
+        Main.severe("Error removing dropped flag text display for team " + team + " in CTFPVPPhase");
+        e.printStackTrace();
+      }
+    }
+
+    // Cancel all flag auto-return timers
+    for (BukkitTask task : flagAutoReturnTasks.values()) {
+      try {
+        if (task != null && !task.isCancelled()) {
+          task.cancel();
+        }
+      } catch (Exception e) {
+        Main.severe("Error cancelling flag auto-return task in CTFPVPPhase");
+        e.printStackTrace();
+      }
+    }
+    flagAutoReturnTasks.clear();
+    flagAutoReturnTimers.clear();
+
+    // Cancel all player sneak timers
+    for (BukkitTask task : playerSneakTasks.values()) {
+      try {
+        if (task != null && !task.isCancelled()) {
+          task.cancel();
+        }
+      } catch (Exception e) {
+        Main.severe("Error cancelling player sneak task in CTFPVPPhase");
+        e.printStackTrace();
+      }
+    }
+    playerSneakTasks.clear();
+    playerSneakTimers.clear();
+    droppedFlagLocations.clear();
   }
 
   // ========== Getters ==========

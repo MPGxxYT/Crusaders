@@ -68,6 +68,7 @@ public class UltimateManager {
    */
   public void init() {
     ultimates.add(new ZuesWrathUltimate());
+    ultimates.add(new BerserkerUltimate());
   }
 
   /**

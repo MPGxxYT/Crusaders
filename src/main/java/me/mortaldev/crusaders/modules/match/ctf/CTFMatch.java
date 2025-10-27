@@ -134,6 +134,9 @@ public class CTFMatch extends AbstractMatch<CTFMatch> {
       // Sort players into teams
       sortTeams();
 
+      // Setup team names and tab list
+      setupTeamNamesAndTab();
+
       // Equip all players with their selected classes
       lobby.getPlayers().forEach(this::equipClass);
 
@@ -302,6 +305,95 @@ public class CTFMatch extends AbstractMatch<CTFMatch> {
             + redTeam.size()
             + ", BLUE="
             + blueTeam.size());
+  }
+
+  /**
+   * Sets up team-colored names in tab, overhead, and chat, and organizes the tab list.
+   * This method adds teams to each player's scoreboard (which may be managed by the sidebar system).
+   */
+  private void setupTeamNamesAndTab() {
+    // We'll set up teams on each player's individual scoreboard
+    // This way it works with the sidebar system
+    for (Player player : lobby.getPlayers()) {
+      setupPlayerTeamFormatting(player);
+    }
+
+    Main.log("Team names and tab list configured for lobby: " + lobby.getId());
+  }
+
+  /**
+   * Sets up team formatting for a single player on their current scoreboard.
+   * This is called both initially and whenever a player's scoreboard changes.
+   */
+  public void setupPlayerTeamFormatting(Player player) {
+    CTFTeam playerTeam = getPlayerTeam(player);
+    if (playerTeam == null) {
+      return;
+    }
+
+    org.bukkit.scoreboard.Scoreboard scoreboard = player.getScoreboard();
+    if (scoreboard == null) {
+      scoreboard = Bukkit.getScoreboardManager().getMainScoreboard();
+    }
+
+    // Create or get teams for this scoreboard
+    // Use "a_" and "b_" prefixes so blue (a_blue) appears before red (b_red) in tab list
+    org.bukkit.scoreboard.Team blueScoreboardTeam = scoreboard.getTeam("a_blue");
+    if (blueScoreboardTeam == null) {
+      blueScoreboardTeam = scoreboard.registerNewTeam("a_blue");
+      blueScoreboardTeam.setPrefix(ChatColor.BLUE + "BLUE ");
+      blueScoreboardTeam.setColor(ChatColor.BLUE);
+      blueScoreboardTeam.setOption(org.bukkit.scoreboard.Team.Option.COLLISION_RULE,
+                                    org.bukkit.scoreboard.Team.OptionStatus.FOR_OWN_TEAM);
+    }
+
+    org.bukkit.scoreboard.Team redScoreboardTeam = scoreboard.getTeam("b_red");
+    if (redScoreboardTeam == null) {
+      redScoreboardTeam = scoreboard.registerNewTeam("b_red");
+      redScoreboardTeam.setPrefix(ChatColor.RED + "RED ");
+      redScoreboardTeam.setColor(ChatColor.RED);
+      redScoreboardTeam.setOption(org.bukkit.scoreboard.Team.Option.COLLISION_RULE,
+                                   org.bukkit.scoreboard.Team.OptionStatus.FOR_OWN_TEAM);
+    }
+
+    // Add ALL players to their teams (so everyone sees everyone's team colors)
+    for (Player p : lobby.getPlayers()) {
+      CTFTeam team = getPlayerTeam(p);
+      if (team == null) {
+        continue;
+      }
+
+      // Remove from any existing team first
+      org.bukkit.scoreboard.Team currentTeam = scoreboard.getPlayerTeam(p);
+      if (currentTeam != null) {
+        currentTeam.removeEntry(p.getName());
+      }
+
+      // Add to appropriate team
+      if (team == CTFTeam.RED) {
+        redScoreboardTeam.addEntry(p.getName());
+      } else if (team == CTFTeam.BLUE) {
+        blueScoreboardTeam.addEntry(p.getName());
+      }
+    }
+  }
+
+  /**
+   * Removes team formatting from all players in the match.
+   */
+  private void clearTeamNamesAndTab() {
+    org.bukkit.scoreboard.Scoreboard scoreboard = Bukkit.getScoreboardManager().getMainScoreboard();
+
+    for (Player player : lobby.getPlayers()) {
+      // Remove from scoreboard teams
+      org.bukkit.scoreboard.Team currentTeam = scoreboard.getPlayerTeam(player);
+      if (currentTeam != null) {
+        currentTeam.removeEntry(player.getName());
+      }
+
+      // Reset to main scoreboard
+      player.setScoreboard(Bukkit.getScoreboardManager().getNewScoreboard());
+    }
   }
 
   /**
@@ -549,6 +641,9 @@ public class CTFMatch extends AbstractMatch<CTFMatch> {
                   e.printStackTrace();
                 }
               });
+
+      // Clear team names and tab list
+      clearTeamNamesAndTab();
 
       // Clear team data
       teams.clear();
