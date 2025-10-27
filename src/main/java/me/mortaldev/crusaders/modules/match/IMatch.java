@@ -35,4 +35,14 @@ public interface IMatch<T extends IMatch<T>> {
 
   Set<Material> getPlaceableBlockTypes();
   Location getPlayerSpawn(Player player);
+
+  /**
+   * Checks if a player is currently dead (spectating).
+   *
+   * @param player The player to check
+   * @return true if the player is dead, false otherwise
+   */
+  default boolean isPlayerDead(Player player) {
+    return false;
+  }
 }

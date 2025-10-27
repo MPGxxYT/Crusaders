@@ -351,6 +351,7 @@ public class SpectatorCameraManager {
   /** Fallback to simple spectator mode without camera lock. */
   private void startFallbackMode(Player player) {
     Main.log("Using fallback spectator mode for " + player.getName());
+
     fallbackMode.add(player.getUniqueId());
 
     // Save current held slot if not already saved
@@ -378,6 +379,8 @@ public class SpectatorCameraManager {
     if (spawnLocation != null) {
       player.teleport(spawnLocation);
     }
+
+    startActionBarTask(player);
   }
 
   /**

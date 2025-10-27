@@ -3,6 +3,7 @@ package me.mortaldev.crusaders.modules.ultimates;
 import me.mortaldev.crusaders.modules.lobby.Lobby;
 import me.mortaldev.crusaders.modules.lobby.LobbyManager;
 import me.mortaldev.crusaders.modules.match.ctf.CTFMatch;
+import me.mortaldev.crusaders.utils.TextUtil;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.Particle;
@@ -33,8 +34,13 @@ public class BerserkerUltimate extends Ultimate {
 
     // Activation sound and animation
     player.getWorld().playSound(player.getLocation(), Sound.ENTITY_RAVAGER_ROAR, 1.5f, 0.8f);
-    player.getWorld().spawnParticle(Particle.EXPLOSION, player.getLocation().add(0, 1, 0), 3, 0.5, 0.5, 0.5, 0);
-    player.getWorld().spawnParticle(Particle.ANGRY_VILLAGER, player.getLocation().add(0, 1, 0), 10, 0.5, 0.5, 0.5, 0);
+    player
+        .getWorld()
+        .spawnParticle(Particle.EXPLOSION, player.getLocation().add(0, 1, 0), 3, 0.5, 0.5, 0.5, 0);
+    player
+        .getWorld()
+        .spawnParticle(
+            Particle.ANGRY_VILLAGER, player.getLocation().add(0, 1, 0), 10, 0.5, 0.5, 0.5, 0);
 
     PotionEffect potionEffect =
         new PotionEffect(PotionEffectType.STRENGTH, 3 * 20, 1, false, false);
@@ -42,45 +48,93 @@ public class BerserkerUltimate extends Ultimate {
     // Apply effect to all teammates with activation animations
     ctfMatch
         .getTeam(ctfMatch.getPlayerTeam(player))
-        .forEach(teammate -> {
-          teammate.addPotionEffect(potionEffect);
-          teammate.playSound(teammate.getLocation(), Sound.ENTITY_ENDER_DRAGON_GROWL, 0.5f, 1.5f);
-          teammate.getWorld().spawnParticle(Particle.CRIT, teammate.getLocation().add(0, 1, 0), 15, 0.3, 0.5, 0.3, 0);
-        });
+        .forEach(
+            teammate -> {
+              teammate.addPotionEffect(potionEffect);
+              teammate.playSound(
+                  teammate.getLocation(), Sound.ENTITY_ENDER_DRAGON_GROWL, 0.5f, 1.5f);
+              teammate
+                  .getWorld()
+                  .spawnParticle(
+                      Particle.CRIT, teammate.getLocation().add(0, 1, 0), 15, 0.3, 0.5, 0.3, 0);
+            });
 
     // Schedule active effect particles (during the 3 seconds)
     JavaPlugin plugin = JavaPlugin.getProvidingPlugin(BerserkerUltimate.class);
     int[] taskId = new int[1];
-    taskId[0] = Bukkit.getScheduler().scheduleSyncRepeatingTask(plugin, new Runnable() {
-      int ticks = 0;
+    taskId[0] =
+        Bukkit.getScheduler()
+            .scheduleSyncRepeatingTask(
+                plugin,
+                new Runnable() {
+                  int ticks = 0;
 
-      @Override
-      public void run() {
-        if (ticks >= 60) { // 3 seconds = 60 ticks
-          Bukkit.getScheduler().cancelTask(taskId[0]);
+                  @Override
+                  public void run() {
+                    if (ticks >= 60) { // 3 seconds = 60 ticks
+                      Bukkit.getScheduler().cancelTask(taskId[0]);
 
-          // Deactivation sound and animation
-          ctfMatch
-              .getTeam(ctfMatch.getPlayerTeam(player))
-              .forEach(teammate -> {
-                teammate.playSound(teammate.getLocation(), Sound.BLOCK_FIRE_EXTINGUISH, 0.4f, 1.0f);
-                teammate.getWorld().spawnParticle(Particle.SMOKE, teammate.getLocation().add(0, 1, 0), 5, 0.3, 0.5, 0.3, 0);
-              });
-          return;
-        }
+                      // Deactivation sound and animation
+                      ctfMatch
+                          .getTeam(ctfMatch.getPlayerTeam(player))
+                          .forEach(
+                              teammate -> {
+                                teammate.playSound(
+                                    teammate.getLocation(),
+                                    Sound.BLOCK_FIRE_EXTINGUISH,
+                                    0.4f,
+                                    1.0f);
+                                teammate
+                                    .getWorld()
+                                    .spawnParticle(
+                                        Particle.SMOKE,
+                                        teammate.getLocation().add(0, 1, 0),
+                                        5,
+                                        0.3,
+                                        0.5,
+                                        0.3,
+                                        0);
+                                teammate.sendActionBar(TextUtil.format("&c&lBerserker has ended."));
+                              });
+                      return;
+                    }
 
-        // Active effect particles every 10 ticks
-        if (ticks % 10 == 0) {
-          ctfMatch
-              .getTeam(ctfMatch.getPlayerTeam(player))
-              .forEach(teammate -> {
-                teammate.getWorld().spawnParticle(Particle.ANGRY_VILLAGER, teammate.getLocation().add(0, 1.5, 0), 2, 0.2, 0.3, 0.2, 0);
-                teammate.getWorld().spawnParticle(Particle.SWEEP_ATTACK, teammate.getLocation().add(0, 1, 0), 1, 0, 0, 0, 0);
-              });
-        }
+                    // Active effect particles every 10 ticks
+                    if (ticks % 10 == 0) {
+                      ctfMatch
+                          .getTeam(ctfMatch.getPlayerTeam(player))
+                          .forEach(
+                              teammate -> {
+                                teammate
+                                    .getWorld()
+                                    .spawnParticle(
+                                        Particle.ANGRY_VILLAGER,
+                                        teammate.getLocation().add(0, 1.5, 0),
+                                        2,
+                                        0.2,
+                                        0.3,
+                                        0.2,
+                                        0);
+                                teammate
+                                    .getWorld()
+                                    .spawnParticle(
+                                        Particle.SWEEP_ATTACK,
+                                        teammate.getLocation().add(0, 1, 0),
+                                        1,
+                                        0,
+                                        0,
+                                        0,
+                                        0);
+                                teammate.sendActionBar(
+                                    TextUtil.format(
+                                        "&c&lBerserker has activated! &7&o(Strength I for 3s)"));
+                              });
+                    }
 
-        ticks++;
-      }
-    }, 0L, 1L);
+                    ticks++;
+                  }
+                },
+                0L,
+                1L);
   }
 }

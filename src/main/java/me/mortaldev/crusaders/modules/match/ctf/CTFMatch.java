@@ -20,12 +20,16 @@ import me.mortaldev.crusaders.modules.profile.ProfileManager;
 import me.mortaldev.crusaders.modules.template.Template;
 import me.mortaldev.crusaders.modules.ultimates.UltimateManager;
 import me.mortaldev.crusaders.utils.ItemStackHelper;
+import me.mortaldev.crusaders.utils.TextUtil;
+import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.*;
 import org.bukkit.entity.Player;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.LeatherArmorMeta;
+import org.bukkit.scoreboard.Scoreboard;
+import org.bukkit.scoreboard.Team;
 
 public class CTFMatch extends AbstractMatch<CTFMatch> {
 
@@ -174,8 +178,7 @@ public class CTFMatch extends AbstractMatch<CTFMatch> {
   }
 
   /**
-   * Spawns a player at their team's spawn location.
-   * That's it.
+   * Spawns a player at their team's spawn location. That's it.
    *
    * @param player The player to spawn
    */
@@ -313,8 +316,8 @@ public class CTFMatch extends AbstractMatch<CTFMatch> {
   }
 
   /**
-   * Sets up team-colored names in tab, overhead, and chat, and organizes the tab list.
-   * This method adds teams to each player's scoreboard (which may be managed by the sidebar system).
+   * Sets up team-colored names in tab, overhead, and chat, and organizes the tab list. This method
+   * adds teams to each player's scoreboard (which may be managed by the sidebar system).
    */
   private void setupTeamNamesAndTab() {
     // We'll set up teams on each player's individual scoreboard
@@ -327,38 +330,44 @@ public class CTFMatch extends AbstractMatch<CTFMatch> {
   }
 
   /**
-   * Sets up team formatting for a single player on their current scoreboard.
-   * This is called both initially and whenever a player's scoreboard changes.
+   * Sets up team formatting for a single player on their current scoreboard. This is called both
+   * initially and whenever a player's scoreboard changes.
    */
   public void setupPlayerTeamFormatting(Player player) {
     CTFTeam playerTeam = getPlayerTeam(player);
     if (playerTeam == null) {
       return;
     }
-
-    org.bukkit.scoreboard.Scoreboard scoreboard = player.getScoreboard();
-    if (scoreboard == null) {
-      scoreboard = Bukkit.getScoreboardManager().getMainScoreboard();
-    }
+    Scoreboard scoreboard = player.getScoreboard();
 
     // Create or get teams for this scoreboard
     // Use "a_" and "b_" prefixes so blue (a_blue) appears before red (b_red) in tab list
-    org.bukkit.scoreboard.Team blueScoreboardTeam = scoreboard.getTeam("a_blue");
+    Team blueScoreboardTeam = scoreboard.getTeam("a_blue");
     if (blueScoreboardTeam == null) {
       blueScoreboardTeam = scoreboard.registerNewTeam("a_blue");
-      blueScoreboardTeam.setPrefix(ChatColor.BLUE + "BLUE ");
-      blueScoreboardTeam.setColor(ChatColor.BLUE);
-      blueScoreboardTeam.setOption(org.bukkit.scoreboard.Team.Option.COLLISION_RULE,
-                                    org.bukkit.scoreboard.Team.OptionStatus.FOR_OWN_TEAM);
+      blueScoreboardTeam.prefix(
+          TextUtil.format(
+              CTFTeam.BLUE.getColorCode()
+                  + "&l"
+                  + CTFTeam.BLUE.getName().toUpperCase()
+                  + CTFTeam.BLUE.getColorCode()
+                  + " "));
+      blueScoreboardTeam.color(NamedTextColor.BLUE);
+      blueScoreboardTeam.setOption(Team.Option.COLLISION_RULE, Team.OptionStatus.FOR_OWN_TEAM);
     }
 
-    org.bukkit.scoreboard.Team redScoreboardTeam = scoreboard.getTeam("b_red");
+    Team redScoreboardTeam = scoreboard.getTeam("b_red");
     if (redScoreboardTeam == null) {
       redScoreboardTeam = scoreboard.registerNewTeam("b_red");
-      redScoreboardTeam.setPrefix(ChatColor.RED + "RED ");
-      redScoreboardTeam.setColor(ChatColor.RED);
-      redScoreboardTeam.setOption(org.bukkit.scoreboard.Team.Option.COLLISION_RULE,
-                                   org.bukkit.scoreboard.Team.OptionStatus.FOR_OWN_TEAM);
+      redScoreboardTeam.prefix(
+          TextUtil.format(
+              CTFTeam.RED.getColorCode()
+                  + "&l"
+                  + CTFTeam.RED.getName().toUpperCase()
+                  + CTFTeam.RED.getColorCode()
+                  + " "));
+      redScoreboardTeam.color(NamedTextColor.RED);
+      redScoreboardTeam.setOption(Team.Option.COLLISION_RULE, Team.OptionStatus.FOR_OWN_TEAM);
     }
 
     // Add ALL players to their teams (so everyone sees everyone's team colors)
@@ -383,9 +392,7 @@ public class CTFMatch extends AbstractMatch<CTFMatch> {
     }
   }
 
-  /**
-   * Removes team formatting from all players in the match.
-   */
+  /** Removes team formatting from all players in the match. */
   private void clearTeamNamesAndTab() {
     org.bukkit.scoreboard.Scoreboard scoreboard = Bukkit.getScoreboardManager().getMainScoreboard();
 
@@ -667,6 +674,22 @@ public class CTFMatch extends AbstractMatch<CTFMatch> {
   @Override
   public Set<Material> getPlaceableBlockTypes() {
     return Set.of(CTFTeam.RED.getBlockMaterial(), CTFTeam.BLUE.getBlockMaterial());
+  }
+
+  @Override
+  public boolean isPlayerDead(Player player) {
+    if (player == null) {
+      return false;
+    }
+
+    // Check if current phase is CTFPVPPhase and if player is spectating
+    if (getCurrentPhase() instanceof CTFPVPPhase pvpPhase) {
+      if (pvpPhase.getSpectatorCameraManager() != null) {
+        return pvpPhase.getSpectatorCameraManager().isSpectating(player);
+      }
+    }
+
+    return false;
   }
 
   @Override

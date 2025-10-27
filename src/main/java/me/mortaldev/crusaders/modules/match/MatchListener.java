@@ -4,6 +4,8 @@ import java.util.HashSet;
 import java.util.Set;
 import me.mortaldev.crusaders.modules.lobby.Lobby;
 import me.mortaldev.crusaders.modules.lobby.LobbyManager;
+import me.mortaldev.crusaders.modules.match.ctf.CTFMatch;
+import me.mortaldev.crusaders.modules.match.ctf.CTFPVPPhase;
 import org.bukkit.Material;
 import org.bukkit.Tag;
 import org.bukkit.block.Block;
@@ -12,7 +14,9 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
+import org.bukkit.event.player.PlayerChangedWorldEvent;
 import org.bukkit.event.player.PlayerMoveEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
 
 public class MatchListener implements Listener {
 
@@ -44,10 +48,10 @@ public class MatchListener implements Listener {
     if (player.getLocation().getY() < deathFloor) {
       IMatch<?> iMatch = lobby.getiMatch();
       if (iMatch != null) {
-        if (iMatch.isAllowPVP()) {
-          player.setHealth(0);
-        } else {
+        if (!iMatch.isAllowPVP() || iMatch.isPlayerDead(player)) {
           player.teleport(iMatch.getPlayerSpawn(player));
+        } else {
+          player.setHealth(0);
         }
       }
     }
@@ -84,6 +88,36 @@ public class MatchListener implements Listener {
       match.removePlacedBlock(block);
     } else {
       event.setCancelled(true);
+    }
+  }
+
+  @EventHandler
+  public void onPlayerQuit(PlayerQuitEvent event) {
+    Player player = event.getPlayer();
+    Lobby lobby = LobbyManager.getInstance().getLobbyByPlayer(player);
+    if (lobby == null || lobby.getiMatch() == null) {
+      return;
+    }
+
+    IMatch<?> match = lobby.getiMatch();
+    // Check if this is a CTF match with an active PVP phase
+    if (match instanceof CTFMatch ctfMatch && ctfMatch.getCurrentPhase() instanceof CTFPVPPhase pvpPhase) {
+      pvpPhase.handleFlagHolderDisconnect(player);
+    }
+  }
+
+  @EventHandler
+  public void onPlayerChangedWorld(PlayerChangedWorldEvent event) {
+    Player player = event.getPlayer();
+    Lobby lobby = LobbyManager.getInstance().getLobbyByPlayer(player);
+    if (lobby == null || lobby.getiMatch() == null) {
+      return;
+    }
+
+    IMatch<?> match = lobby.getiMatch();
+    // Check if this is a CTF match with an active PVP phase
+    if (match instanceof CTFMatch ctfMatch && ctfMatch.getCurrentPhase() instanceof CTFPVPPhase pvpPhase) {
+      pvpPhase.handleFlagHolderDisconnect(player);
     }
   }
 }

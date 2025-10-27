@@ -42,7 +42,7 @@ public class CTFBuildPhase implements IMatchPhase<CTFMatch>, ISidebarContext {
     for (Player player : match.getLobby().getPlayers()) {
       player.sendMessage(TextUtil.format("&8&m                                           "));
       player.sendMessage(TextUtil.format("&a&lBUILD MODE STARTED!"));
-      player.sendMessage(TextUtil.format("&7You have &a" + timeDisplay + "s &7 to prepare!"));
+      player.sendMessage(TextUtil.format("&7You have &a" + timeDisplay + "s &7to prepare!"));
       player.sendMessage(TextUtil.format("&8&m                                           "));
       player.playSound(player.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 1.0f, 1.5f);
 
@@ -64,8 +64,8 @@ public class CTFBuildPhase implements IMatchPhase<CTFMatch>, ISidebarContext {
             if (timeRemaining <= 0) {
               // Send final messages before transitioning
               for (Player player : match.getLobby().getPlayers()) {
-                player.sendMessage(TextUtil.format("&c&lBUILD MODE ENDED!"));
-                player.sendActionBar(TextUtil.format("&c&lBUILD MODE ENDED!"));
+                player.sendMessage(TextUtil.format("&c&lTIME TO FIGHT!"));
+                player.sendActionBar(TextUtil.format("&c&lTIME TO FIGHT!"));
                 player.playSound(player.getLocation(), Sound.ENTITY_ENDER_DRAGON_GROWL, 1.0f, 1.0f);
               }
               match.nextPhase();
@@ -77,7 +77,7 @@ public class CTFBuildPhase implements IMatchPhase<CTFMatch>, ISidebarContext {
             String colorCode = getColorCode(timeRemaining);
 
             // Update sidebar
-            String sidebarMessage = "&7" + timeRemaining + " second(s) left...";
+            String sidebarMessage = "&7" + timeRemaining + " second(s)";
             placeholderData.updateData(Placeholder.UPDATING_MESSAGE, sidebarMessage);
             sidebarGroup.updateAll(Placeholder.UPDATING_MESSAGE, sidebarMessage);
 

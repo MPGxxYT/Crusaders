@@ -102,11 +102,11 @@ public class CTFListener implements Listener {
         location.setYaw(player.getLocation().getYaw());
         CTFTeam opposingPlayerTeam = ctfMatch.getOpposingPlayerTeam(player);
         phase.setFlagStatus(FlagStatus.DROPPED, opposingPlayerTeam);
-        phase.placeFlag(location, opposingPlayerTeam);
-        phase.createDroppedFlagTextDisplay(opposingPlayerTeam, location);
+        phase.placeFlag(location.clone(), opposingPlayerTeam);
         phase.clearFlagDisplay(opposingPlayerTeam);
         phase.clearFlagHolder(opposingPlayerTeam);
-        phase.startFlagAutoReturnTimer(opposingPlayerTeam, location);
+        phase.createDroppedFlagTextDisplay(opposingPlayerTeam, location.clone());
+        phase.startFlagAutoReturnTimer(opposingPlayerTeam, location.clone());
       }
     }
     lastBlockInteraction.put(player.getUniqueId(), System.currentTimeMillis());

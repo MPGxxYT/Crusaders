@@ -20,6 +20,7 @@ import me.mortaldev.crusaders.modules.Gamemode;
 import me.mortaldev.crusaders.modules.animations.UltimateAnimation;
 import me.mortaldev.crusaders.modules.classes.Classes;
 import me.mortaldev.crusaders.modules.classes.ClassesManager;
+import me.mortaldev.crusaders.modules.lobby.Lobby;
 import me.mortaldev.crusaders.modules.lobby.LobbyManager;
 import me.mortaldev.crusaders.modules.maps.Map;
 import me.mortaldev.crusaders.modules.maps.MapManager;
@@ -72,7 +73,8 @@ public class CrusaderCommand extends BaseCommand {
       return;
     }
     Map map = mapOptional.get();
-    LobbyManager.getInstance().forceGenerateLobby(map, Gamemode.CTF);
+    Lobby lobby = LobbyManager.getInstance().forceGenerateLobby(map, Gamemode.CTF);
+    player.sendMessage(TextUtil.format("&eLobby created:&f " + lobby.getId()));
   }
 
   @Subcommand("reload")

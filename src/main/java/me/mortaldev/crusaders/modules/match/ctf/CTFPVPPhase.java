@@ -297,13 +297,29 @@ public class CTFPVPPhase implements IMatchPhase<CTFMatch>, ISidebarContext {
     clearFlagDisplay(team);
     clearFlagHolder(team);
     setFlagStatus(FlagStatus.DROPPED, team);
-    placeFlag(dropLocation, face, team);
+    placeFlag(dropLocation.clone(), face, team);
 
     // Add text display above the dropped flag
-    createDroppedFlagTextDisplay(team, dropLocation);
+    createDroppedFlagTextDisplay(team, dropLocation.clone());
 
     // Start auto-return timer (which also stores the dropped flag location)
-    startFlagAutoReturnTimer(team, dropLocation);
+    startFlagAutoReturnTimer(team, dropLocation.clone());
+  }
+
+  /**
+   * Handles a flag holder disconnecting or leaving the world. Drops the flag at their last safe
+   * location.
+   *
+   * @param player The player who disconnected or left the world
+   */
+  public void handleFlagHolderDisconnect(Player player) {
+    Optional<CTFTeam> flagHolder = isFlagHolder(player);
+    if (flagHolder.isEmpty()) {
+      return;
+    }
+
+    // Player is holding a flag - drop it at their last safe location
+    dropFlag(player);
   }
 
   public void setFlagStatus(FlagStatus status, CTFTeam team) {
@@ -966,43 +982,41 @@ public class CTFPVPPhase implements IMatchPhase<CTFMatch>, ISidebarContext {
 
       // Find solid blocks around spawn and create glowing BlockDisplay copies
       for (int x = -radius; x <= radius; x++) {
-        for (int y = -radius; y <= radius; y++) {
-          for (int z = -radius; z <= radius; z++) {
-            Block block = spawnLocation.clone().add(x, y, z).getBlock();
-            if (block.getType().isSolid() && block.getType() != Material.AIR) {
-              // Create a BlockDisplay at the same location as the block
-              Location displayLoc = block.getLocation();
+        for (int z = -radius; z <= radius; z++) {
+          Block block = spawnLocation.clone().add(x, 0, z).getBlock();
+          if (block.getType().isSolid() && block.getType() != Material.AIR) {
+            // Create a BlockDisplay at the same location as the block
+            Location displayLoc = block.getLocation();
 
-              BlockDisplay blockDisplay =
-                  world.spawn(
-                      displayLoc,
-                      BlockDisplay.class,
-                      display -> {
-                        // Set the block data to match the actual block
-                        display.setBlock(block.getBlockData());
+            BlockDisplay blockDisplay =
+                world.spawn(
+                    displayLoc,
+                    BlockDisplay.class,
+                    display -> {
+                      // Set the block data to match the actual block
+                      display.setBlock(block.getBlockData());
 
-                        // Make it glow
-                        display.setGlowing(true);
-                        display.setGlowColorOverride(team.getColor());
+                      // Make it glow
+                      display.setGlowing(true);
+                      display.setGlowColorOverride(team.getColor());
 
-                        // Set brightness to full
-                        display.setBrightness(new Display.Brightness(15, 15));
+                      // Set brightness to full
+                      display.setBrightness(new Display.Brightness(15, 15));
 
-                        // Set view range
-                        display.setViewRange(64.0f);
+                      // Set view range
+                      display.setViewRange(64.0f);
 
-                        // No transformation needed - default is 1x1x1 block size
-                      });
+                      // No transformation needed - default is 1x1x1 block size
+                    });
 
-              // Hide the glowing block from everyone EXCEPT the flag holder
-              for (Player p : match.getLobby().getPlayers()) {
-                if (!p.equals(flagHolder)) {
-                  p.hideEntity(Main.getInstance(), blockDisplay);
-                }
+            // Hide the glowing block from everyone EXCEPT the flag holder
+            for (Player p : match.getLobby().getPlayers()) {
+              if (!p.equals(flagHolder)) {
+                p.hideEntity(Main.getInstance(), blockDisplay);
               }
-
-              glowingDisplays.add(blockDisplay);
             }
+
+            glowingDisplays.add(blockDisplay);
           }
         }
       }
