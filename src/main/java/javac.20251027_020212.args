@@ -1,0 +1,3 @@
+-cp
+.;C:/Users/YTCMP/Desktop/Code-Projects/Java/Minecraft/Plugin/Bukkit/Paper/Libraries/AbstractYaml/target/classes
+me/mortaldev/crusaders/configs/CTFConfig.java
