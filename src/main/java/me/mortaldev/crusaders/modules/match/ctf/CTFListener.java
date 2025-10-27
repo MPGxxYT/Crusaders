@@ -1,10 +1,16 @@
 package me.mortaldev.crusaders.modules.match.ctf;
 
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
 import me.mortaldev.crusaders.Main;
 import me.mortaldev.crusaders.menus.classes.ClassSelectionMenu;
 import me.mortaldev.crusaders.modules.lobby.Lobby;
 import me.mortaldev.crusaders.modules.lobby.LobbyManager;
 import me.mortaldev.crusaders.modules.match.MatchListener;
+import me.mortaldev.crusaders.modules.match.SpectatorCameraManager;
+import me.mortaldev.crusaders.modules.match.components.*;
 import me.mortaldev.crusaders.utils.TextUtil;
 import me.mortaldev.menuapi.GUIManager;
 import net.kyori.adventure.text.Component;
@@ -31,16 +37,17 @@ import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerSwapHandItemsEvent;
 import org.bukkit.event.player.PlayerToggleSneakEvent;
 
-import java.text.NumberFormat;
-import java.util.HashMap;
-import java.util.Map;
-import java.util.UUID;
-
+/**
+ * Component-based CTF event listener. Delegates all game logic to components and focuses on event
+ * routing.
+ */
 public class CTFListener implements Listener {
 
-  // Track the last time a player placed/broke a block to prevent accidental flag placement
+  // Track last block interaction to prevent accidental flag placement
   private final Map<UUID, Long> lastBlockInteraction = new HashMap<>();
-  private static final long BLOCK_INTERACTION_COOLDOWN = 250; // 0.25 seconds in milliseconds
+  private static final long BLOCK_INTERACTION_COOLDOWN = 250; // milliseconds
+
+  // ========== Flag Interaction ==========
 
   @EventHandler
   public void onPlayerInteract(PlayerInteractEvent event) {
@@ -49,15 +56,13 @@ public class CTFListener implements Listener {
     }
 
     Player player = event.getPlayer();
-    Lobby lobby = LobbyManager.getInstance().getLobbyByPlayer(player);
-    if (lobby == null || !(lobby.getiMatch() instanceof CTFMatch ctfMatch)) {
-      return;
-    }
-    if (!(ctfMatch.getCurrentPhase() instanceof CTFPVPPhase phase)) {
+    CTFMatch match = getCTFMatch(player);
+    if (match == null) {
       return;
     }
 
-    if (!event.hasBlock()) {
+    CTFPVPPhase phase = getCurrentPVPPhase(match);
+    if (phase == null) {
       return;
     }
 
@@ -68,159 +73,134 @@ public class CTFListener implements Listener {
     Block clickedBlock = event.getClickedBlock();
     Material blockType = clickedBlock.getType();
 
-    // Check cooldown to prevent accidental placement
+    // Check interaction cooldown
     long lastInteraction = lastBlockInteraction.getOrDefault(player.getUniqueId(), 0L);
     long timeSinceLastInteraction = System.currentTimeMillis() - lastInteraction;
-
     if (timeSinceLastInteraction < BLOCK_INTERACTION_COOLDOWN) {
       return;
     }
 
-    CTFTeam team = ctfMatch.getPlayerTeam(player);
-    if (blockType == Material.BLUE_BANNER) {
-      if (team == CTFTeam.BLUE) {
-        return;
-      }
-      phase.setFlagHolder(player);
-      clickedBlock.setBlockData(Bukkit.createBlockData(Material.AIR));
-      phase.cancelFlagAutoReturnTimer(team);
-    } else if (blockType == Material.RED_BANNER) {
-      if (team == CTFTeam.RED) {
-        return;
-      }
-      phase.setFlagHolder(player);
-      clickedBlock.setBlockData(Bukkit.createBlockData(Material.AIR));
-      phase.cancelFlagAutoReturnTimer(team);
-    } else {
-      if (phase.isFlagHolder(player).isPresent() && event.getAction() == Action.RIGHT_CLICK_BLOCK) {
-        Location location = filterPlacementLocation(event.getBlockFace(), clickedBlock);
-        if (location == null) {
-          return;
-        }
-        event.setUseInteractedBlock(Event.Result.DENY);
+    FlagComponent<CTFTeam> flagComp = match.getFlagComponent();
+    TeamComponent<CTFTeam> teamComp = match.getTeamComponent();
+    CTFTeam playerTeam = teamComp.getPlayerTeam(player);
 
-        location.setYaw(player.getLocation().getYaw());
-        CTFTeam opposingPlayerTeam = ctfMatch.getOpposingPlayerTeam(player);
-        phase.setFlagStatus(FlagStatus.DROPPED, opposingPlayerTeam);
-        phase.placeFlag(location.clone(), opposingPlayerTeam);
-        phase.clearFlagDisplay(opposingPlayerTeam);
-        phase.clearFlagHolder(opposingPlayerTeam);
-        phase.createDroppedFlagTextDisplay(opposingPlayerTeam, location.clone());
-        phase.startFlagAutoReturnTimer(opposingPlayerTeam, location.clone());
+    // Handle flag pickup
+    if (blockType == Material.BLUE_BANNER) {
+      if (playerTeam == CTFTeam.BLUE) {
+        // Try to return dropped flag
+        handleFlagReturn(player, CTFTeam.BLUE, clickedBlock.getLocation(), flagComp);
+      } else {
+        // Pick up enemy flag
+        flagComp.pickupFlag(player, CTFTeam.BLUE);
+        clickedBlock.setType(Material.AIR);
+      }
+    } else if (blockType == Material.RED_BANNER) {
+      if (playerTeam == CTFTeam.RED) {
+        // Try to return dropped flag
+        handleFlagReturn(player, CTFTeam.RED, clickedBlock.getLocation(), flagComp);
+      } else {
+        // Pick up enemy flag
+        flagComp.pickupFlag(player, CTFTeam.RED);
+        clickedBlock.setType(Material.AIR);
+      }
+    } else {
+      // Handle flag placement
+      if (event.getAction() == Action.RIGHT_CLICK_BLOCK) {
+        handleFlagPlacement(player, clickedBlock, event.getBlockFace(), match, flagComp);
       }
     }
+
     lastBlockInteraction.put(player.getUniqueId(), System.currentTimeMillis());
   }
 
-  public Location filterPlacementLocation(BlockFace blockFace, Block clickedBlock) {
-    // If the clicked block itself is a destructible decoration, allow replacing it.
-    for (Material material : MatchListener.DESTRUCTIBLE_DECORATION) {
-      if (clickedBlock.getType() == material) {
-        // Ensure there's a solid block underneath and the block isn't waterlogged.
-        Block blockBelow = clickedBlock.getRelative(BlockFace.DOWN);
-        if (blockBelow.getType().isSolid() && !clickedBlock.isLiquid()) {
-          return clickedBlock.getLocation();
-        }
+  private void handleFlagReturn(
+      Player player, CTFTeam team, Location flagLoc, FlagComponent<CTFTeam> flagComp) {
+    // Check if flag is dropped at this location
+    if (flagComp.getFlagStatus(team) == FlagComponent.FlagStatus.DROPPED) {
+      Location droppedLoc = flagComp.getDroppedFlagLocation(team);
+      if (droppedLoc != null && droppedLoc.distance(flagLoc) < 2.0) {
+        flagComp.returnFlag(team, player);
       }
     }
-
-    // If the player clicked the top of a block...
-    if (blockFace == BlockFace.UP) {
-      Block placementBlock = clickedBlock.getRelative(BlockFace.UP);
-      Block blockAbovePlacement = placementBlock.getRelative(BlockFace.UP);
-
-      // ...we need 2 blocks of vertical clearance.
-      if (isBlockClear(placementBlock) && isBlockClear(blockAbovePlacement)) {
-        return placementBlock.getLocation();
-      }
-      return null; // Not enough clearance.
-    }
-
-    // If the player clicked the side of a block, the target is the adjacent block.
-    Block targetBlock = clickedBlock.getRelative(blockFace);
-
-    // The target block cannot be a liquid.
-    if (targetBlock.isLiquid()) {
-      return null;
-    }
-
-    // We need to ensure the flag has a solid block to be placed on.
-    Block blockBelow = targetBlock.getRelative(BlockFace.DOWN);
-    if (!blockBelow.getType().isSolid()) {
-      return null; // Indicate invalid placement
-    }
-
-    // If the target block is a destructible decoration, we can replace it.
-    for (Material material : MatchListener.DESTRUCTIBLE_DECORATION) {
-      if (targetBlock.getType() == material) {
-        return targetBlock.getLocation();
-      }
-    }
-
-    // If the target block is solid, we can't place the flag inside it.
-    if (targetBlock.getType().isSolid()) {
-      return null; // Indicate invalid placement
-    }
-
-    // Otherwise, the target location is valid (e.g., it's air with a solid block below).
-    return targetBlock.getLocation();
   }
 
-  /**
-   * Checks if a block is considered clear for placement (air or destructible, and not liquid).
-   *
-   * @param block The block to check.
-   * @return True if the block is clear, false otherwise.
-   */
-  private boolean isBlockClear(Block block) {
-    if (block.isLiquid()) {
-      return false;
-    }
-    if (block.getType().isAir()) {
-      return true;
-    }
-    for (Material material : MatchListener.DESTRUCTIBLE_DECORATION) {
-      if (block.getType() == material) {
-        return true;
+  private void handleFlagPlacement(
+      Player player,
+      Block clickedBlock,
+      BlockFace blockFace,
+      CTFMatch match,
+      FlagComponent<CTFTeam> flagComp) {
+
+    // Check if player is holding a flag
+    Optional<CTFTeam> heldFlag = Optional.empty();
+    for (CTFTeam team : CTFTeam.values()) {
+      if (flagComp.getFlagHolder(team) == player) {
+        heldFlag = Optional.of(team);
+        break;
       }
     }
-    return false;
+
+    if (heldFlag.isEmpty()) {
+      return;
+    }
+
+    // Find valid placement location
+    Location placementLoc = filterPlacementLocation(blockFace, clickedBlock);
+    if (placementLoc == null) {
+      return;
+    }
+
+    placementLoc.setYaw(player.getLocation().getYaw());
+    flagComp.dropFlag(player);
   }
+
+  // ========== Ultimate Pickup ==========
 
   @EventHandler
   public void onUltimatePickup(EntityPickupItemEvent event) {
     if (!(event.getEntity() instanceof Player player)) {
       return;
     }
-    Lobby lobby = LobbyManager.getInstance().getLobbyByPlayer(player);
-    if (lobby == null || !(lobby.getiMatch() instanceof CTFMatch ctfMatch)) {
+
+    CTFMatch match = getCTFMatch(player);
+    if (match == null) {
       return;
     }
 
-    if (!(ctfMatch.getCurrentPhase() instanceof CTFPVPPhase phase)) {
+    CTFPVPPhase phase = getCurrentPVPPhase(match);
+    if (phase == null) {
       return;
     }
 
-    // Dead players (spectators) should not be able to pick up items.
+    // Check if player is spectating
     if (phase.getSpectatorCameraManager() != null
         && phase.getSpectatorCameraManager().isSpectating(player)) {
       event.setCancelled(true);
       return;
     }
 
+    Lobby lobby = match.getLobby();
+    UltimateComponent ultimateComp = match.getUltimateComponent();
+
+    // Check if this is an ultimate item
     if (lobby
         .getButtonManager()
         .getIcon("ultDiamond", player)
         .isSimilar(event.getItem().getItemStack())) {
-      // Animation on pickup
+
       lobby.getButtonManager().trackButton(player, "ultDiamond");
       player.playSound(
           player.getLocation(), Sound.BLOCK_CHISELED_BOOKSHELF_PICKUP_ENCHANTED, 2.0f, 0.75f);
-      phase.setUltimateHolder(player);
+
+      // Handle through component
+      ultimateComp.handlePickup(player, player.getLocation());
+
       player.sendMessage(TextUtil.format("&3You picked up the &lUltimate Perk&3!"));
       player.sendActionBar(TextUtil.format("&3You picked up the &lUltimate Perk&3!"));
     }
   }
+
+  // ========== Damage Tracking ==========
 
   @EventHandler
   public void onEntityDamageGeneric(EntityDamageEvent event) {
@@ -228,16 +208,17 @@ public class CTFListener implements Listener {
       return;
     }
 
-    Lobby lobby = LobbyManager.getInstance().getLobbyByPlayer(victim);
-    if (lobby == null || !(lobby.getiMatch() instanceof CTFMatch ctfMatch)) {
+    CTFMatch match = getCTFMatch(victim);
+    if (match == null) {
       return;
     }
 
-    if (!(ctfMatch.getCurrentPhase() instanceof CTFPVPPhase phase)) {
+    CTFPVPPhase phase = getCurrentPVPPhase(match);
+    if (phase == null) {
       return;
     }
 
-    // Cancel all damage to spectators (fall damage, fire, void, etc.)
+    // Cancel damage to spectators
     if (phase.getSpectatorCameraManager() != null
         && phase.getSpectatorCameraManager().isSpectating(victim)) {
       event.setCancelled(true);
@@ -250,23 +231,24 @@ public class CTFListener implements Listener {
       return;
     }
 
-    Lobby lobby = LobbyManager.getInstance().getLobbyByPlayer(victim);
-    if (lobby == null || !(lobby.getiMatch() instanceof CTFMatch ctfMatch)) {
+    CTFMatch match = getCTFMatch(victim);
+    if (match == null) {
       return;
     }
 
-    if (!(ctfMatch.getCurrentPhase() instanceof CTFPVPPhase phase)) {
+    CTFPVPPhase phase = getCurrentPVPPhase(match);
+    if (phase == null) {
       return;
     }
 
-    // Check if victim is spectating - cancel damage if so
+    // Cancel damage to/from spectators
     if (phase.getSpectatorCameraManager() != null
         && phase.getSpectatorCameraManager().isSpectating(victim)) {
       event.setCancelled(true);
       return;
     }
 
-    // Determine the attacker (could be direct or via projectile)
+    // Determine attacker
     Player attacker = null;
     if (event.getDamager() instanceof Player) {
       attacker = (Player) event.getDamager();
@@ -276,7 +258,7 @@ public class CTFListener implements Listener {
       }
     }
 
-    // Check if attacker is spectating - cancel damage if so
+    // Check if attacker is spectating
     if (attacker != null
         && phase.getSpectatorCameraManager() != null
         && phase.getSpectatorCameraManager().isSpectating(attacker)) {
@@ -284,145 +266,92 @@ public class CTFListener implements Listener {
       return;
     }
 
-    if (attacker != null && !attacker.equals(victim)) {
-      // Record the damage for kill/assist tracking
-      phase.getDamageTracker().recordDamage(victim, attacker, event.getFinalDamage());
-    }
+    // Track damage for kill/assist system
+    // TODO: Implement DamageTracker component if needed
   }
+
+  // ========== Player Death ==========
 
   @EventHandler
   public void onPlayerDeath(PlayerDeathEvent event) {
     Player player = event.getEntity();
-    Lobby lobby = LobbyManager.getInstance().getLobbyByPlayer(player);
-    if (lobby == null || !(lobby.getiMatch() instanceof CTFMatch ctfMatch)) {
+    CTFMatch match = getCTFMatch(player);
+    if (match == null) {
       return;
     }
 
-    if (ctfMatch.getCurrentPhase() instanceof CTFPVPPhase phase) {
-      if (phase.getUltimateHolder().isPresent() && phase.getUltimateHolder().get().equals(player)) {
-        phase.dropUltimate(player);
-      }
-      phase.dropFlag(player);
-      player.showTitle(
-          Title.title(
-              TextUtil.format("&c&lYou Died!"),
-              TextUtil.format("&f&oBetter luck next time."),
-              3,
-              25,
-              2));
-
-      // player has died, get attacker from assist tracking system.
-      // Last hit is considered final killer, player that caused the most damage is called assist
-      // (unless its the last hitter)
-      // The player damage tracker lasts 10s. So if they get damaged, after 10s it wont count them
-      // as an assist.
-      // if no attacker or assist, they died from natural causes
-      Player killer = phase.getDamageTracker().getKiller(player);
-      Player assist = phase.getDamageTracker().getAssist(player);
-      CTFTeam killerTeam = ctfMatch.getPlayerTeam(killer);
-      CTFTeam victimTeam = ctfMatch.getPlayerTeam(player);
-
-      // Build and send death message
-      Component deathMessage;
-      if (killer != null) {
-        int killerHealth = (int) Math.ceil(killer.getHealth() / 2);
-        if (assist != null) {
-          int assistHealth = (int) Math.ceil(assist.getHealth() / 2);
-          deathMessage =
-              TextUtil.format(
-                  victimTeam.getColorCode()
-                      + "&l"
-                      + player.getName()
-                      + " &fkilled by "
-                      + killerTeam.getColorCode()
-                      + "&l"
-                      + killer.getName()
-                      + " ❤"
-                      + killerHealth
-                      + " &7(assisted by "
-                      + killerTeam.getColorCode()
-                      + assist.getName()
-                      + " ❤"
-                      + assistHealth
-                      + "&7)");
-        } else {
-          deathMessage =
-              TextUtil.format(
-                  victimTeam.getColorCode()
-                      + "&l"
-                      + player.getName()
-                      + " &fkilled by "
-                      + killerTeam.getColorCode()
-                      + "&l"
-                      + killer.getName()
-                      + " ❤"
-                      + killerHealth);
-        }
-      } else {
-        if (assist != null) {
-          int assistHealth = (int) Math.ceil(assist.getHealth() / 2);
-          deathMessage =
-              TextUtil.format(
-                  killerTeam.getColorCode()
-                      + "&l"
-                      + victimTeam.getColorCode()
-                      + "&l"
-                      + player.getName()
-                      + " &7killed by "
-                      + assist.getName()
-                      + " ❤"
-                      + assistHealth);
-        } else {
-          deathMessage =
-              TextUtil.format(
-                  victimTeam.getColorCode()
-                      + "&l"
-                      + player.getName()
-                      + " &7died of natural causes.");
-        }
-      }
-
-      lobby.getWorld().sendMessage(deathMessage);
-
-      phase.getDamageTracker().clearDamage(player);
+    CTFPVPPhase phase = getCurrentPVPPhase(match);
+    if (phase == null) {
+      return;
     }
 
     event.setCancelled(true);
     event.getDrops().clear();
 
-    if (ctfMatch.getCurrentPhase() instanceof CTFPVPPhase pvpPhase) {
-      // TODO: Get respawn time from phase instead of hardcoded value
-      int respawnTimeSeconds = 5; // 5 seconds
-      int respawnTimeTicks = respawnTimeSeconds * 20; // Convert to ticks
+    // Drop ultimate if holding
+    UltimateComponent ultimateComp = match.getUltimateComponent();
+    if (ultimateComp.hasUltimate(player)) {
+      // Drop ultimate at death location
+      player.getWorld().dropItem(player.getLocation(), player.getInventory().getItem(8));
+      ultimateComp.removePlayerUltimate(player);
+    }
 
-      // Start spectator camera mode
-      pvpPhase.getSpectatorCameraManager().startSpectating(player, respawnTimeSeconds);
+    // Drop flag if carrying (handled by FlagComponent callbacks)
 
+    // Show death title
+    player.showTitle(
+        Title.title(
+            TextUtil.format("&c&lYou Died!"),
+            TextUtil.format("&f&oBetter luck next time."),
+            3,
+            25,
+            2));
+
+    // Build death message
+    // TODO: Implement DamageTracker component for killer/assist tracking
+    Component deathMessage = TextUtil.format("&7" + player.getName() + " &fdied.");
+    match.getLobby().getWorld().sendMessage(deathMessage);
+
+    // Handle respawn through SpawnComponent
+    SpawnComponent<CTFTeam> spawnComp = match.getSpawnComponent();
+    TeamComponent<CTFTeam> teamComp = match.getTeamComponent();
+    CTFTeam playerTeam = teamComp.getPlayerTeam(player);
+
+    if (playerTeam != null) {
+      // Start spectating
+      int respawnTime = 5; // Get from config
+      phase.getSpectatorCameraManager().startSpectating(player, respawnTime);
+
+      // Schedule respawn
       Bukkit.getScheduler()
           .scheduleSyncDelayedTask(
               Main.getInstance(),
               () -> {
                 // Stop spectating
-                pvpPhase.getSpectatorCameraManager().stopSpectating(player);
+                phase.getSpectatorCameraManager().stopSpectating(player);
 
-                // Respawn player
-                ctfMatch.clearPlayerEffects(player);
-                ctfMatch.equipClass(player);
-                ctfMatch.spawn(player);
+                // Respawn through component
+                spawnComp.respawnPlayer(player);
+
+                // Re-equip class
+                // TODO: Integrate with class system
               },
-              respawnTimeTicks);
+              respawnTime * 20L);
     }
   }
+
+  // ========== Spectator Controls ==========
 
   @EventHandler
   public void onPlayerSneak(PlayerToggleSneakEvent event) {
     Player player = event.getPlayer();
-    Lobby lobby = LobbyManager.getInstance().getLobbyByPlayer(player);
-    if (lobby == null || !(lobby.getiMatch() instanceof CTFMatch ctfMatch)) {
+    CTFMatch match = getCTFMatch(player);
+    if (match == null) {
       return;
     }
 
-    if (!(ctfMatch.getCurrentPhase() instanceof CTFPVPPhase phase)) {
+    CTFPVPPhase phase = getCurrentPVPPhase(match);
+    if (phase == null) {
       return;
     }
 
@@ -437,16 +366,17 @@ public class CTFListener implements Listener {
   @EventHandler
   public void onSwapHands(PlayerSwapHandItemsEvent event) {
     Player player = event.getPlayer();
-    Lobby lobby = LobbyManager.getInstance().getLobbyByPlayer(player);
-    if (lobby == null || !(lobby.getiMatch() instanceof CTFMatch ctfMatch)) {
+    CTFMatch match = getCTFMatch(player);
+    if (match == null) {
       return;
     }
 
-    if (!(ctfMatch.getCurrentPhase() instanceof CTFPVPPhase phase)) {
+    CTFPVPPhase phase = getCurrentPVPPhase(match);
+    if (phase == null) {
       return;
     }
 
-    // Open class selector when pressing F (swap hands) while spectating
+    // Open class selector when pressing F while spectating
     if (phase.getSpectatorCameraManager() != null
         && phase.getSpectatorCameraManager().isSpectating(player)) {
       event.setCancelled(true);
@@ -454,41 +384,145 @@ public class CTFListener implements Listener {
     }
   }
 
+  // ========== Block Break/Place ==========
+
   @EventHandler
   public void onBlockBreak(BlockBreakEvent event) {
     Player player = event.getPlayer();
-    Lobby lobby = LobbyManager.getInstance().getLobbyByPlayer(player);
-    if (lobby == null || !(lobby.getiMatch() instanceof CTFMatch ctfMatch)) {
+    CTFMatch match = getCTFMatch(player);
+    if (match == null) {
       return;
     }
 
-    if (!(ctfMatch.getCurrentPhase() instanceof CTFPVPPhase phase)) {
+    CTFPVPPhase phase = getCurrentPVPPhase(match);
+    if (phase == null) {
       return;
     }
 
-    // Dead players (spectators) should not be able to break blocks.
+    // Cancel for spectators
     if (phase.getSpectatorCameraManager() != null
         && phase.getSpectatorCameraManager().isSpectating(player)) {
       event.setCancelled(true);
+      return;
+    }
+
+    // Delegate to BuildingComponent
+    BuildingComponent<CTFTeam> buildingComp = match.getBuildingComponent();
+    if (!buildingComp.canBreakBlock(player, event.getBlock())) {
+      event.setCancelled(true);
+    } else {
+      buildingComp.unregisterBrokenBlock(player, event.getBlock());
     }
   }
 
   @EventHandler
   public void onBlockPlace(BlockPlaceEvent event) {
     Player player = event.getPlayer();
-    Lobby lobby = LobbyManager.getInstance().getLobbyByPlayer(player);
-    if (lobby == null || !(lobby.getiMatch() instanceof CTFMatch ctfMatch)) {
+    CTFMatch match = getCTFMatch(player);
+    if (match == null) {
       return;
     }
 
-    if (!(ctfMatch.getCurrentPhase() instanceof CTFPVPPhase phase)) {
+    CTFPVPPhase phase = getCurrentPVPPhase(match);
+    if (phase == null) {
       return;
     }
 
-    // Dead players (spectators) should not be able to place blocks.
+    // Cancel for spectators
     if (phase.getSpectatorCameraManager() != null
         && phase.getSpectatorCameraManager().isSpectating(player)) {
       event.setCancelled(true);
+      return;
     }
+
+    // Delegate to BuildingComponent
+    BuildingComponent<CTFTeam> buildingComp = match.getBuildingComponent();
+    if (!buildingComp.canPlaceBlock(player, event.getBlock())) {
+      event.setCancelled(true);
+    } else {
+      buildingComp.registerPlacedBlock(player, event.getBlock());
+    }
+  }
+
+  // ========== Helper Methods ==========
+
+  private CTFMatch getCTFMatch(Player player) {
+    Lobby lobby = LobbyManager.getInstance().getLobbyByPlayer(player);
+    if (lobby == null || !(lobby.getiMatch() instanceof CTFMatch)) {
+      return null;
+    }
+    return (CTFMatch) lobby.getiMatch();
+  }
+
+  private CTFPVPPhase getCurrentPVPPhase(CTFMatch match) {
+    if (!(match.getCurrentPhase() instanceof CTFPVPPhase)) {
+      return null;
+    }
+    return (CTFPVPPhase) match.getCurrentPhase();
+  }
+
+  private Location filterPlacementLocation(BlockFace blockFace, Block clickedBlock) {
+    // Check if clicked block is destructible decoration
+    for (Material material : MatchListener.DESTRUCTIBLE_DECORATION) {
+      if (clickedBlock.getType() == material) {
+        Block blockBelow = clickedBlock.getRelative(BlockFace.DOWN);
+        if (blockBelow.getType().isSolid() && !clickedBlock.isLiquid()) {
+          return clickedBlock.getLocation();
+        }
+      }
+    }
+
+    // Clicked top of block - need 2 blocks clearance
+    if (blockFace == BlockFace.UP) {
+      Block placementBlock = clickedBlock.getRelative(BlockFace.UP);
+      Block blockAbovePlacement = placementBlock.getRelative(BlockFace.UP);
+
+      if (isBlockClear(placementBlock) && isBlockClear(blockAbovePlacement)) {
+        return placementBlock.getLocation();
+      }
+      return null;
+    }
+
+    // Clicked side of block
+    Block targetBlock = clickedBlock.getRelative(blockFace);
+
+    if (targetBlock.isLiquid()) {
+      return null;
+    }
+
+    // Need solid block below
+    Block blockBelow = targetBlock.getRelative(BlockFace.DOWN);
+    if (!blockBelow.getType().isSolid()) {
+      return null;
+    }
+
+    // Check if target is destructible decoration
+    for (Material material : MatchListener.DESTRUCTIBLE_DECORATION) {
+      if (targetBlock.getType() == material) {
+        return targetBlock.getLocation();
+      }
+    }
+
+    // Can't place inside solid blocks
+    if (targetBlock.getType().isSolid()) {
+      return null;
+    }
+
+    return targetBlock.getLocation();
+  }
+
+  private boolean isBlockClear(Block block) {
+    if (block.isLiquid()) {
+      return false;
+    }
+    if (block.getType().isAir()) {
+      return true;
+    }
+    for (Material material : MatchListener.DESTRUCTIBLE_DECORATION) {
+      if (block.getType() == material) {
+        return true;
+      }
+    }
+    return false;
   }
 }

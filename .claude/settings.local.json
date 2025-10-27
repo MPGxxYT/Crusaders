@@ -17,7 +17,8 @@
       "Bash(javac:*)",
       "Bash(git restore:*)",
       "Bash(mvn clean compile:*)",
-      "Bash(dir /B /S \"C:\\Users\\YTCMP\\Desktop\\Code-Projects\\Java\\Programs\\Crusaders\\src\\main\\java\\me\\mortaldev\\crusaders\\modules\\match\")"
+      "Bash(dir /B /S \"C:\\Users\\YTCMP\\Desktop\\Code-Projects\\Java\\Programs\\Crusaders\\src\\main\\java\\me\\mortaldev\\crusaders\\modules\\match\")",
+      "Bash(sed:*)"
     ],
     "deny": [],
     "ask": []

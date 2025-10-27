@@ -17,6 +17,7 @@ import me.mortaldev.crusaders.commands.SpawnCommand;
 import me.mortaldev.crusaders.commands.TagCheckCommand;
 import me.mortaldev.crusaders.configs.AbilitiesConfig;
 import me.mortaldev.crusaders.configs.MainConfig;
+import me.mortaldev.crusaders.configs.CTFConfig;
 import me.mortaldev.crusaders.configs.SidebarConfig;
 import me.mortaldev.crusaders.listeners.ChatPromptListener;
 import me.mortaldev.crusaders.listeners.LobbyListener;
@@ -189,6 +190,7 @@ public final class Main extends JavaPlugin {
     SidebarConfig.getInstance().load();
     AbilitiesConfig.getInstance().load();
     MainConfig.getInstance().load();
+    CTFConfig.getInstance().load();
 
     // Managers (Loading data)
 

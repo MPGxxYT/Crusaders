@@ -2,11 +2,12 @@ package me.mortaldev.crusaders.modules.match.ctf;
 
 import java.util.*;
 import me.mortaldev.crusaders.Main;
-import me.mortaldev.crusaders.configs.MainConfig;
+import me.mortaldev.crusaders.configs.CTFConfig;
 import me.mortaldev.crusaders.configs.SidebarConfig;
-import me.mortaldev.crusaders.modules.lobby.Lobby;
-import me.mortaldev.crusaders.modules.match.IMatch;
-import me.mortaldev.crusaders.modules.match.IMatchPhase;
+import me.mortaldev.crusaders.modules.match.components.BuildingComponent;
+import me.mortaldev.crusaders.modules.match.components.SpawnComponent;
+import me.mortaldev.crusaders.modules.match.components.TeamComponent;
+import me.mortaldev.crusaders.modules.match.core.MatchPhase;
 import me.mortaldev.crusaders.modules.sidebar.ISidebarContext;
 import me.mortaldev.crusaders.modules.sidebar.Placeholder;
 import me.mortaldev.crusaders.modules.sidebar.PlaceholderData;
@@ -21,98 +22,235 @@ import org.bukkit.entity.Player;
 import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.scheduler.BukkitTask;
 
-public class CTFBuildPhase implements IMatchPhase<CTFMatch>, ISidebarContext {
+/**
+ * Component-based CTF Build Phase. Delegates to components for spawning, team management, and
+ * building. Focuses on timer management, announcements, and UI.
+ */
+public class CTFBuildPhase implements MatchPhase<CTFContext>, ISidebarContext {
+
   private final SidebarGroup sidebarGroup = new SidebarGroup(this);
-  private Map<Location, BlockData> locationBlockDataMap = new HashMap<>();
   private final PlaceholderData placeholderData = new PlaceholderData();
+  private Map<Location, BlockData> wallBlocks = new HashMap<>();
   private BukkitTask timerTask;
+  private CTFConfig config;
 
   @Override
-  public void start(CTFMatch match) {
-    prepBoard(match);
-    placeWalls(match);
-    announceStart(match);
-    beginTimer(match);
+  public void start(CTFContext context) {
+    config = CTFConfig.getInstance();
+
+    // Setup sidebar
+    setupSidebar(context);
+
+    // Place dividing walls
+    placeWalls(context);
+
+    // Announce phase start
+    announceStart(context);
+
+    // Start countdown timer
+    beginTimer(context);
   }
 
-  private void announceStart(CTFMatch match) {
-    int buildTime = MainConfig.getInstance().getCtfBuildModeLength();
-    String timeDisplay = formatTime(buildTime);
+  @Override
+  public void end(CTFContext context) {
+    // Remove walls
+    Utils.revertBlocks(wallBlocks);
+    wallBlocks.clear();
 
-    for (Player player : match.getLobby().getPlayers()) {
-      player.sendMessage(TextUtil.format("&8&m                                           "));
-      player.sendMessage(TextUtil.format("&a&lBUILD MODE STARTED!"));
-      player.sendMessage(TextUtil.format("&7You have &a" + timeDisplay + "s &7to prepare!"));
-      player.sendMessage(TextUtil.format("&8&m                                           "));
-      player.playSound(player.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 1.0f, 1.5f);
+    // Cancel timer
+    if (timerTask != null && !timerTask.isCancelled()) {
+      timerTask.cancel();
+      timerTask = null;
+    }
 
-      // Initial tab list footer
-      player.sendPlayerListFooter(
-          TextUtil.format("&8&m                    &r\n" +
-                          "&a&lBuild Time: " + timeDisplay + "\n" +
-                          "&8&m                    "));
+    // Clear sidebar
+    sidebarGroup.clear();
+
+    // Clear tab footer
+    for (Player player : context.getLobby().getPlayers()) {
+      player.sendPlayerListFooter(Component.empty());
+    }
+
+    Main.log("Build phase ended for lobby: " + context.getLobby().getId());
+  }
+
+  // ========== Sidebar Setup ==========
+
+  private void setupSidebar(CTFContext context) {
+    TeamComponent<CTFTeam> teamComp = context.getComponent("team").orElse(null);
+    if (teamComp == null) {
+      Main.warn("TeamComponent not found in CTFContext");
+      return;
+    }
+
+    SpawnComponent<CTFTeam> spawnComp = context.getComponent("spawn").orElse(null);
+    if (spawnComp == null) {
+      Main.warn("SpawnComponent not found in CTFContext");
+      return;
+    }
+
+    placeholderData.updateData(
+        Placeholder.MAP_NAME, context.getLobby().getMap().getDisplayName());
+    placeholderData.updateData(
+        Placeholder.UPDATING_MESSAGE,
+        "&7" + config.getBuildPhaseDuration() + " second(s) left...");
+
+    for (Player player : context.getLobby().getPlayers()) {
+      // Add to sidebar
+      sidebarGroup.addPlayer(player);
+
+      // Re-apply team formatting after sidebar changes scoreboard
+      teamComp.setupPlayerTeamFormatting(player, context.getLobby());
+
+      // Update player's team display
+      CTFTeam playerTeam = teamComp.getPlayerTeam(player);
+      if (playerTeam != null) {
+        sidebarGroup.updatePlayer(
+            player,
+            Placeholder.PLAYER_TEAM,
+            playerTeam.getColorCode() + "&l" + playerTeam.getName());
+      }
+
+      // Spawn player at team spawn
+      Location spawnLoc = spawnComp.getPlayerSpawnLocation(player);
+      if (spawnLoc != null) {
+        player.teleport(spawnLoc);
+      }
     }
   }
 
-  private void beginTimer(CTFMatch match) {
+  // ========== Wall Placement ==========
+
+  private void placeWalls(CTFContext context) {
+    Template template = context.getLobby().getMap().getTemplate();
+    World world = context.getLobby().getWorld();
+
+    Location corner1 = template.getPointWithWorld("wallCorner1", world).getLocation();
+    Location corner2 = template.getPointWithWorld("wallCorner2", world).getLocation();
+
+    wallBlocks =
+        Utils.setBlocksInRegion(
+            corner1, corner2, config.getBuildPhaseWallMaterial(), new HashSet<>(), 1);
+
+    Main.log("Placed " + wallBlocks.size() + " wall blocks for build phase");
+  }
+
+  // ========== Announcements ==========
+
+  private void announceStart(CTFContext context) {
+    int buildTime = config.getBuildPhaseDuration();
+    String timeDisplay = formatTime(buildTime);
+
+    for (Player player : context.getLobby().getPlayers()) {
+      player.sendMessage(TextUtil.format("&8&m                                           "));
+      player.sendMessage(TextUtil.format("&a&lBUILD MODE STARTED!"));
+      player.sendMessage(TextUtil.format("&7You have &a" + timeDisplay + " &7to prepare!"));
+      player.sendMessage(TextUtil.format("&8&m                                           "));
+      player.playSound(player.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 1.0f, 1.5f);
+
+      // Initial tab footer
+      player.sendPlayerListFooter(
+          TextUtil.format(
+              "&8&m                    &r\n"
+                  + "&a&lBuild Time: "
+                  + timeDisplay
+                  + "\n"
+                  + "&8&m                    "));
+    }
+  }
+
+  // ========== Timer ==========
+
+  private void beginTimer(CTFContext context) {
     timerTask =
         new BukkitRunnable() {
-          private int timeRemaining = MainConfig.getInstance().getCtfBuildModeLength();
+          private int timeRemaining = config.getBuildPhaseDuration();
+          private final List<Integer> warningTimes = config.getBuildPhaseCountdownWarnings();
 
           @Override
           public void run() {
-            if (timeRemaining <= 0) {
-              // Send final messages before transitioning
-              for (Player player : match.getLobby().getPlayers()) {
-                player.sendMessage(TextUtil.format("&c&lTIME TO FIGHT!"));
-                player.sendActionBar(TextUtil.format("&c&lTIME TO FIGHT!"));
-                player.playSound(player.getLocation(), Sound.ENTITY_ENDER_DRAGON_GROWL, 1.0f, 1.0f);
-              }
-              match.nextPhase();
+            // Check if match ended
+            if (context.isEnded()) {
+              cancel();
               return;
             }
 
-            // Format time display
-            String timeDisplay = formatTime(timeRemaining);
-            String colorCode = getColorCode(timeRemaining);
+            // Time's up - transition to next phase
+            if (timeRemaining <= 0) {
+              announcePhaseTransition(context);
+              // Get the match from context to call nextPhase
+              context.getData("match").ifPresent(match -> {
+                if (match instanceof CTFMatch ctfMatch) {
+                  ctfMatch.nextPhase();
+                }
+              });
+              cancel();
+              return;
+            }
 
-            // Update sidebar
-            String sidebarMessage = "&7" + timeRemaining + " second(s)";
-            placeholderData.updateData(Placeholder.UPDATING_MESSAGE, sidebarMessage);
-            sidebarGroup.updateAll(Placeholder.UPDATING_MESSAGE, sidebarMessage);
+            // Update displays
+            updateTimerDisplays(context, timeRemaining);
 
-            // Send to all players
-            for (Player player : match.getLobby().getPlayers()) {
-              // Action bar - updates every second
-              player.sendActionBar(
-                  TextUtil.format(colorCode + "&lBuild Time: " + timeDisplay));
-
-              // Tab list - update player list footer
-              player.sendPlayerListFooter(
-                  TextUtil.format("&8&m                    &r\n" +
-                                  colorCode + "&lBuild Time: " + timeDisplay + "\n" +
-                                  "&8&m                    "));
-
-              // Chat - send milestone messages
-              if (timeRemaining == 60) {
-                player.sendMessage(TextUtil.format("&e&l⚠ &61 minute remaining!"));
-                player.playSound(player.getLocation(), Sound.BLOCK_NOTE_BLOCK_PLING, 1.0f, 1.5f);
-              } else if (timeRemaining == 30) {
-                player.sendMessage(TextUtil.format("&e&l⚠ &630 seconds remaining!"));
-                player.playSound(player.getLocation(), Sound.BLOCK_NOTE_BLOCK_PLING, 1.0f, 1.7f);
-              } else if (timeRemaining == 10) {
-                player.sendMessage(TextUtil.format("&c&l⚠ &c10 seconds remaining!"));
-                player.playSound(player.getLocation(), Sound.BLOCK_NOTE_BLOCK_PLING, 1.0f, 2.0f);
-              } else if (timeRemaining <= 5 && timeRemaining > 0) {
-                player.sendMessage(TextUtil.format("&c&l" + timeRemaining));
-                player.playSound(player.getLocation(), Sound.BLOCK_NOTE_BLOCK_HAT, 1.0f, 2.0f);
-              }
+            // Send warning messages at configured times
+            if (warningTimes.contains(timeRemaining)) {
+              sendWarningMessage(context, timeRemaining);
             }
 
             timeRemaining--;
           }
         }.runTaskTimer(Main.getInstance(), 0L, 20L);
   }
+
+  private void updateTimerDisplays(CTFContext context, int timeRemaining) {
+    String timeDisplay = formatTime(timeRemaining);
+    String colorCode = getColorCode(timeRemaining);
+
+    // Update sidebar
+    String sidebarMessage = "&7" + timeRemaining + " second(s)";
+    placeholderData.updateData(Placeholder.UPDATING_MESSAGE, sidebarMessage);
+    sidebarGroup.updateAll(Placeholder.UPDATING_MESSAGE, sidebarMessage);
+
+    // Update all players
+    for (Player player : context.getLobby().getPlayers()) {
+      // Action bar
+      player.sendActionBar(TextUtil.format(colorCode + "&lBuild Time: " + timeDisplay));
+
+      // Tab footer
+      player.sendPlayerListFooter(
+          TextUtil.format(
+              "&8&m                    &r\n"
+                  + colorCode
+                  + "&lBuild Time: "
+                  + timeDisplay
+                  + "\n"
+                  + "&8&m                    "));
+    }
+  }
+
+  private void sendWarningMessage(CTFContext context, int timeRemaining) {
+    String message = config.getBuildPhaseWarningMessage(timeRemaining);
+    if (message == null || message.isEmpty()) {
+      return;
+    }
+
+    Sound sound = getWarningSound(timeRemaining);
+    float pitch = getWarningPitch(timeRemaining);
+
+    for (Player player : context.getLobby().getPlayers()) {
+      player.sendMessage(TextUtil.format(message));
+      player.playSound(player.getLocation(), sound, 1.0f, pitch);
+    }
+  }
+
+  private void announcePhaseTransition(CTFContext context) {
+    for (Player player : context.getLobby().getPlayers()) {
+      player.sendMessage(TextUtil.format("&c&lTIME TO FIGHT!"));
+      player.sendActionBar(TextUtil.format("&c&lTIME TO FIGHT!"));
+      player.playSound(player.getLocation(), Sound.ENTITY_ENDER_DRAGON_GROWL, 1.0f, 1.0f);
+    }
+  }
+
+  // ========== Helper Methods ==========
 
   private String formatTime(int seconds) {
     int minutes = seconds / 60;
@@ -134,53 +272,29 @@ public class CTFBuildPhase implements IMatchPhase<CTFMatch>, ISidebarContext {
     }
   }
 
-  private void prepBoard(CTFMatch match) {
-    placeholderData.updateData(Placeholder.MAP_NAME, match.getLobby().getMap().getDisplayName());
-    placeholderData.updateData(
-        Placeholder.UPDATING_MESSAGE,
-        "&7" + MainConfig.getInstance().getCtfBuildModeLength() + " second(s) left...");
-    match
-        .getLobby()
-        .getPlayers()
-        .forEach(
-            player -> {
-              sidebarGroup.addPlayer(player);
-              // Re-apply team formatting after sidebar sets a new scoreboard
-              match.setupPlayerTeamFormatting(player);
-              CTFTeam playerTeam = match.getPlayerTeam(player);
-              sidebarGroup.updatePlayer(
-                  player,
-                  Placeholder.PLAYER_TEAM,
-                  playerTeam.getColorCode() + "&l" + playerTeam.getName());
-              match.spawn(player);
-            });
-  }
-
-  public void placeWalls(CTFMatch ctfMatch) {
-    Lobby lobby = ctfMatch.getLobby();
-    Template template = lobby.getMap().getTemplate();
-    World world = lobby.getWorld();
-    Location wallCorner1 = template.getPointWithWorld("wallCorner1", world).getLocation();
-    Location wallCorner2 = template.getPointWithWorld("wallCorner2", world).getLocation();
-
-    locationBlockDataMap =
-        Utils.setBlocksInRegion(
-            wallCorner1, wallCorner2, Material.GREEN_CONCRETE, new HashSet<>(), 1);
-  }
-
-  @Override
-  public void end(CTFMatch match) {
-    Utils.revertBlocks(locationBlockDataMap);
-    if (timerTask != null && !timerTask.isCancelled()) {
-      timerTask.cancel();
-    }
-    sidebarGroup.clear();
-
-    // Clear tab list footer for all players
-    for (Player player : match.getLobby().getPlayers()) {
-      player.sendPlayerListFooter(Component.empty());
+  private Sound getWarningSound(int timeRemaining) {
+    if (timeRemaining <= 5) {
+      return Sound.BLOCK_NOTE_BLOCK_HAT;
+    } else if (timeRemaining <= 10) {
+      return Sound.BLOCK_NOTE_BLOCK_PLING;
+    } else {
+      return Sound.BLOCK_NOTE_BLOCK_PLING;
     }
   }
+
+  private float getWarningPitch(int timeRemaining) {
+    if (timeRemaining <= 5) {
+      return 2.0f;
+    } else if (timeRemaining <= 10) {
+      return 2.0f;
+    } else if (timeRemaining <= 30) {
+      return 1.7f;
+    } else {
+      return 1.5f;
+    }
+  }
+
+  // ========== ISidebarContext Implementation ==========
 
   @Override
   public String getContextId() {
