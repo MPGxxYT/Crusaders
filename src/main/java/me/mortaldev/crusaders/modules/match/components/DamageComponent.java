@@ -1,14 +1,17 @@
-package me.mortaldev.crusaders.modules.match.ctf;
+package me.mortaldev.crusaders.modules.match.components;
 
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
+
+import me.mortaldev.crusaders.modules.match.core.AbstractMatchComponent;
+import me.mortaldev.crusaders.modules.match.core.MatchContext;
 import org.bukkit.entity.Player;
 
 /**
  * Tracks damage dealt to players for kill/assist attribution.
  * Damage records expire after 10 seconds.
  */
-public class DamageTracker {
+public class DamageComponent<T extends MatchContext> extends AbstractMatchComponent<T> {
 
   private static final long DAMAGE_EXPIRE_TIME = 10_000; // 10 seconds in milliseconds
 
@@ -226,6 +229,35 @@ public class DamageTracker {
     if (records.isEmpty()) {
       damageMap.remove(victimId);
     }
+  }
+
+  // ========== IMatchComponent Implementation ==========
+
+  @Override
+  public void initialize(MatchContext context) {
+    // No initialization needed
+  }
+
+  @Override
+  public void start(MatchContext context) {
+    // No start actions needed
+  }
+
+  @Override
+  public void end(MatchContext context) {
+    // Clear all damage records when match ends
+    clearAll();
+  }
+
+  @Override
+  public void cleanup(MatchContext context) {
+    // Clear all data
+    clearAll();
+  }
+
+  @Override
+  public String getComponentId() {
+    return "damage";
   }
 
   /**

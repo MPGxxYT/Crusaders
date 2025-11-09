@@ -3,6 +3,7 @@ package me.mortaldev.crusaders.modules.match;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import me.mortaldev.crusaders.modules.lobby.Lobby;
+import me.mortaldev.crusaders.modules.match.core.Match;
 
 /**
  * Thread-safe singleton manager for tracking active matches and their associated lobbies.
@@ -31,14 +32,14 @@ public class MatchManager {
   private MatchManager() {}
 
   /** Thread-safe map of active matches to their lobbies */
-  private final ConcurrentHashMap<IMatch<?>, Lobby> matches = new ConcurrentHashMap<>();
+  private final ConcurrentHashMap<Match<?>, Lobby> matches = new ConcurrentHashMap<>();
 
   /**
    * Gets the underlying map of all active matches.
    *
    * @return ConcurrentHashMap of matches to lobbies
    */
-  public ConcurrentHashMap<IMatch<?>, Lobby> getMatches() {
+  public ConcurrentHashMap<Match<?>, Lobby> getMatches() {
     return matches;
   }
 
@@ -48,7 +49,7 @@ public class MatchManager {
    * @param match The match to register
    * @param lobby The lobby associated with this match
    */
-  public void addMatch(IMatch<?> match, Lobby lobby) {
+  public void addMatch(Match<?> match, Lobby lobby) {
     matches.put(match, lobby);
   }
 
@@ -57,7 +58,7 @@ public class MatchManager {
    *
    * @param match The match to remove
    */
-  public void removeMatch(IMatch<?> match) {
+  public void removeMatch(Match<?> match) {
     matches.remove(match);
   }
 
@@ -71,7 +72,7 @@ public class MatchManager {
    * @param lobby The lobby to find the match for
    * @return The match associated with the lobby, or null if not found
    */
-  public IMatch<?> getMatchByLobby(Lobby lobby) {
+  public Match<?> getMatchByLobby(Lobby lobby) {
     return matches.entrySet().stream()
         .filter(entry -> entry.getValue().equals(lobby))
         .map(Map.Entry::getKey)
@@ -87,7 +88,7 @@ public class MatchManager {
    * @param match The match to find the lobby for
    * @return The lobby associated with the match, or null if not found
    */
-  public Lobby getLobbyByMatch(IMatch<?> match) {
+  public Lobby getLobbyByMatch(Match<?> match) {
     return matches.get(match);
   }
 }

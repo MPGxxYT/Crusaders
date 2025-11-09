@@ -1,8 +1,10 @@
 # ====================================================================
-#                    CTF (Capture The Flag) Configuration
+#                    CTF (Capture The Flag) - Shared Configuration
 # ====================================================================
-# This file controls all aspects of CTF gameplay.
-# Times are in SECONDS unless otherwise specified.
+# This file contains ONLY shared game settings that don't belong to
+# specific components. Component-specific settings are in:
+#   - resources/components/*.yml
+#   - resources/phases.yml
 # ====================================================================
 
 # General Game Settings
@@ -13,166 +15,20 @@ game:
   max-players-per-team: 6        # Maximum players per team
   enable-friendly-fire: false    # Can teammates damage each other?
 
-# Phase Configuration
-phases:
-  build:
-    enabled: true
-    duration: 45                 # Build phase duration in SECONDS
-    allow-pvp: false             # PVP during build phase
-    allow-block-breaking: true   # Can break placed blocks
-    countdown-warnings:          # When to warn players time is running out
-      - 60
-      - 30
-      - 10
-      - 5
-      - 4
-      - 3
-      - 2
-      - 1
-
-  combat:
-    duration: 600                # Combat phase duration in SECONDS (10 minutes)
-    allow-pvp: true
-    countdown-warnings:
-      - 300                      # 5 minutes
-      - 60                       # 1 minute
-      - 30
-      - 10
-
-# Team Configuration
-teams:
-  red:
-    display-name: "RED"
-    color-code: "&c"
-    rgb-color: [255, 0, 0]
-    block-material: "RED_CONCRETE"
-    flag-material: "RED_BANNER"
-    spawn-point: "redSpawn"      # Template point name
-    flag-point: "redFlag"        # Template point name
-
-  blue:
-    display-name: "BLUE"
-    color-code: "&9"
-    rgb-color: [0, 0, 255]
-    block-material: "BLUE_CONCRETE"
-    flag-material: "BLUE_BANNER"
-    spawn-point: "blueSpawn"
-    flag-point: "blueFlag"
-
-# Flag Mechanics
-flags:
-  auto-return-enabled: true
-  auto-return-time: 15           # Seconds until flag auto-returns
-  auto-return-sneak-time: 3      # Seconds to sneak near flag to return it
-  auto-return-sneak-radius: 2.0  # Block radius to sneak near flag
-  prevent-sneak-return-final-seconds: 3  # Can't sneak return in last X seconds
-  show-holder-glow: true         # Make flag holders glow
-  show-spawn-particles: true     # Show particles at spawn for flag holder
-  show-idle-animation: true      # Animate flags at home base
-  drop-on-death: true
-  drop-on-disconnect: true
-
-# Scoring System
-scoring:
-  points-to-win: 3               # First team to X points wins
-  points-per-capture: 1
-  allow-draw: true               # If time runs out with tied score
-  end-game-delay: 15             # Seconds before closing lobby after game ends
-
-  # Rewards (future: integrate with economy/xp system)
-  rewards:
-    capture-flag:
-      coins: 10
-      xp: 15
-    win-game:
-      coins: 30
-      xp: 20
-    lose-game:
-      coins: 5
-      xp: 5
-
-# Ultimate System
-ultimate:
-  enabled: true
-  spawn-time: 60                 # Seconds between ultimate spawns
-  spawn-point: "ultSpawn"        # Template point name
-  show-spawn-animation: true
-  announce-spawn: true
-  spawn-messages:
-    - "&3The &lUltimate Perk&3 has spawned!"
-    - "&7&oFind it at the center of the map."
-
-# Capture Points
-capture-points:
-  enabled: true
-  count: 2                       # Number of capture points
-  points:
-    - name: "capturePoint1"      # Template point name
-      radius: 3.0                # Capture radius in blocks
-      capture-time: 100          # Ticks to capture (5 seconds)
-      decay-rate: 2              # Ticks decay per tick when empty
-    - name: "capturePoint2"
-      radius: 3.0
-      capture-time: 100
-      decay-rate: 2
-
-  # Buff system for owned capture points
-  buffs:
-    speed:
-      enabled: true
-      amplifier: 0               # Potion effect level (0 = Speed I)
-      duration: 25               # Ticks (slightly longer than 1 second for refresh)
-    regeneration:
-      enabled: true
-      amplifier: 0
-      duration: 25
-    resistance:
-      enabled: false
-      amplifier: 0
-      duration: 25
-
-# Build Phase Specifics
-building:
-  blocks-per-player: 10          # Number of team blocks given
-  allow-custom-blocks: false     # Can place non-team blocks?
-  wall-enabled: true             # Spawn dividing wall?
-  wall-corners:
-    - "wallCorner1"              # Template point names
-    - "wallCorner2"
-  wall-material: "GREEN_CONCRETE"
-
-# Respawn System
-respawn:
-  enabled: true
-  delay: 3                       # Seconds before respawn
-  invulnerability-time: 3        # Seconds of invulnerability after respawn
-  spectator-mode: true           # Use spectator camera while dead
-  clear-effects-on-death: true   # Remove all potion effects on death
-
-# Death/Fall Mechanics
-death:
-  void-death-enabled: true
-  death-floor: -64               # Y-level that triggers void death
-  reset-on-void-fall: true       # Teleport to spawn if fall below death floor
-  keep-inventory: false          # Not used (always re-equipped with class)
-
-# Visual & Audio
+# Visual & Audio (General)
 visuals:
-  flag-display-on-back: true     # Show flag on player's back
-  flag-display-height: 1.0       # Height offset for back flag
   spawn-glow-radius: 1           # Radius of glowing spawn blocks
   particle-effects: true
   sound-effects: true
 
 # Messages & Announcements
 messages:
-  flag-taken: "{team_color}&l{player_name} &fhas taken the {opposing_team_color}&l{opposing_team} Flag"
-  flag-dropped: "The {team_color}&l{team} Flag&f has been &c&lDROPPED&f!"
   flag-returned: "{team_color}&l{team} Flag&f has been &2&lRETURNED&f."
   flag-captured: "{team_color}&l{player_name} &fhas captured the {opposing_team_color}&l{opposing_team} Flag"
   team-win: "&f&lGame Over! {team_color}{team} Team has won!"
   game-draw: "&f&lGame Over! &3It's a draw!"
   time-warning: "&e{time} remaining!"
+  ultimate-picked-up: ""
 
 # Debug & Testing
 debug:

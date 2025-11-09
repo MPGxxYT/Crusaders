@@ -4,9 +4,11 @@ import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 import me.mortaldev.crusaders.Main;
+import me.mortaldev.crusaders.configs.components.TeamComponentConfig;
 import me.mortaldev.crusaders.modules.lobby.Lobby;
 import me.mortaldev.crusaders.modules.match.core.AbstractMatchComponent;
 import me.mortaldev.crusaders.modules.match.core.MatchContext;
+import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
@@ -14,22 +16,28 @@ import org.bukkit.scoreboard.Scoreboard;
 import org.bukkit.scoreboard.Team;
 
 /**
- * Generic team management component. Handles team assignment, balancing, and scoreboard
- * formatting.
+ * Generic team management component. Handles team assignment, balancing, and scoreboard formatting.
  *
  * @param <T> The team enum type (e.g., CTFTeam)
+ * @param <C> The match context type
  */
-public class TeamComponent<T extends Enum<T> & TeamComponent.ITeamData>
-    extends AbstractMatchComponent<MatchContext> {
+public class TeamComponent<T extends Enum<T> & TeamComponent.ITeamData, C extends MatchContext>
+    extends AbstractMatchComponent<C> {
 
   private final Class<T> teamClass;
+  private final TeamComponentConfig config;
   private final int maxPlayersPerTeam;
   private final Map<UUID, T> playerTeams = new ConcurrentHashMap<>();
   private final Map<T, Set<UUID>> teamCache = new ConcurrentHashMap<>();
 
-  public TeamComponent(Class<T> teamClass, int maxPlayersPerTeam) {
+  public TeamComponent(Class<T> teamClass, TeamComponentConfig config, int maxPlayersPerTeam) {
     this.teamClass = teamClass;
+    this.config = config;
     this.maxPlayersPerTeam = maxPlayersPerTeam;
+  }
+
+  public TeamComponentConfig getConfig() {
+    return config;
   }
 
   @Override
@@ -38,7 +46,7 @@ public class TeamComponent<T extends Enum<T> & TeamComponent.ITeamData>
   }
 
   @Override
-  public void initialize(MatchContext context) {
+  public void initialize(C context) {
     // Initialize team cache
     for (T team : teamClass.getEnumConstants()) {
       teamCache.put(team, ConcurrentHashMap.newKeySet());
@@ -46,18 +54,18 @@ public class TeamComponent<T extends Enum<T> & TeamComponent.ITeamData>
   }
 
   @Override
-  public void start(MatchContext context) {
+  public void start(C context) {
     sortTeams(context.getLobby());
     setupTeamNamesAndTab(context.getLobby());
   }
 
   @Override
-  public void end(MatchContext context) {
+  public void end(C context) {
     clearTeamNamesAndTab(context.getLobby());
   }
 
   @Override
-  public void cleanup(MatchContext context) {
+  public void cleanup(C context) {
     playerTeams.clear();
     teamCache.clear();
   }
@@ -283,6 +291,22 @@ public class TeamComponent<T extends Enum<T> & TeamComponent.ITeamData>
         .collect(Collectors.toSet());
   }
 
+  public Set<Player> getTeamPlayers(Player player) {
+    T playerTeam = getPlayerTeam(player);
+    if (playerTeam == null) {
+      Main.warn("Error trying to get team of player: " + player.getName());
+      return new HashSet<>();
+    }
+    Set<UUID> teamUUIDs = teamCache.get(playerTeam);
+    if (teamUUIDs == null) {
+      return Collections.emptySet();
+    }
+    return teamUUIDs.stream()
+        .map(Bukkit::getPlayer)
+        .filter(Objects::nonNull)
+        .collect(Collectors.toSet());
+  }
+
   /**
    * Gets the opposing team(s) for a given team.
    *
@@ -302,6 +326,23 @@ public class TeamComponent<T extends Enum<T> & TeamComponent.ITeamData>
    * @return Set of online players on opposing teams
    */
   public Set<Player> getEnemyPlayers(T team) {
+    return getOpposingTeams(team).stream()
+        .flatMap(t -> getTeamPlayers(t).stream())
+        .collect(Collectors.toSet());
+  }
+
+  /**
+   * Gets all players on opposing teams.
+   *
+   * @param player the player who's opposing team we want
+   * @return Set of online players on opposing teams
+   */
+  public Set<Player> getEnemyPlayers(Player player) {
+    T team = getPlayerTeam(player);
+    if (team == null) {
+      Main.warn("Error getting team of player: " + player.getName());
+      return new HashSet<>();
+    }
     return getOpposingTeams(team).stream()
         .flatMap(t -> getTeamPlayers(t).stream())
         .collect(Collectors.toSet());
@@ -330,7 +371,7 @@ public class TeamComponent<T extends Enum<T> & TeamComponent.ITeamData>
      *
      * @return Formatted prefix component
      */
-    net.kyori.adventure.text.Component getPrefix();
+    Component getPrefix();
 
     /**
      * Gets the color for this team in the scoreboard.
@@ -338,5 +379,14 @@ public class TeamComponent<T extends Enum<T> & TeamComponent.ITeamData>
      * @return Named text color
      */
     NamedTextColor getNamedTextColor();
+
+    /**
+     *
+     * Gets the color code for this team.
+     * @return String color code
+     */
+    String getColorCode();
+
+    String getDisplayName();
   }
 }

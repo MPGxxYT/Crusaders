@@ -77,11 +77,17 @@ public class LoadoutItem {
           ItemStackHelper.builder(itemStack.clone())
               .name(displayName)
               .lore(convertLore(description))
-              .hideComponents(DataComponentTypes.DYED_COLOR)
-              .addItemFlags(ItemFlag.HIDE_ATTRIBUTES)
               .build();
+      adjustedStack = applyFlagsAndComponents(adjustedStack);
     }
     return adjustedStack;
+  }
+
+  public static ItemStack applyFlagsAndComponents(ItemStack itemStack) {
+    return ItemStackHelper.builder(itemStack.clone())
+        .hideComponents(DataComponentTypes.DYED_COLOR)
+        .addItemFlags(ItemFlag.HIDE_ATTRIBUTES)
+        .build();
   }
 
   public void setItemStack(ItemStack itemStack) {

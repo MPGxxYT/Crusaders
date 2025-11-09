@@ -19,6 +19,16 @@ public class SpeedTwo extends Passive {
   }
 
   @Override
+  public String getDefaultName() {
+    return "Lightfoot";
+  }
+
+  @Override
+  public String getDefaultDescription() {
+    return "&fSpeed II";
+  }
+
+  @Override
   public void apply(Lobby lobby, Player player) {
     player.removePotionEffect(PotionEffectType.SPEED);
     player.addPotionEffect(SPEED_EFFECT);

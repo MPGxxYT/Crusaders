@@ -1,0 +1,27 @@
+# ====================================================================
+#                    Flag Component Configuration
+# ====================================================================
+# Configuration for flag mechanics, auto-return, visual effects.
+# ====================================================================
+
+flags:
+  # Auto-Return Settings
+  auto-return-enabled: true
+  auto-return-time: 15           # Seconds until flag auto-returns
+
+  # Sneak-Return Settings
+  enable-sneak-return: true      # Allow sneaking near flag to return it
+  sneak-return-time: 3           # Seconds to sneak near flag to return it
+  sneak-return-radius: 2.0       # Block radius to sneak near flag
+  prevent-sneak-return-final-seconds: 3  # Can't sneak return in last X seconds
+
+  # Visual Effects
+  show-holder-glow: true         # Make flag holders glow
+  show-spawn-particles: true     # Show particles at spawn for flag holder
+  show-idle-animation: true      # Animate flags at home base
+  display-on-back: true          # Show flag on player's back
+  display-height: 1.0            # Height offset for back flag
+
+  # Drop Behavior
+  drop-on-death: true
+  drop-on-disconnect: true

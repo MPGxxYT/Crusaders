@@ -1,17 +1,21 @@
 package me.mortaldev.crusaders.listeners.protections;
 
+import com.destroystokyo.paper.MaterialTags;
+import com.destroystokyo.paper.event.player.PlayerPickupExperienceEvent;
 import me.mortaldev.crusaders.Main;
 import me.mortaldev.crusaders.modules.lobby.Lobby;
 import me.mortaldev.crusaders.modules.lobby.LobbyManager;
 import me.mortaldev.crusaders.modules.lobby.LobbyStatus;
+import me.mortaldev.crusaders.modules.match.components.TeamComponent;
+import me.mortaldev.crusaders.modules.match.ctf.CTFContext;
 import me.mortaldev.crusaders.modules.match.ctf.CTFMatch;
+import me.mortaldev.crusaders.modules.match.ctf.CTFTeam;
 import org.bukkit.GameMode;
+import org.bukkit.block.Block;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
-import org.bukkit.event.block.BlockBreakEvent;
-import org.bukkit.event.block.BlockPlaceEvent;
-import org.bukkit.event.block.LeavesDecayEvent;
+import org.bukkit.event.block.*;
 import org.bukkit.event.entity.*;
 import org.bukkit.event.player.PlayerDropItemEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
@@ -19,6 +23,26 @@ import org.bukkit.event.player.PlayerItemDamageEvent;
 import org.bukkit.event.weather.WeatherChangeEvent;
 
 public class GlobalListener implements Listener {
+
+  @EventHandler
+  public void onFireSpread(BlockIgniteEvent event) {
+    if (event.getCause() == BlockIgniteEvent.IgniteCause.SPREAD) {
+      event.setCancelled(true);
+    }
+  }
+
+  @EventHandler
+  public void onExpGained(PlayerPickupExperienceEvent event) {
+    event.getExperienceOrb().setExperience(0);
+  }
+
+  @EventHandler
+  public void onCoralFade(BlockFadeEvent event) {
+    Block block = event.getBlock();
+    if (MaterialTags.CORAL.isTagged(block) || MaterialTags.CORAL_BLOCKS.isTagged(block)) {
+      event.setCancelled(true);
+    }
+  }
 
   @EventHandler
   public void onWeatherChange(WeatherChangeEvent event) {
@@ -67,6 +91,9 @@ public class GlobalListener implements Listener {
 
   @EventHandler
   public void onCreatureSpawn(CreatureSpawnEvent event) {
+    if (event.getLocation().getWorld().getName().equalsIgnoreCase("ideas")) {
+      return;
+    }
     CreatureSpawnEvent.SpawnReason reason = event.getSpawnReason();
 
     switch (reason) {
@@ -110,7 +137,7 @@ public class GlobalListener implements Listener {
 
       if (lobby == null
           || lobby.getStatus() != LobbyStatus.ACTIVE
-          || (lobby.getiMatch() != null && !lobby.getiMatch().isAllowPVP())) {
+          || (lobby.getMatch() != null && !lobby.getMatch().isAllowPVP())) {
         event.setCancelled(true);
       }
     } catch (Exception e) {
@@ -141,8 +168,9 @@ public class GlobalListener implements Listener {
       }
 
       // Prevent friendly fire
-      if (lobby.getiMatch() instanceof CTFMatch ctfMatch) {
-        if (ctfMatch.getPlayerTeam(attacker) == ctfMatch.getPlayerTeam(victim)) {
+      if (lobby.getMatch() instanceof CTFMatch ctfMatch) {
+        TeamComponent<CTFTeam, CTFContext> teamComponent = ctfMatch.getTeamComponent();
+        if (teamComponent.getPlayerTeam(attacker) == teamComponent.getPlayerTeam(victim)) {
           event.setCancelled(true);
         }
       }
@@ -160,6 +188,7 @@ public class GlobalListener implements Listener {
       }
       Lobby lobby = LobbyManager.getInstance().getLobbyByPlayer(event.getPlayer());
       if (lobby == null || lobby.getStatus() != LobbyStatus.ACTIVE) {
+        System.out.println("global");
         event.setCancelled(true);
       }
     } catch (Exception e) {
@@ -196,8 +225,8 @@ public class GlobalListener implements Listener {
       Lobby lobby = LobbyManager.getInstance().getLobbyByPlayer(event.getPlayer());
       if (lobby == null
           || lobby.getStatus() != LobbyStatus.ACTIVE
-          || lobby.getiMatch() == null
-          || !lobby.getiMatch().isAllowPVP()) {
+          || lobby.getMatch() == null
+          || !lobby.getMatch().isAllowPVP()) {
         event.setCancelled(true);
       }
     } catch (Exception e) {

@@ -7,6 +7,8 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Collectors;
+
+import dev.lone.itemsadder.api.CustomStack;
 import me.mortaldev.crudapi.CRUD;
 import me.mortaldev.crusaders.Main;
 import me.mortaldev.crusaders.configs.MainConfig;
@@ -16,8 +18,9 @@ import me.mortaldev.crusaders.menus.ultimates.UltimateSelectionMenu;
 import me.mortaldev.crusaders.modules.Gamemode;
 import me.mortaldev.crusaders.modules.buttons.Button;
 import me.mortaldev.crusaders.modules.buttons.ButtonManager;
+import me.mortaldev.crusaders.modules.itemsadder.ItemsAdderAPI;
 import me.mortaldev.crusaders.modules.maps.Map;
-import me.mortaldev.crusaders.modules.match.IMatch;
+import me.mortaldev.crusaders.modules.match.core.Match;
 import me.mortaldev.crusaders.modules.match.ctf.CTFTeam;
 import me.mortaldev.crusaders.modules.profile.Profile;
 import me.mortaldev.crusaders.modules.profile.ProfileManager;
@@ -27,11 +30,9 @@ import me.mortaldev.crusaders.utils.ItemStackHelper;
 import me.mortaldev.crusaders.utils.TextUtil;
 import me.mortaldev.menuapi.GUIManager;
 import net.kyori.adventure.text.Component;
-import org.bukkit.Bukkit;
-import org.bukkit.Location;
-import org.bukkit.Material;
-import org.bukkit.World;
+import org.bukkit.*;
 import org.bukkit.entity.Player;
+import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
 
 public class Lobby implements CRUD.Identifiable, ISidebarContext {
@@ -56,7 +57,7 @@ public class Lobby implements CRUD.Identifiable, ISidebarContext {
   private final ConcurrentHashMap<UUID, Profile> profiles = new ConcurrentHashMap<>();
   private final LinkedHashMap<Player, CTFTeam> preferredTeam = new LinkedHashMap<>();
   private volatile ScheduledExecutorService scheduler;
-  private volatile IMatch<?> iMatch = null;
+  private volatile Match<?> match = null;
 
   // UI components
   private final SidebarGroup sidebarGroup;
@@ -190,14 +191,24 @@ public class Lobby implements CRUD.Identifiable, ISidebarContext {
    * @return Configured Button instance
    */
   private Button createTeamButton(CTFTeam team) {
+    String id =
+        switch (team) {
+          case BLUE -> "blue_team";
+          case RED -> "red_team";
+        };
     return new Button(getTeamButtonId(team))
         .creator(
             player -> {
               long teamSize = getTeamPreferenceCount(team);
-              return ItemStackHelper.builder(team.getItemMaterial())
-                  .name(team.getColorCode() + "Join " + "&l" + team.getName() + " Team")
+              return ItemStackHelper.builder(
+                      ItemsAdderAPI.getCustomStack(id, team.getItemMaterial()))
+                  .name(team.getColorCode() + "Join " + "&l" + team.getDisplayName() + " Team")
                   .addLore(
-                      "&7Click to join " + team.getColorCode() + "&l" + team.getName() + " Team.")
+                      "&7Click to join "
+                          + team.getColorCode()
+                          + "&l"
+                          + team.getDisplayName()
+                          + " Team.")
                   .addLore("&7Teams will auto balance if uneven.")
                   .addLore("")
                   .addLore("&fPlayers: " + team.getColorCode() + teamSize)
@@ -221,7 +232,7 @@ public class Lobby implements CRUD.Identifiable, ISidebarContext {
               "&7You're already on the "
                   + team.getColorCode()
                   + "&l"
-                  + team.getName()
+                  + team.getDisplayName()
                   + " Team&7."));
       return;
     }
@@ -230,7 +241,7 @@ public class Lobby implements CRUD.Identifiable, ISidebarContext {
     preferredTeam.put(player, team);
 
     player.sendMessage(
-        TextUtil.format(team.getColorCode() + "You joined &l" + team.getName() + " Team!"));
+        TextUtil.format(team.getColorCode() + "You joined &l" + team.getDisplayName() + " Team!"));
     player.sendMessage(TextUtil.format("&7Teams will auto balance if uneven."));
 
     // Update both team buttons for all players
@@ -249,7 +260,7 @@ public class Lobby implements CRUD.Identifiable, ISidebarContext {
     return new Button("leave")
         .creator(
             player ->
-                ItemStackHelper.builder(Material.RED_BED)
+                ItemStackHelper.builder(ItemsAdderAPI.getCustomStack("exit", Material.RED_BED))
                     .name("&c&lLeave Lobby")
                     .addLore("&7Click to leave and return to spawn.")
                     .build())
@@ -347,7 +358,7 @@ public class Lobby implements CRUD.Identifiable, ISidebarContext {
   }
 
   private void lobbyCheck() {
-    if (iMatch != null) {
+    if (match != null) {
       return;
     }
     sidebarGroup.updateAll(Placeholder.PLAYER_COUNT, String.valueOf(profiles.size()));
@@ -417,8 +428,8 @@ public class Lobby implements CRUD.Identifiable, ISidebarContext {
   public void startMatch() {
     LobbyManager.getInstance().cancelDeleteTimer(this);
     status = LobbyStatus.ACTIVE;
-    iMatch = gamemode.createMatch(this);
-    iMatch.start();
+    match = gamemode.createMatch(this);
+    match.start();
   }
 
   /** Stops the countdown if it's running. Announces cancellation to players. */
@@ -516,12 +527,12 @@ public class Lobby implements CRUD.Identifiable, ISidebarContext {
     return id;
   }
 
-  public IMatch<?> getiMatch() {
-    return iMatch;
+  public Match<?> getMatch() {
+    return match;
   }
 
-  public void setiMatch(IMatch<?> iMatch) {
-    this.iMatch = iMatch;
+  public void setMatch(Match<?> match) {
+    this.match = match;
   }
 
   public ConcurrentHashMap<UUID, Profile> getProfiles() {
@@ -536,5 +547,17 @@ public class Lobby implements CRUD.Identifiable, ISidebarContext {
   public void setProfiles(HashMap<UUID, Profile> profiles) {
     this.profiles.clear();
     this.profiles.putAll(profiles);
+  }
+
+  public void broadcast(String message) {
+    getPlayers().forEach(player -> player.sendMessage(TextUtil.format(message)));
+  }
+
+  public void broadcast(Sound sound, float volume, float pitch) {
+    getPlayers().forEach(player -> player.playSound(player.getLocation(), sound, volume, pitch));
+  }
+
+  public void broadcast(Location location, Sound sound, float volume, float pitch) {
+    getPlayers().forEach(player -> player.playSound(location, sound, volume, pitch));
   }
 }

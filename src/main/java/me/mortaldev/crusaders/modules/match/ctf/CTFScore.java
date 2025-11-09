@@ -41,4 +41,8 @@ public enum CTFScore {
   public Integer asNumber() {
     return this.ordinal();
   }
+
+  public static CTFScore fromNumber(int score) {
+    return CTFScore.values()[score];
+  }
 }

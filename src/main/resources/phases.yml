@@ -1,0 +1,30 @@
+# ====================================================================
+#                    Phase Configuration
+# ====================================================================
+# Configuration for match phases (Build and Combat).
+# ====================================================================
+
+phases:
+  build:
+    enabled: true
+    duration: 45                 # Build phase duration in SECONDS
+    allow-pvp: false             # PVP during build phase
+    allow-block-breaking: true   # Can break placed blocks
+    countdown-warnings:          # When to warn players time is running out
+      - 60
+      - 30
+      - 10
+      - 5
+      - 4
+      - 3
+      - 2
+      - 1
+
+  combat:
+    duration: 600                # Combat phase duration in SECONDS (10 minutes)
+    allow-pvp: true
+    countdown-warnings:
+      - 300                      # 5 minutes
+      - 60                       # 1 minute
+      - 30
+      - 10

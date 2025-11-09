@@ -4,4 +4,6 @@ main: me.mortaldev.crusaders.Main
 api-version: '1.21'
 authors: [ Mortality/MortalDev ]
 description: Crusaders Plugin
-depend: [ ProtocolLib ]
+depend:
+  - ProtocolLib
+  - ItemsAdder

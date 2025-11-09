@@ -1,0 +1,17 @@
+# ====================================================================
+#                    Ultimate Component Configuration
+# ====================================================================
+# Configuration for ultimate perk spawning and announcements.
+# ====================================================================
+
+ultimate:
+  enabled: true
+  spawn-interval: 60             # Seconds between ultimate spawns
+  spawn-point: "ultSpawn"        # Template point name
+  material: "DIAMOND"        # Item material for ultimate perk
+  name: "&5&lUltimate"      # Display name for ultimate perk
+  show-spawn-animation: true
+  announce-spawn: true
+  spawn-messages:
+    - "&3The &lUltimate Perk&3 has spawned!"
+    - "&7&oFind it at the center of the map."

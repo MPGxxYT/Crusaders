@@ -3,12 +3,36 @@ package me.mortaldev.crusaders.modules.match.ctf;
 import java.util.*;
 import me.mortaldev.crusaders.Main;
 import me.mortaldev.crusaders.configs.CTFConfig;
+import me.mortaldev.crusaders.configs.components.*;
+import me.mortaldev.crusaders.modules.animations.FlagCaptureAnimation;
+import me.mortaldev.crusaders.modules.classes.Classes;
+import me.mortaldev.crusaders.modules.classes.ClassesManager;
+import me.mortaldev.crusaders.modules.classes.LoadoutItem;
+import me.mortaldev.crusaders.modules.classes.trait.Ability;
+import me.mortaldev.crusaders.modules.classes.trait.Passive;
 import me.mortaldev.crusaders.modules.lobby.Lobby;
+import me.mortaldev.crusaders.modules.lobby.LobbyManager;
+import me.mortaldev.crusaders.modules.lobby.LobbyStatus;
 import me.mortaldev.crusaders.modules.match.components.*;
 import me.mortaldev.crusaders.modules.match.core.Match;
-import org.bukkit.Location;
-import org.bukkit.Material;
+import me.mortaldev.crusaders.modules.profile.Profile;
+import me.mortaldev.crusaders.modules.profile.ProfileManager;
+import me.mortaldev.crusaders.modules.ultimates.UltimateManager;
+import me.mortaldev.crusaders.utils.InventoryOrganizer;
+import me.mortaldev.crusaders.utils.TextUtil;
+import org.bukkit.*;
+import org.bukkit.block.data.BlockData;
+import org.bukkit.entity.BlockDisplay;
+import org.bukkit.entity.Display;
 import org.bukkit.entity.Player;
+import org.bukkit.inventory.EquipmentSlot;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.LeatherArmorMeta;
+import org.bukkit.scheduler.BukkitRunnable;
+import org.bukkit.scheduler.BukkitTask;
+import org.bukkit.util.Transformation;
+import org.joml.AxisAngle4f;
+import org.joml.Vector3f;
 
 /**
  * Component-based CTF match implementation. Uses modular components for team management, scoring,
@@ -17,15 +41,20 @@ import org.bukkit.entity.Player;
 public class CTFMatch extends Match<CTFContext> {
 
   // Components
-  private TeamComponent<CTFTeam> teamComponent;
-  private FlagComponent<CTFTeam> flagComponent;
-  private ScoringComponent<CTFTeam> scoringComponent;
-  private SpawnComponent<CTFTeam> spawnComponent;
-  private BuildingComponent<CTFTeam> buildingComponent;
-  private UltimateComponent ultimateComponent;
-  private CapturePointComponent<CTFTeam> capturePointComponent;
+  private TeamComponent<CTFTeam, CTFContext> teamComponent;
+  private FlagComponent<CTFTeam, CTFContext> flagComponent;
+  private ScoringComponent<CTFTeam, CTFContext> scoringComponent;
+  private SpawnComponent<CTFTeam, CTFContext> spawnComponent;
+  private BuildingComponent<CTFTeam, CTFContext> buildingComponent;
+  private UltimateComponent<CTFContext> ultimateComponent;
+  private CapturePointComponent<CTFTeam, CTFContext> capturePointComponent;
+  private DamageComponent<CTFContext> damageComponent;
 
-  private CTFConfig config;
+  private final CTFConfig config;
+
+  // Scoring zone indicators
+  private final Map<CTFTeam, List<BlockDisplay>> scoringZoneDisplays = new EnumMap<>(CTFTeam.class);
+  private final Map<CTFTeam, BukkitTask> scoringZoneParticleTasks = new EnumMap<>(CTFTeam.class);
 
   public CTFMatch(Lobby lobby) {
     super(lobby, new CTFContext(lobby));
@@ -41,12 +70,16 @@ public class CTFMatch extends Match<CTFContext> {
     addPhase(new CTFPVPPhase());
   }
 
-  /** Initializes all components with configuration from CTFConfig. */
+  /** Initializes all components with their respective configurations. */
   private void initializeComponents() {
-    // 1. Team Component
+    // 1. Damage Tracker Component
+    damageComponent = new DamageComponent<>();
+    addComponent(damageComponent);
+
+    // 2. Team Component
+    TeamComponentConfig teamConfig = TeamComponentConfig.getInstance();
     teamComponent =
-        new TeamComponent<>(
-            CTFTeam.class, config.getMaxPlayersPerTeam()) {
+        new TeamComponent<>(CTFTeam.class, teamConfig, config.getMaxPlayersPerTeam()) {
           @Override
           protected Map<Player, CTFTeam> getPreferredTeams(Lobby lobby) {
             return lobby.getPreferredTeam();
@@ -54,83 +87,58 @@ public class CTFMatch extends Match<CTFContext> {
         };
     addComponent(teamComponent);
 
-    // 2. Flag Component
-    flagComponent =
-        new FlagComponent<>(
-            CTFTeam.class,
-            config.getFlagAutoReturnTime(),
-            config.isFlagEnableAutoReturn(),
-            config.isFlagEnableSneakReturn(),
-            config.getFlagSneakReturnTime());
+    // 3. Flag Component
+    FlagComponentConfig flagConfig = FlagComponentConfig.getInstance();
+    flagComponent = new FlagComponent<>(CTFTeam.class, flagConfig);
     addComponent(flagComponent);
 
-    // Set up flag callbacks
+    // Set up flag callbacksonFlagCapture
     flagComponent.setCaptureCallback(this::onFlagCaptured);
     flagComponent.setDropCallback(this::onFlagDropped);
     flagComponent.setPickupCallback(this::onFlagPickedUp);
     flagComponent.setReturnCallback(this::onFlagReturned);
 
-    // 3. Scoring Component
-    scoringComponent =
-        new ScoringComponent<>(
-            CTFTeam.class,
-            config.getScoringPointsToWin(),
-            config.getScoringPointsPerCapture(),
-            config.isScoringAllowDraw());
+    // 4. Scoring Component
+    ScoringComponentConfig scoringConfig = ScoringComponentConfig.getInstance();
+    scoringComponent = new ScoringComponent<>(CTFTeam.class, scoringConfig);
     addComponent(scoringComponent);
 
     // Set up scoring callbacks
     scoringComponent.setWinCallback(this::onTeamWin);
     scoringComponent.setScoreCallback(this::onTeamScore);
 
-    // 4. Spawn Component
-    spawnComponent =
-        new SpawnComponent<>(
-            CTFTeam.class, config.getRespawnDelay(), config.isRespawnEnableSpectatorMode());
+    // 5. Spawn Component
+    SpawnComponentConfig spawnConfig = SpawnComponentConfig.getInstance();
+    spawnComponent = new SpawnComponent<>(CTFTeam.class, spawnConfig);
     addComponent(spawnComponent);
 
     // Set up spawn callbacks
     spawnComponent.setRespawnCallback(this::onPlayerRespawn);
     spawnComponent.setDeathCallback(this::onPlayerDeath);
 
-    // 5. Building Component
-    Set<Material> allowedBlocks = new HashSet<>();
-    allowedBlocks.add(config.getRedTeamBlockMaterial());
-    allowedBlocks.add(config.getBlueTeamBlockMaterial());
-    // Add other allowed blocks from config if available
-
-    buildingComponent =
-        new BuildingComponent<>(
-            CTFTeam.class,
-            allowedBlocks,
-            config.getBuildingMaxHeight(),
-            config.getBuildingMinHeight(),
-            config.isBuildingProtectTeamBlocks());
+    // 6. Building Component
+    BuildingComponentConfig buildingConfig = BuildingComponentConfig.getInstance();
+    buildingComponent = new BuildingComponent<>(CTFTeam.class, buildingConfig);
     addComponent(buildingComponent);
 
-    // 6. Ultimate Component
-    List<Location> ultimateLocations = new ArrayList<>();
-    // TODO: Load ultimate spawn locations from template
-
-    ultimateComponent =
-        new UltimateComponent(
-            ultimateLocations,
-            config.getUltimateSpawnInterval(),
-            config.getUltimateMaterial(),
-            config.getUltimateName());
+    // 7. Ultimate Component
+    UltimateComponentConfig ultimateConfig = UltimateComponentConfig.getInstance();
+    ultimateComponent = new UltimateComponent<>(ultimateConfig);
     addComponent(ultimateComponent);
 
     // Set up ultimate callbacks
     ultimateComponent.setPickupCallback(this::onUltimatePickup);
     ultimateComponent.setSpawnCallback(this::onUltimateSpawn);
+    lobby.getButtonManager().registerButton(UltimateManager.getInstance().getButton());
 
-    // 7. Capture Point Component
-    capturePointComponent = new CapturePointComponent<>(CTFTeam.class);
+    // 8. Capture Point Component
+    CapturePointComponentConfig capturePointConfig = CapturePointComponentConfig.getInstance();
+    capturePointComponent = new CapturePointComponent<>(CTFTeam.class, capturePointConfig);
     addComponent(capturePointComponent);
 
     // Set up capture point callbacks
     capturePointComponent.setCaptureCallback(this::onCapturePointCaptured);
-    capturePointComponent.setProgressCallback(this::onCapturePointProgress);
+    capturePointComponent.setClearCallback(this::onCapturePointCleared);
 
     Main.log("Initialized all CTF components for lobby: " + lobby.getId());
   }
@@ -143,14 +151,21 @@ public class CTFMatch extends Match<CTFContext> {
       // Store match reference in context for phases to access
       context.setData("match", this);
 
+      // Disable locator bar globally for this world (1.21+)
+      World world = lobby.getWorld();
+      if (world != null) {
+        world.setGameRule(GameRule.LOCATOR_BAR, false);
+      }
+
       // Load flag and spawn locations from template
       loadLocationsFromTemplate();
 
-      // Synchronize player teams across components
-      syncPlayerTeamsToComponents();
-
       // Call parent start (initializes components, starts them, begins first phase)
       super.start();
+
+      // Synchronize player teams across components (must happen after super.start())
+      syncPlayerTeamsToComponents();
+
     } catch (Exception e) {
       Main.severe("Error starting CTF match for lobby " + lobby.getId());
       e.printStackTrace();
@@ -160,7 +175,8 @@ public class CTFMatch extends Match<CTFContext> {
   /** Loads flag and spawn locations from the lobby map template. */
   private void loadLocationsFromTemplate() {
     // Load flag locations
-    Location redFlagLoc = lobby.getMap().getTemplate().getPointWithWorld("redFlag", lobby.getWorld()).getLocation();
+    Location redFlagLoc =
+        lobby.getMap().getTemplate().getPointWithWorld("redFlag", lobby.getWorld()).getLocation();
     Location blueFlagLoc =
         lobby.getMap().getTemplate().getPointWithWorld("blueFlag", lobby.getWorld()).getLocation();
 
@@ -176,7 +192,7 @@ public class CTFMatch extends Match<CTFContext> {
     spawnComponent.setTeamSpawnLocation(CTFTeam.RED, redSpawnLoc);
     spawnComponent.setTeamSpawnLocation(CTFTeam.BLUE, blueSpawnLoc);
 
-    Main.log("Loaded flag and spawn locations from template for lobby: " + lobby.getId());
+    Main.debugLog("Loaded flag and spawn locations from template for lobby: " + lobby.getId());
   }
 
   /** Synchronizes player team assignments to all components that need them. */
@@ -186,182 +202,481 @@ public class CTFMatch extends Match<CTFContext> {
       if (team != null) {
         spawnComponent.setPlayerTeam(player, team);
         buildingComponent.setPlayerTeam(player, team);
-        capturePointComponent.setPlayerTeam(player, team);
       }
+    }
+  }
+
+  /**
+   * Equips a player with their selected class loadout, abilities, passives, and team blocks.
+   * Items are organized in the hotbar with predetermined ordering:
+   * - Weapons (sword, axe, bow, etc.)
+   * - Tools (pickaxe, shovel)
+   * - Blocks (concrete, etc.)
+   * - Ammo (arrows) - placed starting from last inventory slot working backwards
+   *
+   * @param player The player to equip
+   */
+  public void equipClass(Player player, CTFTeam team) {
+    try {
+      player.closeInventory();
+      player.getInventory().clear();
+
+      Classes classes = getPlayerClass(player);
+
+      if (classes == null) {
+        Main.warn("Cannot equip class for player " + player.getName() + " - no class found");
+        return;
+      }
+
+      if (team == null) {
+        Main.warn("Cannot equip class for player " + player.getName() + " - no team assigned");
+        return;
+      }
+
+      // Collect all items to be placed in inventory
+      List<ItemStack> inventoryItems = new ArrayList<>();
+
+      // 1. Collect loadout items (weapons, tools) and equip armor
+      collectLoadoutItems(player, classes, team, inventoryItems);
+
+      // 2. Collect ability items and apply effects
+      collectAbilityItems(player, classes, inventoryItems);
+
+      // 3. Apply passive effects
+      applyPassives(player, classes);
+
+      // 4. Organize inventory with proper hotbar placement
+      InventoryOrganizer.organizeInventory(player, inventoryItems);
+
+      // 5. Give team blocks (only during build phase) - placed after organization
+      if (!(getCurrentPhase() instanceof CTFPVPPhase)) {
+        ItemStack teamBlocks = createTeamBlocks(classes, team);
+        if (teamBlocks.getType() != Material.AIR) {
+          // Place blocks in the next available hotbar slot after weapons/tools
+          int blocksSlot = InventoryOrganizer.getNextAvailableHotbarSlot(inventoryItems);
+          player.getInventory().setItem(blocksSlot, teamBlocks);
+        }
+      }
+    } catch (Exception e) {
+      Main.severe("Error equipping class for player " + player.getName());
+      e.printStackTrace();
+    }
+  }
+
+  /**
+   * Collects loadout items from the player's class into the items list.
+   * Armor items are equipped directly, handheld items are added to the list for organization.
+   *
+   * @param player The player to equip
+   * @param classes The player's class
+   * @param team The player's team (for armor dyeing)
+   * @param items List to collect handheld items into
+   */
+  private void collectLoadoutItems(
+      Player player, Classes classes, CTFTeam team, List<ItemStack> items) {
+    for (LoadoutItem loadoutItem : classes.getLoadout()) {
+      ItemStack itemStack = loadoutItem.getAdjustedStack();
+      Material type = itemStack.getType();
+      EquipmentSlot equipmentSlot = type.getEquipmentSlot();
+
+      if (equipmentSlot == EquipmentSlot.HAND || equipmentSlot == EquipmentSlot.OFF_HAND) {
+        // Handheld items will be organized by InventoryOrganizer
+        items.add(itemStack);
+      } else {
+        // Armor goes in armor slots, dyed to team color if applicable
+        if (Tag.ITEMS_DYEABLE.isTagged(type)) {
+          itemStack.editMeta(
+              meta -> {
+                if (meta instanceof LeatherArmorMeta armorMeta) {
+                  armorMeta.setColor(team.getColor());
+                }
+              });
+        }
+        player.getInventory().setItem(equipmentSlot, itemStack);
+      }
+    }
+  }
+
+  /**
+   * Collects ability items and applies their effects.
+   * Ability items are added to the list for proper organization.
+   *
+   * @param player The player to equip
+   * @param classes The player's class
+   * @param items List to collect ability items into
+   */
+  private void collectAbilityItems(Player player, Classes classes, List<ItemStack> items) {
+    for (Ability ability : classes.getAbilities()) {
+      ability.apply(getLobby(), player);
+
+      LoadoutItem loadoutItem = ability.getLoadoutItem();
+      if (loadoutItem != null) {
+        items.add(loadoutItem.getAdjustedStack());
+      }
+    }
+  }
+
+  /** Applies all passive effects from the player's class. */
+  private void applyPassives(Player player, Classes classes) {
+    classes.getPassives().forEach(passive -> passive.apply(getLobby(), player));
+  }
+
+  /**
+   * Creates a stack of team-colored blocks for building.
+   *
+   * @param classes The player's class (may affect block type in future)
+   * @param team The player's team
+   * @return ItemStack of team blocks
+   */
+  private ItemStack createTeamBlocks(Classes classes, CTFTeam team) {
+    // TODO: classes will be used in the future for block adjustments
+    // (some classes get them as a part of their passive/active)
+    if (!(currentPhase instanceof CTFBuildPhase)) { // Only gets blocks in build phase.
+      return new ItemStack(Material.AIR);
+    }
+    ItemStack itemStack = new ItemStack(team.getBlockMaterial());
+    itemStack.setAmount(BuildingComponentConfig.getInstance().getBlocksPerPlayer());
+    return itemStack;
+  }
+
+  /**
+   * Gets the class selected by a player. Falls back to first available class if none selected.
+   *
+   * @param player The player to get the class for
+   * @return The player's Classes, or null if no classes exist
+   */
+  private Classes getPlayerClass(Player player) {
+    try {
+      Profile profile = ProfileManager.getInstance().getByIDCreate(player.getUniqueId().toString());
+
+      Optional<Classes> optionalClasses =
+          ClassesManager.getInstance().getByID(profile.getClassesID());
+
+      if (optionalClasses.isEmpty()) {
+        // No class selected - assign first available class
+        Optional<Classes> first = ClassesManager.getInstance().getSet().stream().findFirst();
+
+        if (first.isEmpty()) {
+          Main.warn(
+              "No classes found in ClassesManager. Cannot equip class for player "
+                  + player.getName());
+          return null;
+        }
+
+        // Update profile with default class
+        profile.setClassesID(first.get().getId());
+        ProfileManager.getInstance().update(profile);
+        return first.get();
+      }
+
+      return optionalClasses.get();
+    } catch (Exception e) {
+      Main.severe("Error getting class for player " + player.getName());
+      e.printStackTrace();
+      return null;
     }
   }
 
   // ========== Callback Handlers ==========
 
+  private void onCapturePointCaptured(CTFTeam team, CapturePoint<CTFTeam, CTFContext> point) {
+    Main.debugLog("Capture point '" + point.getId() + "' captured by " + team.name());
+    if (currentPhase instanceof CTFPVPPhase ctfpvpPhase) {
+      ctfpvpPhase.updateCapturePointStatus(capturePointComponent);
+    }
+  }
+
+  private void onCapturePointCleared(CTFTeam team) {
+    Main.debugLog("Capture point cleared from " + team.name());
+    if (currentPhase instanceof CTFPVPPhase ctfpvpPhase) {
+      ctfpvpPhase.updateCapturePointStatus(capturePointComponent);
+    }
+  }
+
+  /**
+   * Public method called by CTFPVPPhase when a flag capture occurs. This delegates to the private
+   * callback and ensures proper scoring flow.
+   */
+  public void handleFlagCapture(CTFTeam scoringTeam, CTFTeam capturedFlagTeam, Player carrier) {
+    onFlagCaptured(scoringTeam, capturedFlagTeam, carrier);
+  }
+
   private void onFlagCaptured(CTFTeam attackingTeam, CTFTeam defendingTeam, Player carrier) {
-    Main.log(
-        "Flag captured: "
-            + attackingTeam.name()
-            + " captured "
-            + defendingTeam.name()
-            + " flag via "
-            + carrier.getName());
+    hideScoringZone(attackingTeam);
+    flagComponent.clearFlagHolder(defendingTeam);
+
+    // Play epic capture animation at the capture location
+    Location captureLocation = carrier.getLocation();
+    FlagCaptureAnimation captureAnimation =
+        new FlagCaptureAnimation(attackingTeam.getColor(), carrier);
+    captureAnimation.startAnimation(captureLocation);
+
+    // Broadcast capture message
+    String message =
+        config
+            .getMessageFlagCaptured()
+            .replace("{team_color}", attackingTeam.getColorCode())
+            .replace("{player_name}", carrier.getName())
+            .replace("{opposing_team_color}", defendingTeam.getColorCode())
+            .replace("{opposing_team}", defendingTeam.getDisplayName());
+    lobby.broadcast(message);
 
     // Award points
     boolean won = scoringComponent.addScore(attackingTeam);
 
-    // Broadcast capture message
-    String message =
-        config.getMessageFlagCaptured()
-            .replace("{attacking_team}", attackingTeam.getName())
-            .replace("{defending_team}", defendingTeam.getName())
-            .replace("{player}", carrier.getName());
-    lobby.broadcast(message);
+    // Play sound for everyone
+    lobby.broadcast(Sound.ITEM_GOAT_HORN_SOUND_1, 1, 2);
+
+    flagComponent.setFlagStatus(defendingTeam, FlagComponent.FlagStatus.SAFE);
 
     if (!won) {
       // Return flag to base
-      flagComponent.returnFlag(defendingTeam);
+      flagComponent.returnFlag(defendingTeam, false, context);
     }
   }
 
   private void onFlagDropped(CTFTeam team, Player player, Location location) {
-    Main.log(
-        "Flag dropped: " + team.name() + " flag dropped by " + player.getName() + " at " + location);
+    // Hide scoring zone when flag is dropped
 
-    String message =
-        config.getMessageFlagDropped()
-            .replace("{team}", team.getName())
-            .replace("{player}", player.getName());
-    lobby.broadcast(message);
+    lobby.broadcast(location, Sound.ENTITY_PHANTOM_FLAP, 1f, 2f);
+    CTFTeam playerTeam = teamComponent.getPlayerTeam(player);
+    if (playerTeam != null) {
+      hideScoringZone(playerTeam);
+    }
+
+    flagComponent.setFlagStatus(team, FlagComponent.FlagStatus.DROPPED);
+
+    if (currentPhase instanceof CTFPVPPhase ctfpvpPhase) {
+      ctfpvpPhase.updateFlagDisplay(flagComponent);
+    }
   }
 
   private void onFlagPickedUp(CTFTeam team, Player player) {
-    Main.log("Flag picked up: " + player.getName() + " picked up " + team.name() + " flag");
+    lobby.broadcast(player.getLocation(), Sound.ENTITY_ENDER_DRAGON_FLAP, 0.75f, 0.8f);
 
-    String message =
-        config.getMessageFlagPickedUp().replace("{team}", team.getName()).replace("{player}", player.getName());
-    lobby.broadcast(message);
-  }
-
-  private void onFlagReturned(CTFTeam team, Player returner) {
-    String message;
-    if (returner != null) {
-      Main.log("Flag returned: " + team.name() + " flag returned by " + returner.getName());
-      message =
-          config.getMessageFlagReturned()
-              .replace("{team}", team.getName())
-              .replace("{player}", returner.getName());
-    } else {
-      Main.log("Flag returned: " + team.name() + " flag auto-returned");
-      message = config.getMessageFlagAutoReturned().replace("{team}", team.getName());
+    // Show scoring zone for the player's team when they pick up enemy flag
+    CTFTeam playerTeam = teamComponent.getPlayerTeam(player);
+    if (playerTeam != null && playerTeam != team) {
+      // Player picked up enemy flag, show their team's scoring zone
+      showScoringZone(playerTeam, player);
     }
-    lobby.broadcast(message);
+
+    flagComponent.setFlagStatus(team, FlagComponent.FlagStatus.TAKEN);
+
+    if (currentPhase instanceof CTFPVPPhase ctfpvpPhase) {
+      ctfpvpPhase.updateFlagDisplay(flagComponent);
+    }
   }
 
-  private void onTeamWin(CTFTeam winningTeam) {
-    Main.log("Team " + winningTeam.name() + " won the match!");
+  private void onFlagReturned(CTFTeam team, boolean sendMessage) {
+    if (sendMessage) {
+      String message =
+          config
+              .getMessageFlagReturned()
+              .replace("{team_color}", team.getColorCode())
+              .replace("{team}", team.getDisplayName());
+      lobby.broadcast(message);
+    }
+    flagComponent.setFlagStatus(team, FlagComponent.FlagStatus.SAFE);
 
-    String message = config.getMessageTeamWon().replace("{team}", winningTeam.getName());
-    lobby.broadcast(message);
+    if (currentPhase instanceof CTFPVPPhase ctfpvpPhase) {
+      ctfpvpPhase.updateFlagDisplay(flagComponent);
+    }
+  }
 
-    // End the match
-    end();
+  private void onGameDraw() {
+    runEndGameRoutine(() -> lobby.broadcast("&f&lGame Over! " + "&3It's a draw!"));
+  }
+
+  private void onTeamWin(CTFTeam team) {
+    Main.debugLog("Team " + team.name() + " won the match!");
+    String message =
+        config
+            .getMessageTeamWin()
+            .replace("{team_color}", team.getColorCode())
+            .replace("{team}", team.getDisplayName());
+    ScoringComponentConfig scoringConfig = ScoringComponentConfig.getInstance();
+    runEndGameRoutine(
+        () -> {
+          lobby.broadcast(message);
+          getTeamComponent()
+              .getTeamPlayers(team)
+              .forEach(
+                  player -> {
+                    player.sendMessage(
+                        TextUtil.format(
+                            "&6+" + scoringConfig.getWinGameCoins() + " Coins for Winning"));
+                    player.sendMessage(
+                        TextUtil.format("&3+" + scoringConfig.getWinGameXp() + "XP for Winning"));
+                  });
+        });
+  }
+
+  private void runEndGameRoutine(Runnable teamRunnable) {
+    lobby.setStatus(LobbyStatus.CLOSED);
+    teamRunnable.run();
+    // map review
+
+    lobby.getWorld().sendMessage(TextUtil.format("&7&oThis game will close in 15 seconds."));
+    lobby
+        .getWorld()
+        .sendMessage(
+            TextUtil.format(
+                "&3&lNew Game? ##&2&l[YES]##cmd:/play ctf##ttp:&7Click to play another match!## - ##&c&l[NO]##cmd:/spawn##ttp:&7Click to return to spawn##"));
+    Bukkit.getScheduler()
+        .scheduleSyncDelayedTask(
+            Main.getInstance(),
+            () -> {
+              LobbyManager.getInstance().closeLobby(lobby);
+            },
+            15 * 20L);
+  }
+
+  @Override
+  public void end() {
+    // Cleanup scoring zone indicators
+    for (CTFTeam team : CTFTeam.values()) {
+      hideScoringZone(team);
+    }
+
+    // Cleanup abilities and passives
+    cleanupClassTraits();
+
+    // Check if this is a natural end or forced shutdown
+    boolean isShutdown = !Main.getInstance().isEnabled();
+
+    if (isShutdown) {
+      // Plugin is shutting down - give rewards immediately without announcements
+      giveRewards();
+    } else {
+      // Natural game end - run full end game routine with countdown
+      decideOutcome();
+    }
+
+    super.end();
+  }
+
+  /**
+   * Cleans up all abilities and passives for this lobby. Called when the match ends to prevent
+   * memory leaks and state issues on reload.
+   */
+  private void cleanupClassTraits() {
+    // Get all unique classes used in this match
+    Set<Classes> usedClasses = new HashSet<>();
+    for (Player player : lobby.getPlayers()) {
+      Classes playerClass = getPlayerClass(player);
+      if (playerClass != null) {
+        usedClasses.add(playerClass);
+      }
+    }
+
+    // Cleanup all abilities and passives
+    for (Classes classes : usedClasses) {
+      for (Ability ability : classes.getAbilities()) {
+        ability.cleanup(lobby);
+      }
+      for (Passive passive : classes.getPassives()) {
+        passive.cleanup(lobby);
+      }
+    }
+
+    Main.debugLog("Cleaned up class traits for lobby: " + lobby.getId());
+  }
+
+  public void decideOutcome() {
+    CTFTeam winningTeam = scoringComponent.getTeamWithHighestScore();
+    if (winningTeam == null) {
+      onGameDraw();
+    } else {
+      onTeamWin(winningTeam);
+    }
+  }
+
+  private void giveRewards() {
+    // TODO: Give rewards based on final scores without announcements
+    // This is called during shutdown for immediate reward distribution
+    CTFTeam winningTeam = scoringComponent.getTeamWithHighestScore();
+    if (winningTeam != null) {
+      ScoringComponentConfig scoringConfig = ScoringComponentConfig.getInstance();
+      getTeamComponent()
+          .getTeamPlayers(winningTeam)
+          .forEach(
+              player -> {
+                // TODO: Actually give coins and XP when reward system is implemented
+                // For now just log it
+                Main.debugLog(
+                    "Would give "
+                        + player.getName()
+                        + " "
+                        + scoringConfig.getWinGameCoins()
+                        + " coins and "
+                        + scoringConfig.getWinGameXp()
+                        + " XP");
+              });
+    }
   }
 
   private void onTeamScore(CTFTeam team, int newScore) {
-    Main.log("Team " + team.name() + " scored! New score: " + newScore);
-
-    String message =
-        config.getMessageTeamScored()
-            .replace("{team}", team.getName())
-            .replace("{score}", String.valueOf(newScore))
-            .replace("{max_score}", String.valueOf(config.getScoringPointsToWin()));
-    lobby.broadcast(message);
+    if (!(currentPhase instanceof CTFPVPPhase ctfpvpPhase)) {
+      return;
+    }
+    ctfpvpPhase.updateScoreDisplay(scoringComponent);
   }
 
   private void onPlayerRespawn(Player player, CTFTeam team) {
-    Main.log("Player " + player.getName() + " respawned on team " + team.name());
-    // Re-equip player with class loadout
-    // TODO: Integrate with class system
+    Main.debugLog("Player " + player.getName() + " respawned on team " + team.name());
+    equipClass(player, team);
   }
 
   private void onPlayerDeath(Player player, CTFTeam team) {
-    Main.log("Player " + player.getName() + " died on team " + team.name());
-
-    // Drop flag if carrying
-    if (flagComponent.getFlagHolder(team) == player) {
+    Optional<Player> flagHolder = flagComponent.getFlagHolder(team);
+    if (flagHolder.isPresent() && flagHolder.get() == player) {
       flagComponent.dropFlag(player);
     }
-
-    String message = config.getMessagePlayerDied().replace("{player}", player.getName());
-    lobby.broadcast(message);
   }
 
   private void onUltimatePickup(Player player, Location location) {
-    Main.log("Player " + player.getName() + " picked up ultimate at " + location);
 
-    String message = config.getMessageUltimatePickedUp().replace("{player}", player.getName());
+    String message =
+        "temp"; // config.getMessageUltimatePickedUp().replace("{player}", player.getName());
     lobby.broadcast(message);
   }
 
   private void onUltimateSpawn(Location location) {
-    Main.log("Ultimate spawned at " + location);
-  }
-
-  private void onCapturePointCaptured(String pointId, CTFTeam capturingTeam, CTFTeam previousTeam) {
-    Main.log(
-        "Capture point "
-            + pointId
-            + " captured by "
-            + capturingTeam.name()
-            + " from "
-            + (previousTeam != null ? previousTeam.name() : "neutral"));
-
-    String message =
-        config.getMessageCapturePointCaptured()
-            .replace("{point}", pointId)
-            .replace("{team}", capturingTeam.getName());
-    lobby.broadcast(message);
-  }
-
-  private void onCapturePointProgress(String pointId, CTFTeam capturingTeam, int progress) {
-    // Optionally broadcast progress updates
-    if (config.isVisualsShowCaptureProgress()) {
-      CapturePointComponent.CapturePoint<CTFTeam> point =
-          capturePointComponent.getCapturePoint(pointId);
-      if (point != null) {
-        int percentage = (progress * 100) / point.getCaptureTime();
-        if (percentage % 25 == 0) { // Broadcast at 25%, 50%, 75%
-          String message =
-              "Capture point " + pointId + " is " + percentage + "% captured by " + capturingTeam.getName();
-          lobby.broadcast(message);
-        }
-      }
-    }
+    Main.debugLog("Ultimate spawned at " + location);
   }
 
   // ========== Component Accessors ==========
 
-  public TeamComponent<CTFTeam> getTeamComponent() {
+  public TeamComponent<CTFTeam, CTFContext> getTeamComponent() {
     return teamComponent;
   }
 
-  public FlagComponent<CTFTeam> getFlagComponent() {
+  public FlagComponent<CTFTeam, CTFContext> getFlagComponent() {
     return flagComponent;
   }
 
-  public ScoringComponent<CTFTeam> getScoringComponent() {
+  public ScoringComponent<CTFTeam, CTFContext> getScoringComponent() {
     return scoringComponent;
   }
 
-  public SpawnComponent<CTFTeam> getSpawnComponent() {
+  public SpawnComponent<CTFTeam, CTFContext> getSpawnComponent() {
     return spawnComponent;
   }
 
-  public BuildingComponent<CTFTeam> getBuildingComponent() {
+  public DamageComponent<CTFContext> getDamageComponent() {
+    return damageComponent;
+  }
+
+  public BuildingComponent<CTFTeam, CTFContext> getBuildingComponent() {
     return buildingComponent;
   }
 
-  public UltimateComponent getUltimateComponent() {
+  public UltimateComponent<CTFContext> getUltimateComponent() {
     return ultimateComponent;
   }
 
-  public CapturePointComponent<CTFTeam> getCapturePointComponent() {
+  public CapturePointComponent<CTFTeam, CTFContext> getCapturePointComponent() {
     return capturePointComponent;
   }
 
@@ -389,5 +704,165 @@ public class CTFMatch extends Match<CTFContext> {
       return true;
     }
     return false;
+  }
+
+  // ========== Scoring Zone Indicators ==========
+
+  private void showScoringZone(CTFTeam team, Player flagHolder) {
+    // Hide any existing zone first
+    hideScoringZone(team);
+
+    Location spawnLocation = spawnComponent.getTeamSpawnLocation(team);
+    if (spawnLocation == null || spawnLocation.getWorld() == null) {
+      return;
+    }
+
+    List<BlockDisplay> displays = new ArrayList<>();
+    World world = spawnLocation.getWorld();
+
+    // Create 3x3 grid of glowing blocks at the same Y level
+    int centerX = spawnLocation.getBlockX();
+    int centerY = spawnLocation.getBlockY();
+    int centerZ = spawnLocation.getBlockZ();
+
+    for (int x = -1; x <= 1; x++) {
+      for (int z = -1; z <= 1; z++) {
+        Location blockLoc = new Location(world, centerX + x, centerY, centerZ + z);
+
+        // Create glowing BlockDisplay (only visible to flag holder)
+        BlockDisplay display =
+            world.spawn(
+                blockLoc.clone().add(0.5, 0, 0.5),
+                BlockDisplay.class,
+                bd -> {
+                  // Use glowing white stained glass
+                  BlockData glassData = Bukkit.createBlockData(Material.WHITE_STAINED_GLASS);
+                  bd.setBlock(glassData);
+
+                  // Set transformation for proper positioning
+                  Vector3f scale = new Vector3f(1.0f, 0.1f, 1.0f);
+                  Vector3f translation = new Vector3f(-0.5f, 0f, -0.5f);
+                  AxisAngle4f leftRotation = new AxisAngle4f(0, 0, 0, 1);
+                  AxisAngle4f rightRotation = new AxisAngle4f(0, 0, 0, 1);
+
+                  Transformation transformation =
+                      new Transformation(translation, leftRotation, scale, rightRotation);
+                  bd.setTransformation(transformation);
+
+                  // Make it glow
+                  bd.setGlowing(true);
+                  bd.setBrightness(new Display.Brightness(15, 15));
+                  bd.setViewRange(32.0f);
+
+                  // Set glow color to team color
+                  bd.setGlowColorOverride(team.getColor());
+                });
+
+        // Make display visible only to the flag holder
+        for (Player player : lobby.getPlayers()) {
+          if (player != flagHolder) {
+            player.hideEntity(Main.getInstance(), display);
+          }
+        }
+
+        displays.add(display);
+      }
+    }
+
+    scoringZoneDisplays.put(team, displays);
+
+    // Start particle effect (visible to everyone)
+    startScoringZoneParticles(team, spawnLocation);
+  }
+
+  private void hideScoringZone(CTFTeam team) {
+    // Remove BlockDisplays
+    List<BlockDisplay> displays = scoringZoneDisplays.remove(team);
+    if (displays != null) {
+      for (BlockDisplay display : displays) {
+        if (display != null && !display.isDead()) {
+          display.remove();
+        }
+      }
+    }
+
+    // Cancel particle task
+    BukkitTask particleTask = scoringZoneParticleTasks.remove(team);
+    if (particleTask != null && !particleTask.isCancelled()) {
+      particleTask.cancel();
+    }
+  }
+
+  private void startScoringZoneParticles(CTFTeam team, Location spawnLocation) {
+    if (spawnLocation == null || spawnLocation.getWorld() == null) {
+      return;
+    }
+
+    World world = spawnLocation.getWorld();
+    Color teamColor = team.getColor();
+
+    BukkitTask particleTask =
+        new BukkitRunnable() {
+          int tick = 0;
+
+          @Override
+          public void run() {
+            // Stop if scoring zone was removed
+            if (!scoringZoneDisplays.containsKey(team)) {
+              cancel();
+              return;
+            }
+
+            tick++;
+
+            // Create particles around the perimeter of the 3x3 area
+            int centerX = spawnLocation.getBlockX();
+            int centerY = spawnLocation.getBlockY();
+            int centerZ = spawnLocation.getBlockZ();
+
+            // Animated particles rising from the zone
+            for (int i = 0; i < 4; i++) {
+              double angle = (tick * 0.1) + (i * Math.PI / 2);
+              double radius = 1.5;
+              double x = centerX + 0.5 + Math.cos(angle) * radius;
+              double z = centerZ + 0.5 + Math.sin(angle) * radius;
+              double y = centerY + 0.1 + (Math.sin(tick * 0.05 + i) * 0.3);
+
+              Location particleLoc = new Location(world, x, y, z);
+              world.spawnParticle(
+                  Particle.DUST,
+                  particleLoc,
+                  1,
+                  0.05,
+                  0.05,
+                  0.05,
+                  0,
+                  new Particle.DustOptions(teamColor, 1.2f));
+            }
+
+            // Ring particles at ground level every 10 ticks
+            if (tick % 10 == 0) {
+              for (int i = 0; i < 16; i++) {
+                double angle = (i / 16.0) * 2 * Math.PI;
+                double radius = 2.0;
+                double x = centerX + 0.5 + Math.cos(angle) * radius;
+                double z = centerZ + 0.5 + Math.sin(angle) * radius;
+
+                Location ringLoc = new Location(world, x, centerY + 0.1, z);
+                world.spawnParticle(
+                    Particle.DUST,
+                    ringLoc,
+                    1,
+                    0,
+                    0,
+                    0,
+                    0,
+                    new Particle.DustOptions(teamColor, 0.8f));
+              }
+            }
+          }
+        }.runTaskTimer(Main.getInstance(), 0L, 2L); // Run every 2 ticks for smooth animation
+
+    scoringZoneParticleTasks.put(team, particleTask);
   }
 }

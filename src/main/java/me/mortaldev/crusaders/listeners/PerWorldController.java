@@ -1,7 +1,12 @@
 package me.mortaldev.crusaders.listeners;
 
 import io.papermc.paper.event.player.AsyncChatEvent;
+import me.mortaldev.crusaders.modules.experience.ExperienceController;
+import me.mortaldev.crusaders.modules.main.MainDataCRUD;
+import me.mortaldev.crusaders.modules.profile.Profile;
+import me.mortaldev.crusaders.modules.profile.ProfileManager;
 import org.bukkit.Bukkit;
+import org.bukkit.GameRule;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -44,6 +49,15 @@ public class PerWorldController implements Listener {
   @EventHandler
   public void onPlayerJoin(PlayerJoinEvent event) {
     Player joinedPlayer = event.getPlayer();
+
+    // Experience Control
+    ExperienceController.getInstance().updateExpBar(joinedPlayer);
+
+    // Disable locator bar globally for all worlds (1.21+)
+    for (World world : Bukkit.getWorlds()) {
+      world.setGameRule(GameRule.LOCATOR_BAR, false);
+    }
+
     updatePlayerVisibility(joinedPlayer);
   }
 
@@ -54,8 +68,12 @@ public class PerWorldController implements Listener {
   @EventHandler
   public void onPlayerChangedWorld(PlayerChangedWorldEvent event) {
     Player changedPlayer = event.getPlayer();
+    World world = event.getPlayer().getWorld();
+    if (MainDataCRUD.getInstance().get().getSpawnWorld() == world) {}
+
     // We need to update visibility for the player who changed worlds,
     // as well as for all other online players in relation to that player.
+    ExperienceController.getInstance().updateExpBar(changedPlayer);
     updatePlayerVisibility(changedPlayer);
   }
 

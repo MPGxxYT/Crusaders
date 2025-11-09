@@ -116,9 +116,19 @@ public class WraithWater extends Ability implements Listen {
   }
 
   @Override
+  public String getDefaultName() {
+    return "Wraith Water";
+  }
+
+  @Override
+  public String getDefaultDescription() {
+    return "&fApplies &e5s&f of&e&l \uD83D\uDCA0&e Invulnerability&f when consumed.";
+  }
+
+  @Override
   public LoadoutItem getLoadoutItem() {
     ItemStack potion =
-        ItemStackHelper.builder(Material.POTION).addItemFlags(ItemFlag.values()).build();
+        ItemStackHelper.builder(Material.POTION).build();
     potion.editMeta(PotionMeta.class, meta -> meta.setColor(org.bukkit.Color.PURPLE));
     return new LoadoutItem(potion)
         .setDisplayName(

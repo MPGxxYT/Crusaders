@@ -3,6 +3,7 @@ package me.mortaldev.crusaders.modules.match.components;
 import java.util.EnumMap;
 import java.util.Map;
 import me.mortaldev.crusaders.Main;
+import me.mortaldev.crusaders.configs.components.ScoringComponentConfig;
 import me.mortaldev.crusaders.modules.match.core.AbstractMatchComponent;
 import me.mortaldev.crusaders.modules.match.core.MatchContext;
 
@@ -10,25 +11,21 @@ import me.mortaldev.crusaders.modules.match.core.MatchContext;
  * Generic scoring component for team-based matches. Tracks scores and determines winners.
  *
  * @param <T> The team enum type
+ * @param <C> The match context type
  */
-public class ScoringComponent<T extends Enum<T>> extends AbstractMatchComponent<MatchContext> {
+public class ScoringComponent<T extends Enum<T>, C extends MatchContext> extends AbstractMatchComponent<C> {
 
   private final Class<T> teamClass;
-  private final int pointsToWin;
-  private final int pointsPerScore;
-  private final boolean allowDraw;
+  private final ScoringComponentConfig config;
   private final Map<T, Integer> scores;
 
   private WinCallback<T> winCallback;
   private DrawCallback drawCallback;
   private ScoreCallback<T> scoreCallback;
 
-  public ScoringComponent(
-      Class<T> teamClass, int pointsToWin, int pointsPerScore, boolean allowDraw) {
+  public ScoringComponent(Class<T> teamClass, ScoringComponentConfig config) {
     this.teamClass = teamClass;
-    this.pointsToWin = pointsToWin;
-    this.pointsPerScore = pointsPerScore;
-    this.allowDraw = allowDraw;
+    this.config = config;
     this.scores = new EnumMap<>(teamClass);
   }
 
@@ -38,7 +35,7 @@ public class ScoringComponent<T extends Enum<T>> extends AbstractMatchComponent<
   }
 
   @Override
-  public void initialize(MatchContext context) {
+  public void initialize(C context) {
     // Initialize all scores to 0
     for (T team : teamClass.getEnumConstants()) {
       scores.put(team, 0);
@@ -46,23 +43,23 @@ public class ScoringComponent<T extends Enum<T>> extends AbstractMatchComponent<
   }
 
   @Override
-  public void start(MatchContext context) {
+  public void start(C context) {
     // Nothing to do on start
   }
 
   @Override
-  public void end(MatchContext context) {
+  public void end(C context) {
     // Determine winner if game ends naturally
     T winner = getTeamWithHighestScore();
     if (winner != null && winCallback != null) {
       winCallback.onWin(winner);
-    } else if (winner == null && allowDraw && drawCallback != null) {
+    } else if (winner == null && config.isAllowDraw() && drawCallback != null) {
       drawCallback.onDraw();
     }
   }
 
   @Override
-  public void cleanup(MatchContext context) {
+  public void cleanup(C context) {
     scores.clear();
   }
 
@@ -75,7 +72,7 @@ public class ScoringComponent<T extends Enum<T>> extends AbstractMatchComponent<
    * @return true if the team won with this score
    */
   public boolean addScore(T team) {
-    return addScore(team, pointsPerScore);
+    return addScore(team, config.getPointsPerCapture());
   }
 
   /**
@@ -90,15 +87,13 @@ public class ScoringComponent<T extends Enum<T>> extends AbstractMatchComponent<
     int newScore = currentScore + points;
     scores.put(team, newScore);
 
-    Main.log("Team " + team.name() + " scored! New score: " + newScore + "/" + pointsToWin);
-
     // Notify score callback
     if (scoreCallback != null) {
       scoreCallback.onScore(team, newScore);
     }
 
     // Check for win
-    if (newScore >= pointsToWin) {
+    if (newScore >= config.getPointsToWin()) {
       if (winCallback != null) {
         winCallback.onWin(team);
       }

@@ -3,7 +3,7 @@ package me.mortaldev.crusaders.modules;
 import java.util.List;
 import me.mortaldev.crusaders.menus.basicmenu.MenuData;
 import me.mortaldev.crusaders.modules.lobby.Lobby;
-import me.mortaldev.crusaders.modules.match.IMatch;
+import me.mortaldev.crusaders.modules.match.core.Match;
 import me.mortaldev.crusaders.modules.match.ctf.CTFMatch;
 import me.mortaldev.crusaders.modules.match.koth.KOTHMatch;
 import me.mortaldev.crusaders.modules.match.tdm.TDMMatch;
@@ -36,8 +36,6 @@ public enum Gamemode implements MenuData.IDisplayName {
   private final int minPlayers;
   private final Material displayMaterial;
   private final List<String> description;
-
-  // private final iMatch ...
 
   Gamemode(
       String displayName,
@@ -72,7 +70,7 @@ public enum Gamemode implements MenuData.IDisplayName {
     return description;
   }
 
-  public IMatch<?> createMatch(Lobby lobby) {
+  public Match<?> createMatch(Lobby lobby) {
     return switch (this) {
       case CTF -> new CTFMatch(lobby);
       case KOTH -> new KOTHMatch(lobby);

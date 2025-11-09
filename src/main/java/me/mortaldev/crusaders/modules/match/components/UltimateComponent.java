@@ -1,46 +1,45 @@
 package me.mortaldev.crusaders.modules.match.components;
 
 import java.util.*;
-import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicInteger;
+
 import me.mortaldev.crusaders.Main;
+import me.mortaldev.crusaders.configs.components.UltimateComponentConfig;
+import me.mortaldev.crusaders.modules.animations.UltimateAnimation;
 import me.mortaldev.crusaders.modules.match.core.AbstractMatchComponent;
+import me.mortaldev.crusaders.modules.match.core.Match;
 import me.mortaldev.crusaders.modules.match.core.MatchContext;
-import org.bukkit.Bukkit;
-import org.bukkit.Location;
-import org.bukkit.Material;
-import org.bukkit.entity.ArmorStand;
+import me.mortaldev.crusaders.modules.template.Template;
+import me.mortaldev.crusaders.utils.TextUtil;
+import org.bukkit.*;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.scheduler.BukkitTask;
+import org.bukkit.util.Vector;
 
 /**
  * Generic ultimate spawning component. Manages ultimate item spawning at fixed locations with
  * configurable spawn times.
+ *
+ * @param <C> The match context type
  */
-public class UltimateComponent extends AbstractMatchComponent<MatchContext> {
+public class UltimateComponent<C extends MatchContext> extends AbstractMatchComponent<C> {
 
-  private final List<Location> spawnLocations;
-  private final int spawnInterval;
-  private final Material ultimateMaterial;
-  private final String ultimateName;
-
-  private final Map<Location, ArmorStand> activeUltimates = new ConcurrentHashMap<>();
-  private final Set<UUID> playersWithUltimate = ConcurrentHashMap.newKeySet();
-  private BukkitTask spawnTask;
-
-  private UltimatePickupCallback pickupCallback;
-  private UltimateSpawnCallback spawnCallback;
-
-  public UltimateComponent(
-      List<Location> spawnLocations,
-      int spawnInterval,
-      Material ultimateMaterial,
-      String ultimateName) {
-    this.spawnLocations = new ArrayList<>(spawnLocations);
-    this.spawnInterval = spawnInterval;
-    this.ultimateMaterial = ultimateMaterial;
-    this.ultimateName = ultimateName;
+  public UltimateComponent(UltimateComponentConfig ultimateConfig) {
+    this.ultimateConfig = ultimateConfig;
   }
+
+  private UUID ultimateHolder;
+  private BukkitTask ultimateHolderTask;
+  private BukkitTask ultimateTask;
+  private UltimateAnimation currentAnimation;
+  private Match<C> match;
+  private final UltimateComponentConfig ultimateConfig;
+  private UltimatePickupCallback ultimatePickupCallback;
+  private UltimateSpawnCallback ultimateSpawnCallback;
+
+  // ========== Initial Functions ==========
 
   @Override
   public String getComponentId() {
@@ -48,246 +47,250 @@ public class UltimateComponent extends AbstractMatchComponent<MatchContext> {
   }
 
   @Override
-  public void initialize(MatchContext context) {
-    // Nothing to initialize
-  }
-
-  @Override
-  public void start(MatchContext context) {
-    // Spawn initial ultimates immediately
-    for (Location loc : spawnLocations) {
-      spawnUltimate(loc);
-    }
-
-    // Start periodic spawning task
-    if (spawnInterval > 0) {
-      spawnTask =
-          Bukkit.getScheduler()
-              .runTaskTimer(
-                  Main.getInstance(),
-                  () -> {
-                    for (Location loc : spawnLocations) {
-                      // Only spawn if no ultimate is currently at this location
-                      if (!activeUltimates.containsKey(loc)) {
-                        spawnUltimate(loc);
-                      }
-                    }
-                  },
-                  spawnInterval * 20L,
-                  spawnInterval * 20L);
-    }
-  }
-
-  @Override
-  public void end(MatchContext context) {
-    // Cancel spawn task
-    if (spawnTask != null) {
-      spawnTask.cancel();
-      spawnTask = null;
-    }
-
-    // Remove all active ultimates
-    for (ArmorStand stand : activeUltimates.values()) {
-      if (stand != null && stand.isValid()) {
-        stand.remove();
-      }
-    }
-    activeUltimates.clear();
-  }
-
-  @Override
-  public void cleanup(MatchContext context) {
-    playersWithUltimate.clear();
-  }
-
-  // ========== Ultimate Spawn API ==========
-
-  /**
-   * Spawns an ultimate item at a specific location.
-   *
-   * @param location The location to spawn at
-   */
-  public void spawnUltimate(Location location) {
-    // Remove existing ultimate at this location if present
-    ArmorStand existing = activeUltimates.get(location);
-    if (existing != null && existing.isValid()) {
-      existing.remove();
-    }
-
-    // Spawn new armor stand with ultimate item
-    ArmorStand stand =
-        location
-            .getWorld()
-            .spawn(
-                location,
-                ArmorStand.class,
-                as -> {
-                  as.setVisible(false);
-                  as.setGravity(false);
-                  as.setInvulnerable(true);
-                  as.setMarker(true);
-                  as.setCustomName(ultimateName);
-                  as.setCustomNameVisible(true);
-                  as.getEquipment().setHelmet(new ItemStack(ultimateMaterial));
-                });
-
-    activeUltimates.put(location, stand);
-
-    // Notify spawn callback
-    if (spawnCallback != null) {
-      spawnCallback.onUltimateSpawn(location);
-    }
-
-    Main.log("Ultimate spawned at " + formatLocation(location));
-  }
-
-  /**
-   * Removes an ultimate item from a location.
-   *
-   * @param location The location to remove from
-   */
-  public void removeUltimate(Location location) {
-    ArmorStand stand = activeUltimates.remove(location);
-    if (stand != null && stand.isValid()) {
-      stand.remove();
-    }
-  }
-
-  /**
-   * Handles a player picking up an ultimate.
-   *
-   * @param player The player who picked up the ultimate
-   * @param location The location of the ultimate
-   */
-  public void handlePickup(Player player, Location location) {
-    // Check if ultimate exists at location
-    if (!activeUltimates.containsKey(location)) {
+  public void initialize(C context) {
+    if (!ultimateConfig.isEnabled()) {
       return;
     }
+    context
+        .<Match<C>>getData("match")
+        .ifPresentOrElse(
+            cMatch -> this.match = cMatch,
+            () -> Main.warn("Match not found in context for UltimateComponent"));
+  }
 
-    // Remove the ultimate
-    removeUltimate(location);
+  // ========== Methods ==========
 
-    // Mark player as having ultimate
-    playersWithUltimate.add(player.getUniqueId());
+  public void startUltimateTimer() {
+    if (!ultimateConfig.isEnabled()) {
+      return;
+    }
+    clearUltimateHolder();
 
-    // Give player the ultimate item
-    player.getInventory().addItem(new ItemStack(ultimateMaterial, 1));
-
-    // Notify pickup callback
-    if (pickupCallback != null) {
-      pickupCallback.onUltimatePickup(player, location);
+    if (ultimateTask != null) {
+      ultimateTask.cancel();
     }
 
-    Main.log("Player " + player.getName() + " picked up ultimate at " + formatLocation(location));
+    AtomicInteger secondsCounter = new AtomicInteger(ultimateConfig.getSpawnInterval());
+
+    ultimateTask =
+        new BukkitRunnable() {
+          @Override
+          public void run() {
+            if (secondsCounter.getAndDecrement() <= 0) {
+              spawnUltimate();
+              this.cancel();
+            }
+          }
+        }.runTaskTimer(Main.getInstance(), 0, 20L);
   }
 
-  /**
-   * Removes ultimate status from a player (e.g., when used).
-   *
-   * @param player The player
-   */
-  public void removePlayerUltimate(Player player) {
-    playersWithUltimate.remove(player.getUniqueId());
+  @Override
+  public void cleanup(C context) {
+    clearUltimateHolder();
+    if (ultimateTask != null) {
+      ultimateTask.cancel();
+    }
+    if (currentAnimation != null) {
+      currentAnimation.cancel();
+      currentAnimation = null;
+    }
+    match = null;
   }
 
-  // ========== Query API ==========
+  public void spawnUltimate() {
+    try {
+      if (match == null || match.getLobby() == null) {
+        Main.warn("Cannot spawn ultimate - match or lobby is null");
+        return;
+      }
 
-  /**
-   * Checks if a player currently has an ultimate.
-   *
-   * @param player The player
-   * @return true if the player has an ultimate
-   */
-  public boolean hasUltimate(Player player) {
-    return playersWithUltimate.contains(player.getUniqueId());
+      World world = match.getLobby().getWorld();
+      if (world == null) {
+        Main.warn("Cannot spawn ultimate - world is null");
+        return;
+      }
+
+      Template template = match.getLobby().getMap().getTemplate();
+      if (template == null) {
+        Main.warn("Cannot spawn ultimate - template is null");
+        return;
+      }
+
+      var point = template.getPointWithWorld(ultimateConfig.getSpawnPoint(), world);
+      if (point == null) {
+        Main.warn("Cannot spawn ultimate - ultSpawn point not found in template");
+        return;
+      }
+
+      Location ultSpawn = point.getLocation();
+      if (ultSpawn == null) {
+        Main.warn("Cannot spawn ultimate - ultSpawn location is null");
+        return;
+      }
+
+      // Get the ultimate item
+      ItemStack itemStack = getUltimateItemStack();
+      if (itemStack == null) return;
+
+      // Cancel any existing animation
+      if (currentAnimation != null) {
+        currentAnimation.cancel();
+      }
+
+      if (ultimateConfig.isShowSpawnAnimation()) {
+        currentAnimation = new UltimateAnimation();
+        currentAnimation.startAnimation(
+            ultSpawn.clone(), itemStack, item -> announceSpawn());
+      } else {
+        world.dropItem(
+            ultSpawn.clone().add(0, 2, 0),
+            itemStack,
+            item -> {
+              item.setVelocity(new Vector(0, 0, 0));
+              item.setGlowing(true);
+              item.setGravity(false);
+              item.setWillAge(false);
+            });
+        announceSpawn();
+      }
+
+      // Create and start new animation
+    } catch (Exception e) {
+      Main.severe("Error spawning ultimate.");
+      e.printStackTrace();
+    }
   }
 
-  /**
-   * Checks if an ultimate is active at a location.
-   *
-   * @param location The location
-   * @return true if an ultimate is at that location
-   */
-  public boolean hasUltimateAtLocation(Location location) {
-    return activeUltimates.containsKey(location);
+  private void announceSpawn() {
+    if (!ultimateConfig.isAnnounceSpawn()) {
+      return;
+    }
+    World world = match.getLobby().getWorld();
+    ultimateConfig
+        .getSpawnMessages()
+        .forEach(message -> world.sendMessage(TextUtil.format(message)));
   }
 
-  /**
-   * Gets all active ultimate locations.
-   *
-   * @return Set of locations with active ultimates
-   */
-  public Set<Location> getActiveUltimateLocations() {
-    return new HashSet<>(activeUltimates.keySet());
+  private ItemStack getUltimateItemStack() {
+    ItemStack itemStack = match.getLobby().getButtonManager().getIcon("ultDiamond", null);
+    if (itemStack == null) {
+      Main.warn("Cannot get ultimate item - ultDiamond button icon is null");
+      return null;
+    }
+    return itemStack;
   }
 
-  /**
-   * Gets all configured spawn locations.
-   *
-   * @return List of spawn locations
-   */
-  public List<Location> getSpawnLocations() {
-    return new ArrayList<>(spawnLocations);
+  public boolean isUltimateHolder(Player player) {
+    return ultimateHolder != null && ultimateHolder.equals(player.getUniqueId());
   }
 
-  /**
-   * Adds a spawn location.
-   *
-   * @param location The location to add
-   */
-  public void addSpawnLocation(Location location) {
-    spawnLocations.add(location);
+  public void dropUltimate() {
+    if (ultimateHolder == null) {
+      return;
+    }
+    Optional<Player> ultimateHolderAsPlayer = getUltimateHolderAsPlayer();
+    clearUltimateHolder();
+    if (ultimateHolderAsPlayer.isEmpty()) {
+      return;
+    }
+    Player player = ultimateHolderAsPlayer.get();
+    Location location = player.getLocation();
+    ItemStack ultimateItemStack = getUltimateItemStack();
+    if (ultimateItemStack == null) {
+      Main.warn("Failed to drop ultimate - item stack is null");
+      return;
+    }
+    player.getWorld().dropItem(location, ultimateItemStack);
   }
 
-  /**
-   * Removes a spawn location.
-   *
-   * @param location The location to remove
-   */
-  public void removeSpawnLocation(Location location) {
-    spawnLocations.remove(location);
-    removeUltimate(location);
+  public Optional<Player> getUltimateHolderAsPlayer() {
+    if (ultimateHolder == null) {
+      return Optional.empty();
+    }
+    return Optional.ofNullable(Bukkit.getPlayer(ultimateHolder));
   }
 
-  // ========== Callbacks ==========
-
-  /**
-   * Sets the callback for when a player picks up an ultimate.
-   *
-   * @param callback The callback
-   */
-  public void setPickupCallback(UltimatePickupCallback callback) {
-    this.pickupCallback = callback;
+  public UUID getUltimateHolder() {
+    return ultimateHolder;
   }
 
-  /**
-   * Sets the callback for when an ultimate spawns.
-   *
-   * @param callback The callback
-   */
-  public void setSpawnCallback(UltimateSpawnCallback callback) {
-    this.spawnCallback = callback;
+  public void clearUltimateHolder() {
+    if (ultimateHolder != null) {
+      getUltimateHolderAsPlayer()
+          .ifPresent(
+              player -> match.getLobby().getButtonManager().untrackButton(player, "ultDiamond"));
+    }
+    this.ultimateHolder = null;
+
+    if (ultimateHolderTask != null) {
+      ultimateHolderTask.cancel();
+      ultimateHolderTask = null;
+    }
   }
 
-  // ========== Callback Interfaces ==========
+  public void setUltimateHolder(Player ultimateHolder) {
+    this.ultimateHolder = ultimateHolder.getUniqueId();
 
-  /** Callback for when a player picks up an ultimate. */
+    if (ultimateHolderTask != null) {
+      ultimateHolderTask.cancel();
+    }
+
+    ultimateHolderTask =
+        new BukkitRunnable() {
+          @Override
+          public void run() {
+            if (!ultimateHolder.isOnline()) {
+              this.cancel();
+              return;
+            }
+            ultimateHolder
+                .getWorld()
+                .spawnParticle(
+                    Particle.END_ROD, ultimateHolder.getLocation().add(0, 0.5, 0), 1, 0, 0, 0, 0);
+          }
+        }.runTaskTimer(Main.getInstance(), 0L, 10L);
+  }
+
+  // ========== Handle Methods ==========
+
+  public void handlePickup(Player player) {
+    match.getLobby().getButtonManager().trackButton(player, "ultDiamond");
+    player.playSound(
+        player.getLocation(), Sound.BLOCK_CHISELED_BOOKSHELF_PICKUP_ENCHANTED, 2.0f, 0.75f);
+    player.sendMessage(TextUtil.format("&3You picked up the &lUltimate Perk&3!"));
+    player.sendActionBar(TextUtil.format("&3You picked up the &lUltimate Perk&3!"));
+    setUltimateHolder(player);
+  }
+
+  public void handleUltimateExecution() {
+    startUltimateTimer();
+  }
+
+  // ========== Callback ==========
+
+  public void setPickupCallback(UltimatePickupCallback onUltimatePickup) {
+    this.ultimatePickupCallback = onUltimatePickup;
+  }
+
+  public void setSpawnCallback(UltimateSpawnCallback onUltimateSpawn) {
+    this.ultimateSpawnCallback = onUltimateSpawn;
+  }
+
+  public UltimateSpawnCallback getUltimateSpawnCallback() {
+    return ultimateSpawnCallback;
+  }
+
+  public UltimatePickupCallback getUltimatePickupCallback() {
+    return ultimatePickupCallback;
+  }
+
   @FunctionalInterface
   public interface UltimatePickupCallback {
     void onUltimatePickup(Player player, Location location);
   }
 
-  /** Callback for when an ultimate spawns. */
   @FunctionalInterface
   public interface UltimateSpawnCallback {
     void onUltimateSpawn(Location location);
-  }
-
-  // ========== Helper Methods ==========
-
-  private String formatLocation(Location loc) {
-    return String.format(
-        "(%d, %d, %d)", (int) loc.getX(), (int) loc.getY(), (int) loc.getZ());
   }
 }

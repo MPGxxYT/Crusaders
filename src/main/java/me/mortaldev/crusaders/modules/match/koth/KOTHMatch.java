@@ -1,52 +1,28 @@
 package me.mortaldev.crusaders.modules.match.koth;
 
 import me.mortaldev.crusaders.modules.lobby.Lobby;
-import me.mortaldev.crusaders.modules.match.AbstractMatch;
-import me.mortaldev.crusaders.modules.match.IMatchPhase;
-import org.bukkit.Location;
-import org.bukkit.entity.Player;
+import me.mortaldev.crusaders.modules.match.core.Match;
+import me.mortaldev.crusaders.modules.match.core.MatchContext;
 
-public class KOTHMatch extends AbstractMatch<KOTHMatch> {
+/**
+ * King of the Hill match implementation (stub - not yet implemented).
+ *
+ * TODO: Implement KOTH using the component-based architecture:
+ * - Create KOTHContext extends MatchContext
+ * - Add CapturePointComponent for hill control
+ * - Add TeamComponent for team management
+ * - Add ScoringComponent for time-based scoring
+ * - Create KOTHPhase for game logic
+ */
+public class KOTHMatch extends Match<MatchContext> {
 
   public KOTHMatch(Lobby lobby) {
-    super(lobby);
-  }
+    super(lobby, new MatchContext(lobby));
 
-  @Override
-  public void start() {}
-
-  @Override
-  public void end() {}
-
-  @Override
-  public boolean isEnded() {
-    return false;
-  }
-
-  @Override
-  public boolean isAllowPVP() {
-    return false;
-  }
-
-  @Override
-  public void addPhase(IMatchPhase<KOTHMatch> phase) {}
-
-  @Override
-  public void removePhase(IMatchPhase<KOTHMatch> phase) {}
-
-  @Override
-  public void nextPhase() {}
-
-  @Override
-  public IMatchPhase<KOTHMatch> getCurrentPhase() {
-    return null;
-  }
-
-  @Override
-  public void setCurrentPhase(IMatchPhase<KOTHMatch> phase) {}
-
-  @Override
-  public Location getPlayerSpawn(Player player) {
-    return null;
+    // TODO: Initialize components and phases
+    // Example:
+    // addComponent(new TeamComponent(...));
+    // addComponent(new CapturePointComponent(...));
+    // addPhase(new KOTHPhase());
   }
 }

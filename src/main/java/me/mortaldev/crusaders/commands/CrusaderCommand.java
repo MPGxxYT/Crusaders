@@ -4,6 +4,9 @@ import co.aikar.commands.BaseCommand;
 import co.aikar.commands.annotation.*;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicInteger;
+
+import me.mortaldev.AbstractConfig;
+import me.mortaldev.crusaders.Main;
 import me.mortaldev.crusaders.configs.AbilitiesConfig;
 import me.mortaldev.crusaders.configs.MainConfig;
 import me.mortaldev.crusaders.configs.SidebarConfig;
@@ -17,27 +20,20 @@ import me.mortaldev.crusaders.menus.maps.MapsMenu;
 import me.mortaldev.crusaders.menus.template.TemplateManageMenu;
 import me.mortaldev.crusaders.menus.template.TemplatesMenu;
 import me.mortaldev.crusaders.modules.Gamemode;
-import me.mortaldev.crusaders.modules.animations.UltimateAnimation;
 import me.mortaldev.crusaders.modules.classes.Classes;
 import me.mortaldev.crusaders.modules.classes.ClassesManager;
 import me.mortaldev.crusaders.modules.lobby.Lobby;
 import me.mortaldev.crusaders.modules.lobby.LobbyManager;
 import me.mortaldev.crusaders.modules.maps.Map;
 import me.mortaldev.crusaders.modules.maps.MapManager;
-import me.mortaldev.crusaders.modules.match.ctf.CTFPVPPhase;
-import me.mortaldev.crusaders.modules.match.ctf.CTFTeam;
 import me.mortaldev.crusaders.modules.template.Template;
 import me.mortaldev.crusaders.modules.template.TemplateManager;
 import me.mortaldev.crusaders.utils.TextUtil;
 import me.mortaldev.menuapi.GUIManager;
 import org.bukkit.Bukkit;
-import org.bukkit.Location;
-import org.bukkit.Material;
 import org.bukkit.World;
-import org.bukkit.block.Block;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
-import org.bukkit.inventory.ItemStack;
 
 @CommandAlias("crusaders||crus")
 public class CrusaderCommand extends BaseCommand {
@@ -45,13 +41,6 @@ public class CrusaderCommand extends BaseCommand {
   @Default
   public void adminMenu(Player player) {
     GUIManager.getInstance().openGUI(new AdminMenu(), player);
-  }
-
-  @Subcommand("test")
-  public void test(Player player) {
-    CTFPVPPhase ctfpvpPhase = new CTFPVPPhase();
-    ctfpvpPhase.clearFlagDisplay(CTFTeam.RED);
-    ctfpvpPhase.setFlagDisplay(player, CTFTeam.RED);
   }
 
   @Subcommand("lobbies")
@@ -79,10 +68,14 @@ public class CrusaderCommand extends BaseCommand {
 
   @Subcommand("reload")
   public void reload(CommandSender sender) {
-    SidebarConfig.getInstance().reload();
-    AbilitiesConfig.getInstance().reload();
-    MainConfig.getInstance().reload();
+    Main.CONFIGS_TO_LOAD.forEach(AbstractConfig::reload);
     sender.sendMessage("Reloaded all configs");
+  }
+
+  @Subcommand("debug")
+  public void debug(CommandSender sender) {
+    boolean b = Main.toggleDebug();
+    sender.sendMessage("Debug " + (b ? "enabled" : "disabled"));
   }
 
   @Subcommand("reload main")

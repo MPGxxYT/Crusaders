@@ -3,9 +3,12 @@ package me.mortaldev.crusaders.modules.match.components;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
 import me.mortaldev.crusaders.Main;
+import me.mortaldev.crusaders.configs.components.FlagComponentConfig;
+import me.mortaldev.crusaders.modules.lobby.Lobby;
 import me.mortaldev.crusaders.modules.match.core.AbstractMatchComponent;
 import me.mortaldev.crusaders.modules.match.core.MatchContext;
-import me.mortaldev.crusaders.modules.match.ctf.FlagStatus;
+import me.mortaldev.crusaders.modules.template.Template;
+import me.mortaldev.crusaders.modules.template.TemplatePoint;
 import me.mortaldev.crusaders.utils.TextUtil;
 import org.bukkit.*;
 import org.bukkit.block.Block;
@@ -15,6 +18,7 @@ import org.bukkit.block.data.Rotatable;
 import org.bukkit.entity.BlockDisplay;
 import org.bukkit.entity.Display;
 import org.bukkit.entity.Player;
+import org.bukkit.entity.TextDisplay;
 import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.scheduler.BukkitTask;
 import org.bukkit.util.Transformation;
@@ -26,34 +30,31 @@ import org.joml.Vector3f;
  * visual effects.
  *
  * @param <T> The team enum type
+ * @param <C> The match context type
  */
-public class FlagComponent<T extends Enum<T> & FlagComponent.IFlagTeamData>
-    extends AbstractMatchComponent<MatchContext> {
+public class FlagComponent<
+        T extends Enum<T> & FlagComponent.IFlagTeamData & TeamComponent.ITeamData,
+        C extends MatchContext>
+    extends AbstractMatchComponent<C> {
 
   // Configuration
   private final Class<T> teamClass;
-  private final double flagDisplayHeight;
-  private final boolean enableAutoReturn;
-  private final int autoReturnTime;
-  private final int sneakReturnTime;
-  private final double sneakReturnRadius;
-  private final int preventSneakReturnFinalSeconds;
+  private final FlagComponentConfig config;
 
   // State tracking
-  private final Map<T, FlagStatus> flagStatuses = new EnumMap<>(teamClass);
-  private final Map<T, Player> flagHolders = new EnumMap<>(teamClass);
-  private final Map<T, Location> droppedFlagLocations = new EnumMap<>(teamClass);
+  private final Map<T, FlagStatus> flagStatuses;
+  private final Map<T, Player> flagHolders;
+  private final Map<T, Location> droppedFlagLocations;
   private final Map<UUID, Location> lastSafeLocations = new HashMap<>();
 
   // Visual effects
-  private final Map<T, BlockDisplay> flagDisplays = new EnumMap<>(teamClass);
-  private final Map<T, BukkitTask> flagDisplayTasks = new EnumMap<>(teamClass);
-  private final Map<T, org.bukkit.entity.TextDisplay> droppedFlagTextDisplays =
-      new EnumMap<>(teamClass);
+  private final Map<T, BlockDisplay> flagDisplays;
+  private final Map<T, BukkitTask> flagDisplayTasks;
+  private final Map<T, org.bukkit.entity.TextDisplay> droppedFlagTextDisplays;
 
   // Auto-return mechanics
-  private final Map<T, BukkitTask> flagAutoReturnTasks = new EnumMap<>(teamClass);
-  private final Map<T, AtomicInteger> flagAutoReturnTimers = new EnumMap<>(teamClass);
+  private final Map<T, BukkitTask> flagAutoReturnTasks;
+  private final Map<T, AtomicInteger> flagAutoReturnTimers;
   private final Map<UUID, Integer> playerSneakTimers = new HashMap<>();
   private final Map<UUID, BukkitTask> playerSneakTasks = new HashMap<>();
   private BukkitTask flagReturnCheckTask;
@@ -64,23 +65,25 @@ public class FlagComponent<T extends Enum<T> & FlagComponent.IFlagTeamData>
 
   // Callbacks (to be set by match implementation)
   private FlagCaptureCallback<T> captureCallback;
-  private TeamComponent<T> teamComponent;
+  private FlagDropCallback<T> dropCallback;
+  private FlagReturnCallback<T> returnCallback;
+  private TeamComponent<T, C> teamComponent;
+  private FlagPickupCallback<T> pickupCallback;
+  private C context;
 
-  public FlagComponent(
-      Class<T> teamClass,
-      double flagDisplayHeight,
-      boolean enableAutoReturn,
-      int autoReturnTime,
-      int sneakReturnTime,
-      double sneakReturnRadius,
-      int preventSneakReturnFinalSeconds) {
+  public FlagComponent(Class<T> teamClass, FlagComponentConfig config) {
     this.teamClass = teamClass;
-    this.flagDisplayHeight = flagDisplayHeight;
-    this.enableAutoReturn = enableAutoReturn;
-    this.autoReturnTime = autoReturnTime;
-    this.sneakReturnTime = sneakReturnTime;
-    this.sneakReturnRadius = sneakReturnRadius;
-    this.preventSneakReturnFinalSeconds = preventSneakReturnFinalSeconds;
+    this.config = config;
+
+    // Initialize EnumMaps after teamClass is set
+    this.flagStatuses = new EnumMap<>(teamClass);
+    this.flagHolders = new EnumMap<>(teamClass);
+    this.droppedFlagLocations = new EnumMap<>(teamClass);
+    this.flagDisplays = new EnumMap<>(teamClass);
+    this.flagDisplayTasks = new EnumMap<>(teamClass);
+    this.droppedFlagTextDisplays = new EnumMap<>(teamClass);
+    this.flagAutoReturnTasks = new EnumMap<>(teamClass);
+    this.flagAutoReturnTimers = new EnumMap<>(teamClass);
   }
 
   @Override
@@ -89,18 +92,20 @@ public class FlagComponent<T extends Enum<T> & FlagComponent.IFlagTeamData>
   }
 
   @Override
-  public void initialize(MatchContext context) {
+  public void initialize(C context) {
     // Initialize flag statuses
     for (T team : teamClass.getEnumConstants()) {
       flagStatuses.put(team, FlagStatus.SAFE);
     }
 
+    this.context = context;
+
     // Get team component reference
-    context.getComponent("team").ifPresent(comp -> this.teamComponent = (TeamComponent<T>) comp);
+    context.<TeamComponent<T, C>>getComponent("team").ifPresent(comp -> this.teamComponent = comp);
   }
 
   @Override
-  public void start(MatchContext context) {
+  public void start(C context) {
     // Place flags at their spawn locations
     for (T team : teamClass.getEnumConstants()) {
       Location flagSpawn = getFlagSpawnLocation(team, context);
@@ -113,13 +118,13 @@ public class FlagComponent<T extends Enum<T> & FlagComponent.IFlagTeamData>
     startFlagIdleAnimation(context);
 
     // Start return check task if auto-return is enabled
-    if (enableAutoReturn) {
+    if (config.isAutoReturnEnabled()) {
       startFlagReturnCheckTask(context);
     }
   }
 
   @Override
-  public void end(MatchContext context) {
+  public void end(C context) {
     // Cancel all tasks
     if (flagIdleAnimationTask != null && !flagIdleAnimationTask.isCancelled()) {
       flagIdleAnimationTask.cancel();
@@ -129,25 +134,34 @@ public class FlagComponent<T extends Enum<T> & FlagComponent.IFlagTeamData>
     }
 
     // Cancel all flag holder trackers
-    flagHolderTrackers.values().forEach(task -> {
-      if (task != null && !task.isCancelled()) {
-        task.cancel();
-      }
-    });
+    flagHolderTrackers
+        .values()
+        .forEach(
+            task -> {
+              if (task != null && !task.isCancelled()) {
+                task.cancel();
+              }
+            });
 
     // Cancel all auto-return tasks
-    flagAutoReturnTasks.values().forEach(task -> {
-      if (task != null && !task.isCancelled()) {
-        task.cancel();
-      }
-    });
+    flagAutoReturnTasks
+        .values()
+        .forEach(
+            task -> {
+              if (task != null && !task.isCancelled()) {
+                task.cancel();
+              }
+            });
 
     // Cancel all sneak tasks
-    playerSneakTasks.values().forEach(task -> {
-      if (task != null && !task.isCancelled()) {
-        task.cancel();
-      }
-    });
+    playerSneakTasks
+        .values()
+        .forEach(
+            task -> {
+              if (task != null && !task.isCancelled()) {
+                task.cancel();
+              }
+            });
 
     // Clear all displays
     for (T team : teamClass.getEnumConstants()) {
@@ -182,7 +196,6 @@ public class FlagComponent<T extends Enum<T> & FlagComponent.IFlagTeamData>
    */
   public void setFlagHolder(Player player, T team) {
     flagHolders.put(team, player);
-    setFlagStatus(team, FlagStatus.TAKEN);
     startTrackingFlagHolder(player);
     setFlagDisplay(player, team);
     removeDroppedFlagTextDisplay(team);
@@ -222,11 +235,38 @@ public class FlagComponent<T extends Enum<T> & FlagComponent.IFlagTeamData>
 
     clearFlagDisplay(team);
     clearFlagHolder(team);
-    setFlagStatus(team, FlagStatus.DROPPED);
     placeFlag(dropLocation.clone(), face, team);
     createDroppedFlagTextDisplay(team, dropLocation.clone());
+    dropCallback.onFlagDropped(team, player, dropLocation.clone());
 
-    if (enableAutoReturn) {
+    if (config.isAutoReturnEnabled()) {
+      startFlagAutoReturnTimer(team, dropLocation.clone());
+    }
+  }
+
+  /**
+   * Drops the flag at the player's last safe location.
+   *
+   * @param player The player dropping the flag
+   */
+  public void dropFlag(Location location, Player player) {
+    Optional<T> flagTeam = getFlagHeldByPlayer(player);
+    if (flagTeam.isEmpty()) {
+      return;
+    }
+
+    T team = flagTeam.get();
+    Location dropLocation = location.clone();
+    float yaw = dropLocation.getYaw();
+    BlockFace face = getBlockFaceFromYaw(yaw);
+
+    clearFlagDisplay(team);
+    clearFlagHolder(team);
+    placeFlag(dropLocation.clone(), face, team);
+    createDroppedFlagTextDisplay(team, dropLocation.clone());
+    dropCallback.onFlagDropped(team, player, dropLocation.clone());
+
+    if (config.isAutoReturnEnabled()) {
       startFlagAutoReturnTimer(team, dropLocation.clone());
     }
   }
@@ -238,7 +278,6 @@ public class FlagComponent<T extends Enum<T> & FlagComponent.IFlagTeamData>
    * @param sendMessage Whether to send a message to players
    */
   public void returnFlag(T team, boolean sendMessage, MatchContext context) {
-    setFlagStatus(team, FlagStatus.SAFE);
     Location flagSpawn = getFlagSpawnLocation(team, context);
 
     if (flagSpawn == null) {
@@ -246,12 +285,8 @@ public class FlagComponent<T extends Enum<T> & FlagComponent.IFlagTeamData>
       return;
     }
 
-    if (sendMessage && context.getWorld() != null) {
-      String message = getReturnMessage(team);
-      context.getWorld().sendMessage(TextUtil.format(message));
-      playFlagReturnSound(flagSpawn);
-      playFlagReturnAnimation(flagSpawn, team);
-    }
+    playFlagReturnSound(flagSpawn);
+    playFlagReturnAnimation(flagSpawn, team);
 
     // Clear old dropped flag block
     Location droppedLocation = droppedFlagLocations.get(team);
@@ -266,6 +301,7 @@ public class FlagComponent<T extends Enum<T> & FlagComponent.IFlagTeamData>
     placeFlag(flagSpawn, team);
     droppedFlagLocations.remove(team);
     cancelFlagAutoReturnTimer(team);
+    returnCallback.onFlagReturned(team, sendMessage);
   }
 
   // ========== Flag Placement ==========
@@ -325,7 +361,7 @@ public class FlagComponent<T extends Enum<T> & FlagComponent.IFlagTeamData>
     double angle = Math.toRadians(bodyYaw + 90);
     double offsetX = Math.cos(angle) * -0.3;
     double offsetZ = Math.sin(angle) * -0.3;
-    spawnLoc.add(offsetX, flagDisplayHeight, offsetZ);
+    spawnLoc.add(offsetX, config.getDisplayHeight(), offsetZ);
 
     BlockDisplay flagDisplay =
         world.spawn(
@@ -368,7 +404,7 @@ public class FlagComponent<T extends Enum<T> & FlagComponent.IFlagTeamData>
             double offsetX = Math.cos(angle) * -0.3;
             double offsetZ = Math.sin(angle) * -0.3;
 
-            playerLoc.add(offsetX, flagDisplayHeight, offsetZ);
+            playerLoc.add(offsetX, config.getDisplayHeight(), offsetZ);
             flagDisplay.teleport(playerLoc);
           }
         }.runTaskTimer(Main.getInstance(), 0L, 1L);
@@ -456,7 +492,7 @@ public class FlagComponent<T extends Enum<T> & FlagComponent.IFlagTeamData>
 
     droppedFlagLocations.put(team, dropLocation);
 
-    final int returnTimeTicks = autoReturnTime * 20;
+    final int returnTimeTicks = config.getAutoReturnTime() * 20;
     final AtomicInteger ticksRemaining = new AtomicInteger(returnTimeTicks);
     flagAutoReturnTimers.put(team, ticksRemaining);
 
@@ -476,8 +512,6 @@ public class FlagComponent<T extends Enum<T> & FlagComponent.IFlagTeamData>
             }
 
             if (currentTicksLeft <= 0) {
-              // Return flag - need context, so store it
-              MatchContext context = getContextFromData(team);
               if (context != null) {
                 returnFlag(team, true, context);
               }
@@ -520,7 +554,7 @@ public class FlagComponent<T extends Enum<T> & FlagComponent.IFlagTeamData>
             display -> {
               display.text(TextUtil.format("&7&o[hold sneak to return]"));
               display.setBillboard(Display.Billboard.CENTER);
-              display.setAlignment(org.bukkit.entity.TextDisplay.TextAlignment.CENTER);
+              display.setAlignment(TextDisplay.TextAlignment.CENTER);
               display.setBackgroundColor(Color.fromARGB(100, 0, 0, 0));
               display.setSeeThrough(false);
               display.setViewRange(32.0f);
@@ -528,23 +562,98 @@ public class FlagComponent<T extends Enum<T> & FlagComponent.IFlagTeamData>
             });
 
     droppedFlagTextDisplays.put(team, textDisplay);
+
+    // Make text display visible only to the team that owns the flag
+    if (teamComponent != null && context != null && context.getWorld() != null) {
+      updateTextDisplayVisibility(textDisplay, team);
+    }
   }
 
   private void removeDroppedFlagTextDisplay(T team) {
-    org.bukkit.entity.TextDisplay textDisplay = droppedFlagTextDisplays.remove(team);
+    TextDisplay textDisplay = droppedFlagTextDisplays.remove(team);
     if (textDisplay != null && !textDisplay.isDead()) {
       textDisplay.remove();
     }
   }
 
   private void showFlagReturnGroundCircle(T team, Location flagLocation) {
-    // Implementation for ground circle particles
-    // (Simplified - full implementation would match CTFPVPPhase)
+    if (flagLocation == null || flagLocation.getWorld() == null) {
+      return;
+    }
+
+    if (teamComponent == null || context == null || context.getWorld() == null) {
+      return;
+    }
+
+    World world = flagLocation.getWorld();
+    // Draw a circle at the base showing the sneak radius (2 blocks)
+    Location baseLoc = flagLocation.clone().add(0.5, 0.1, 0.5);
+    double sneakRadius = 2.0;
+    int circlePoints = 20;
+
+    // Only show particles to team members
+    for (Player player : context.getWorld().getPlayers()) {
+      T playerTeam = teamComponent.getPlayerTeam(player);
+      if (playerTeam != null && playerTeam == team) {
+        for (int i = 0; i < circlePoints; i++) {
+          double angle = (i / (double) circlePoints) * 2 * Math.PI;
+          double x = baseLoc.getX() + Math.cos(angle) * sneakRadius;
+          double z = baseLoc.getZ() + Math.sin(angle) * sneakRadius;
+          Location circleLoc = new Location(world, x, baseLoc.getY(), z);
+
+          // Use team color for the sneak radius indicator
+          player.spawnParticle(
+              Particle.DUST, circleLoc, 1, 0, 0, 0, 0, new Particle.DustOptions(team.getColor(), 1));
+        }
+      }
+    }
   }
 
   private void showFlagReturnTopParticles(T team, Location flagLocation, int secondsRemaining) {
-    // Implementation for top particles
-    // (Simplified - full implementation would match CTFPVPPhase)
+    if (flagLocation == null || flagLocation.getWorld() == null) {
+      return;
+    }
+
+    World world = flagLocation.getWorld();
+
+    // Use team color to determine particle type
+    Particle particleType = team.getParticleType();
+    Location particleLoc = flagLocation.clone().add(0.5, 1.8, 0.5);
+
+    // Create a tight ring of 15 particles, one disappears each second
+    double topRadius = 0.6; // Smaller and tighter radius
+    for (int i = 0; i < secondsRemaining; i++) {
+      double angle = (i / 15.0) * 2 * Math.PI;
+      double x = particleLoc.getX() + Math.cos(angle) * topRadius;
+      double z = particleLoc.getZ() + Math.sin(angle) * topRadius;
+      Location ringLoc = new Location(world, x, particleLoc.getY(), z);
+
+      // Show particles to all players (timer is useful for everyone)
+      world.spawnParticle(particleType, ringLoc, 3, 0.02, 0.02, 0.02, 0);
+    }
+
+    // Play warning sound when time is running low
+    if (secondsRemaining > 0 && secondsRemaining <= 5) {
+      world.playSound(
+          flagLocation, Sound.BLOCK_NOTE_BLOCK_HAT, 0.5f, 1.0f + (5 - secondsRemaining) * 0.2f);
+    }
+  }
+
+  private void updateTextDisplayVisibility(TextDisplay textDisplay, T team) {
+    if (teamComponent == null || context == null || context.getWorld() == null) {
+      return;
+    }
+
+    // Set visibility for all players based on their team
+    for (Player player : context.getWorld().getPlayers()) {
+      T playerTeam = teamComponent.getPlayerTeam(player);
+      // Only show to players on the same team as the flag
+      if (playerTeam != null && playerTeam == team) {
+        player.showEntity(Main.getInstance(), textDisplay);
+      } else {
+        player.hideEntity(Main.getInstance(), textDisplay);
+      }
+    }
   }
 
   private void playFlagReturnSound(Location location) {
@@ -557,21 +666,319 @@ public class FlagComponent<T extends Enum<T> & FlagComponent.IFlagTeamData>
   }
 
   private void playFlagReturnAnimation(Location location, T team) {
-    // Implementation for return animation
-    // (Simplified - full implementation would match CTFPVPPhase)
+    if (location == null || location.getWorld() == null) {
+      return;
+    }
+
+    World world = location.getWorld();
+    Location center = location.clone().add(0.5, 0, 0.5);
+    Color teamColor = team.getColor();
+
+    // Create an upward spiral of particles
+    new BukkitRunnable() {
+      int ticks = 0;
+      final int maxTicks = 30; // 1.5 seconds
+
+      @Override
+      public void run() {
+        if (ticks >= maxTicks) {
+          // Final burst at the end
+          for (int i = 0; i < 20; i++) {
+            double angle = (i / 20.0) * 2 * Math.PI;
+            double radius = 1.0;
+            double x = center.getX() + Math.cos(angle) * radius;
+            double z = center.getZ() + Math.sin(angle) * radius;
+            Location burstLoc = new Location(world, x, center.getY() + 1, z);
+
+            world.spawnParticle(
+                Particle.DUST,
+                burstLoc,
+                3,
+                0.1,
+                0.1,
+                0.1,
+                new Particle.DustOptions(teamColor, 1.2f));
+          }
+          world.spawnParticle(
+              Particle.FIREWORK, center.clone().add(0, 1, 0), 10, 0.3, 0.3, 0.3, 0.1);
+
+          this.cancel();
+          return;
+        }
+
+        // Spiral particles moving upward
+        double height = (ticks / (double) maxTicks) * 2.5;
+        double angle = ticks * 0.5;
+
+        for (int i = 0; i < 2; i++) {
+          double spiralAngle = angle + (i * Math.PI);
+          double radius = 0.5 + (height * 0.2);
+          double x = center.getX() + Math.cos(spiralAngle) * radius;
+          double z = center.getZ() + Math.sin(spiralAngle) * radius;
+          Location spiralLoc = new Location(world, x, center.getY() + height, z);
+
+          world.spawnParticle(
+              Particle.DUST,
+              spiralLoc,
+              1,
+              0.05,
+              0.05,
+              0.05,
+              new Particle.DustOptions(teamColor, 1.0f));
+        }
+
+        ticks++;
+      }
+    }.runTaskTimer(Main.getInstance(), 0L, 1L);
   }
 
   private void startFlagIdleAnimation(MatchContext context) {
-    // Implementation for idle flag animation
-    // (Simplified - full implementation would match CTFPVPPhase)
+    if (flagIdleAnimationTask != null && !flagIdleAnimationTask.isCancelled()) {
+      flagIdleAnimationTask.cancel();
+    }
+
+    flagIdleAnimationTask =
+        new BukkitRunnable() {
+          int tick = 0;
+
+          @Override
+          public void run() {
+            tick++;
+
+            // Animate flags in their home base
+            for (T team : teamClass.getEnumConstants()) {
+              FlagStatus flagStatus = flagStatuses.get(team);
+
+              // Only animate if flag is safe (at home base)
+              if (flagStatus == FlagStatus.SAFE) {
+                animateFlagAtHome(team, tick, context);
+              }
+            }
+          }
+        }.runTaskTimer(Main.getInstance(), 0L, 5L); // Run every 5 ticks
+  }
+
+  private void animateFlagAtHome(T team, int tick, MatchContext context) {
+    // Get flag spawn location from context
+    Location flagLocation = getFlagSpawnLocation(team, context);
+    if (flagLocation == null || flagLocation.getWorld() == null) {
+      return;
+    }
+
+    World world = flagLocation.getWorld();
+
+    // Create a gentle swirling particle effect around the flag
+    double angle = tick * 0.15;
+    double radius = 0.8;
+    double heightOffset = Math.sin(tick * 0.1) * 0.2; // Gentle up/down motion
+
+    Location center = flagLocation.clone().add(0.5, 1.5 + heightOffset, 0.5);
+
+    // Spiral particles around the flag
+    for (int i = 0; i < 3; i++) {
+      double spiralAngle = angle + (i * (2 * Math.PI / 3));
+      double x = center.getX() + Math.cos(spiralAngle) * radius;
+      double z = center.getZ() + Math.sin(spiralAngle) * radius;
+      Location particleLoc = new Location(world, x, center.getY(), z);
+
+      Color color = team.getColor();
+      world.spawnParticle(
+          Particle.DUST,
+          particleLoc,
+          1,
+          0.05,
+          0.05,
+          0.05,
+          0,
+          new Particle.DustOptions(color, 1.0f));
+    }
+
+    // Add a subtle sparkle effect every second
+    if (tick % 20 == 0) {
+      world.spawnParticle(Particle.END_ROD, center, 3, 0.3, 0.3, 0.3, 0.02);
+    }
   }
 
   private void startFlagReturnCheckTask(MatchContext context) {
-    // Implementation for sneak-to-return check
-    // (Simplified - full implementation would match CTFPVPPhase)
+    if (flagReturnCheckTask != null && !flagReturnCheckTask.isCancelled()) {
+      flagReturnCheckTask.cancel();
+    }
+
+    flagReturnCheckTask =
+        new BukkitRunnable() {
+          @Override
+          public void run() {
+            // Check each team's dropped flag
+            for (T team : teamClass.getEnumConstants()) {
+              Location flagLocation = droppedFlagLocations.get(team);
+              if (flagLocation == null) {
+                continue;
+              }
+
+              FlagStatus flagStatus = flagStatuses.get(team);
+
+              // Only check if flag is actually dropped
+              if (flagStatus != FlagStatus.DROPPED) {
+                continue;
+              }
+
+              // Get team component to check player teams
+              if (teamComponent == null || context.getWorld() == null) {
+                continue;
+              }
+
+              // Check for sneaking teammates near the flag
+              for (Player player : context.getWorld().getPlayers()) {
+                if (!player.isOnline() || !player.isSneaking()) {
+                  // Player stopped sneaking, reset their timer
+                  if (playerSneakTimers.containsKey(player.getUniqueId())) {
+                    cancelPlayerSneakTimer(player);
+                  }
+                  continue;
+                }
+
+                // Get player's team
+                T playerTeam = teamComponent.getPlayerTeam(player);
+                if (playerTeam == null || playerTeam != team) {
+                  // Not their team's flag
+                  continue;
+                }
+
+                // Check remaining time on auto-return timer
+                AtomicInteger timerRef = flagAutoReturnTimers.get(team);
+                if (timerRef != null) {
+                  int ticksRemaining = timerRef.get();
+                  int secondsRemaining = ticksRemaining / 20;
+
+                  // Prevent sneak returning if less than 3 seconds remain
+                  if (secondsRemaining < 3) {
+                    // Cancel any ongoing sneak timer
+                    if (playerSneakTimers.containsKey(player.getUniqueId())) {
+                      cancelPlayerSneakTimer(player);
+                    }
+                    continue;
+                  }
+                }
+
+                // Check if player is close enough to the flag (2 block radius)
+                double distance = player.getLocation().distance(flagLocation);
+                if (distance <= 2.0) {
+                  startPlayerSneakTimer(player, team, flagLocation, context);
+                } else {
+                  // Player moved away, cancel their timer
+                  if (playerSneakTimers.containsKey(player.getUniqueId())) {
+                    cancelPlayerSneakTimer(player);
+                  }
+                }
+              }
+            }
+          }
+        }.runTaskTimer(Main.getInstance(), 0L, 5L); // Check every 5 ticks
+  }
+
+  private void startPlayerSneakTimer(
+      Player player, T team, Location flagLocation, MatchContext context) {
+    UUID playerId = player.getUniqueId();
+
+    // Initialize timer if not already tracking
+    if (!playerSneakTimers.containsKey(playerId)) {
+      playerSneakTimers.put(playerId, 0);
+
+      // Start a task to increment the timer
+      BukkitTask timerTask =
+          new BukkitRunnable() {
+            @Override
+            public void run() {
+              if (!player.isOnline()
+                  || !player.isSneaking()
+                  || player.getLocation().distance(flagLocation) > 2.0) {
+                // Player stopped sneaking or moved away, cancel timer
+                cancelPlayerSneakTimer(player);
+                this.cancel();
+                return;
+              }
+
+              int currentTime = playerSneakTimers.getOrDefault(playerId, 0);
+              currentTime += 5; // Increment by 5 ticks (0.25 seconds)
+              playerSneakTimers.put(playerId, currentTime);
+
+              // Show progress with action bar progress bar and particles
+              // 3 seconds * 4 blocks per second = 12 total blocks
+              // Fills 1 block every 5 ticks (quarter second)
+              int totalBars = 12;
+              int filledBars = currentTime / 5; // Every 5 ticks = 1 filled bar
+              int emptyBars = totalBars - filledBars;
+
+              StringBuilder progressBar = new StringBuilder();
+              if (filledBars < totalBars) {
+                // Create progress bar with format: &f[(team color)████████████&7████&f]
+                progressBar.append("&f[");
+                progressBar.append(team.getColorCode()); // Team color for filled bars
+                for (int i = 0; i < filledBars; i++) {
+                  progressBar.append("█");
+                }
+                progressBar.append("&7"); // Gray color for empty bars
+                for (int i = 0; i < emptyBars; i++) {
+                  progressBar.append("█");
+                }
+                progressBar.append("&f]");
+
+                player.sendActionBar(TextUtil.format(progressBar.toString()));
+
+                // Spawn progress particles
+                Color color = team.getColor();
+                Location particleLoc = player.getLocation().add(0, 1, 0);
+                player
+                    .getWorld()
+                    .spawnParticle(
+                        Particle.DUST,
+                        particleLoc,
+                        3,
+                        0.3,
+                        0.3,
+                        0.3,
+                        new Particle.DustOptions(color, 0.8f));
+              }
+
+              // Check if 3 seconds have passed (60 ticks)
+              if (currentTime >= 60) {
+                // Return the flag!
+                player.sendActionBar(TextUtil.format(progressBar.toString()));
+                returnFlag(team, true, context);
+                cancelPlayerSneakTimer(player);
+                this.cancel();
+              }
+            }
+          }.runTaskTimer(Main.getInstance(), 5L, 5L); // Run every 5 ticks
+
+      playerSneakTasks.put(playerId, timerTask);
+    }
+  }
+
+  private void cancelPlayerSneakTimer(Player player) {
+    UUID playerId = player.getUniqueId();
+    playerSneakTimers.remove(playerId);
+
+    BukkitTask task = playerSneakTasks.remove(playerId);
+    if (task != null && !task.isCancelled()) {
+      task.cancel();
+    }
   }
 
   // ========== Helpers ==========
+
+  private float getYawFromDirection(Location location1, Location location) {
+    double dx = location1.getX() - location.getX();
+    double dz = location1.getZ() - location.getZ();
+
+    double yaw = Math.toDegrees(Math.atan2(-dx, dz));
+
+    if (yaw < 0) {
+      yaw += 360;
+    }
+
+    return (float) yaw;
+  }
 
   private BlockFace getBlockFaceFromYaw(double yaw) {
     yaw = yaw % 360;
@@ -596,17 +1003,25 @@ public class FlagComponent<T extends Enum<T> & FlagComponent.IFlagTeamData>
   }
 
   private Location getFlagSpawnLocation(T team, MatchContext context) {
-    // Override in subclass or use template system
-    return null;
+    Lobby lobby = context.getLobby();
+    World world = lobby.getWorld();
+    Template template = lobby.getMap().getTemplate();
+    Location location =
+        template
+            .getPointWithWorld(team.getDisplayName().toLowerCase() + "Flag", world)
+            .getLocation();
+    TemplatePoint ultSpawn = template.getPointWithWorld("ultSpawn", lobby.getWorld());
+    if (location == null) {
+      Main.warn("Cannot find flag spawn location for team " + team.name() + ".");
+      return null;
+    }
+    Location ultLocation = ultSpawn.getLocation();
+    location.setYaw(getYawFromDirection(ultLocation, location));
+    return location;
   }
 
   private String getReturnMessage(T team) {
     return team.getFlagReturnMessage();
-  }
-
-  private MatchContext getContextFromData(T team) {
-    // Helper to get context - would be stored during start()
-    return null;
   }
 
   // ========== Public API ==========
@@ -660,8 +1075,57 @@ public class FlagComponent<T extends Enum<T> & FlagComponent.IFlagTeamData>
    * @param callback The callback
    */
   public void setCaptureCallback(FlagCaptureCallback<T> callback) {
-/**   * Gets the location where a flag was dropped.   *   * @param team The team   * @return The dropped flag location, or null if not dropped   */  public Location getDroppedFlagLocation(T team) {    return droppedFlagLocations.get(team);  }  /**   * Handles a player picking up a flag.   *   * @param player The player picking up the flag   * @param team The team whose flag is being picked up   */  public void pickupFlag(Player player, T team) {    setFlagHolder(player, team);    droppedFlagLocations.remove(team);    // Cancel auto-return timer if running    BukkitTask autoReturnTask = autoReturnTasks.remove(team);    if (autoReturnTask != null && !autoReturnTask.isCancelled()) {      autoReturnTask.cancel();    }    // Remove text display if exists    org.bukkit.entity.TextDisplay textDisplay = droppedFlagTextDisplays.remove(team);    if (textDisplay != null && textDisplay.isValid()) {      textDisplay.remove();    }    // Notify pickup callback    if (pickupCallback != null) {      pickupCallback.onFlagPickup(team, player);    }  }
     this.captureCallback = callback;
+  }
+
+  public void setDropCallback(FlagDropCallback<T> callback) {
+    this.dropCallback = callback;
+  }
+
+  public void setPickupCallback(FlagPickupCallback<T> callback) {
+    this.pickupCallback = callback;
+  }
+
+  public void setReturnCallback(FlagReturnCallback<T> callback) {
+    this.returnCallback = callback;
+  }
+
+  public void setFlagLocation(T team, Location loc) {
+    // figured out later
+  }
+
+  /**
+   * Gets the location where a flag was dropped.
+   *
+   * @param team The team
+   * @return The dropped flag location, or null if not dropped
+   */
+  public Location getDroppedFlagLocation(T team) {
+    return droppedFlagLocations.get(team);
+  }
+
+  /**
+   * Handles a player picking up a flag.
+   *
+   * @param player The player picking up the flag
+   * @param team The team whose flag is being picked up
+   */
+  public void pickupFlag(Player player, T team) {
+    setFlagHolder(player, team);
+    droppedFlagLocations.remove(team);
+
+    // Cancel auto-return timer if running
+    BukkitTask autoReturnTask = flagAutoReturnTasks.remove(team);
+    if (autoReturnTask != null && !autoReturnTask.isCancelled()) {
+      autoReturnTask.cancel();
+    }
+
+    // Remove text display if exists
+    org.bukkit.entity.TextDisplay textDisplay = droppedFlagTextDisplays.remove(team);
+    if (textDisplay != null && !textDisplay.isDead()) {
+      textDisplay.remove();
+    }
+    pickupCallback.onFlagPickedUp(team, player);
   }
 
   // ========== Enums ==========
@@ -691,17 +1155,34 @@ public class FlagComponent<T extends Enum<T> & FlagComponent.IFlagTeamData>
   // ========== Interfaces ==========
 
   /** Interface for teams to provide flag-specific data. */
-  public interface IFlagTeamData {
+  public interface IFlagTeamData extends TeamComponent.ITeamData {
     Material getFlagMaterial();
 
     String getFlagReturnMessage();
 
     Color getColor();
+
+    Particle getParticleType();
   }
 
   /** Callback interface for flag captures. */
   @FunctionalInterface
   public interface FlagCaptureCallback<T> {
-    void onFlagCaptured(Player player, T team);
+    void onFlagCaptured(T attackingTeam, T defendingTeam, Player carrier);
+  }
+
+  @FunctionalInterface
+  public interface FlagDropCallback<T> {
+    void onFlagDropped(T droppedTeam, Player player, Location location);
+  }
+
+  @FunctionalInterface
+  public interface FlagPickupCallback<T> {
+    void onFlagPickedUp(T team, Player player);
+  }
+
+  @FunctionalInterface
+  public interface FlagReturnCallback<T> {
+    void onFlagReturned(T team, boolean sendMessage);
   }
 }

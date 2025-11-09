@@ -156,12 +156,12 @@ public class TextUtil {
     if (str == null) {
       return Component.empty();
     }
-    Main.debugLog("str: " + str);
+//    Main.debugLog("str: " + str);
     // 1. Process custom "##key:value" parameters and convert legacy codes selectively.
     //    asParam will now handle calling convertLegacyToMiniMessage internally.
     String finalMiniMessageString = asParam(str);
 
-    Main.debugLog("final: " + finalMiniMessageString);
+//    Main.debugLog("final: " + finalMiniMessageString);
     // 2. Deserialize the fully formed MiniMessage string into a Component.
     return MINI_MESSAGE
         .deserialize(finalMiniMessageString)

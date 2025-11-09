@@ -257,6 +257,7 @@ public class UltimateAnimation implements IAnimation {
                 item -> {
                   item.setVelocity(new Vector(0, 0, 0));
                   item.setGravity(false);
+                  item.setWillAge(false);
                 });
 
     itemEntity.setPickupDelay(itemFallDurationTicks + 20); // Fall duration + 1s buffer

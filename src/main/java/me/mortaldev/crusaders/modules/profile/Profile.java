@@ -11,6 +11,7 @@ public class Profile implements CRUD.Identifiable {
   private String classesID;
   private String ultimateID;
   private int level;
+  private int experienceProgress;
   private long coins;
   private long credits;
 
@@ -25,9 +26,18 @@ public class Profile implements CRUD.Identifiable {
     profile.setClassesID("speedster");
     profile.setUltimateID("zues_wrath");
     profile.setLevel(0);
+    profile.setExperienceProgress(0);
     profile.setCoins(0);
     profile.setCredits(0);
     return profile;
+  }
+
+  public int getExperienceProgress() {
+    return experienceProgress;
+  }
+
+  public void setExperienceProgress(int experienceProgress) {
+    this.experienceProgress = experienceProgress;
   }
 
   public String getUltimateID() {
@@ -48,6 +58,9 @@ public class Profile implements CRUD.Identifiable {
 
   public int getLevel() {
     return level;
+  }
+  public void addLevel(int levels) {
+    level+= levels;
   }
 
   public void setLevel(int level) {

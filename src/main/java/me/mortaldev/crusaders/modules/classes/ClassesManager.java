@@ -8,6 +8,7 @@ import me.mortaldev.crudapi.loading.AutoRegister;
 import me.mortaldev.crudapi.loading.CRUDRegistry;
 import me.mortaldev.crusaders.Main;
 import me.mortaldev.crusaders.modules.classes.trait.Ability;
+import me.mortaldev.crusaders.modules.classes.trait.ConfiguredTrait;
 import me.mortaldev.crusaders.modules.classes.trait.Passive;
 import me.mortaldev.crusaders.utils.ItemStackHelper;
 import org.bukkit.inventory.ItemStack;
@@ -33,15 +34,15 @@ public class ClassesManager extends CRUDManager<Classes> {
 
   public ItemStack getItemStack(Classes classes) {
     List<String> passiveLore = new ArrayList<>();
-    for (Passive data : classes.getPassives()) {
+    for (ConfiguredTrait data : classes.getConfiguredPassives()) {
       passiveLore.add("&e&l" + data.getName());
-      passiveLore.add(" &7• " + data.getDescription());
+      passiveLore.add(" &f• " + data.getDescription());
       passiveLore.add("");
     }
     List<String> abilitiesLore = new ArrayList<>();
-    for (Ability data : classes.getAbilities()) {
+    for (ConfiguredTrait data : classes.getConfiguredAbilities()) {
       abilitiesLore.add("&e&l" + data.getName());
-      abilitiesLore.add(" &7• " + data.getDescription());
+      abilitiesLore.add(" &f• " + data.getDescription());
       abilitiesLore.add("");
     }
     return ItemStackHelper.builder(classes.getIcon())

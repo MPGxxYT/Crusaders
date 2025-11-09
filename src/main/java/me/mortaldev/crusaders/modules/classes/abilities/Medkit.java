@@ -10,6 +10,8 @@ import me.mortaldev.crusaders.modules.classes.trait.Ability;
 import me.mortaldev.crusaders.modules.classes.trait.Listen;
 import me.mortaldev.crusaders.modules.lobby.Lobby;
 import me.mortaldev.crusaders.modules.lobby.LobbyManager;
+import me.mortaldev.crusaders.modules.match.components.TeamComponent;
+import me.mortaldev.crusaders.modules.match.ctf.CTFContext;
 import me.mortaldev.crusaders.modules.match.ctf.CTFMatch;
 import me.mortaldev.crusaders.modules.match.ctf.CTFTeam;
 import me.mortaldev.crusaders.utils.TextUtil;
@@ -66,13 +68,19 @@ public class Medkit extends Ability implements Listen {
     }
   }
 
-  /**
-   * Clears all charge data for a lobby. Should be called when a lobby ends.
-   *
-   * @param lobby The lobby to clear charges for
-   */
-  public static void clearLobbyCharges(Lobby lobby) {
+  @Override
+  public void cleanup(Lobby lobby) {
     lobbyCharges.remove(lobby);
+  }
+
+  @Override
+  public String getDefaultName() {
+    return "Medkit";
+  }
+
+  @Override
+  public String getDefaultDescription() {
+    return "&fHeal yourself and your teammates. (3 charges)";
   }
 
   @Override
@@ -170,9 +178,10 @@ public class Medkit extends Ability implements Listen {
       }
 
       CTFTeam casterTeam = CTFTeam.RED;
-      if (lobby.getiMatch() instanceof CTFMatch ctfMatch) {
-        casterTeam = ctfMatch.getPlayerTeam(caster);
-        CTFTeam targetTeam = ctfMatch.getPlayerTeam(target);
+      if (lobby.getMatch() instanceof CTFMatch ctfMatch) {
+        TeamComponent<CTFTeam, CTFContext> teamComponent = ctfMatch.getTeamComponent();
+        casterTeam = teamComponent.getPlayerTeam(caster);
+        CTFTeam targetTeam = teamComponent.getPlayerTeam(target);
         if (targetTeam != casterTeam) {
           caster.sendMessage(TextUtil.format("&cYou can only heal your teammates!"));
           Main.playDenySound(caster);

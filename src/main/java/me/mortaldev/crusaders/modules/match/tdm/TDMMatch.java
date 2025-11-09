@@ -1,52 +1,29 @@
 package me.mortaldev.crusaders.modules.match.tdm;
 
 import me.mortaldev.crusaders.modules.lobby.Lobby;
-import me.mortaldev.crusaders.modules.match.AbstractMatch;
-import me.mortaldev.crusaders.modules.match.IMatchPhase;
-import org.bukkit.Location;
-import org.bukkit.entity.Player;
+import me.mortaldev.crusaders.modules.match.core.Match;
+import me.mortaldev.crusaders.modules.match.core.MatchContext;
 
-public class TDMMatch extends AbstractMatch<TDMMatch> {
+/**
+ * Team Deathmatch match implementation (stub - not yet implemented).
+ *
+ * TODO: Implement TDM using the component-based architecture:
+ * - Create TDMContext extends MatchContext
+ * - Add TeamComponent for team management
+ * - Add ScoringComponent for kill-based scoring
+ * - Add SpawnComponent for respawn management
+ * - Create TDMPhase for game logic
+ */
+public class TDMMatch extends Match<MatchContext> {
 
   public TDMMatch(Lobby lobby) {
-    super(lobby);
-  }
+    super(lobby, new MatchContext(lobby));
 
-  @Override
-  public void start() {}
-
-  @Override
-  public void end() {}
-
-  @Override
-  public boolean isEnded() {
-    return false;
-  }
-
-  @Override
-  public boolean isAllowPVP() {
-    return false;
-  }
-
-  @Override
-  public void addPhase(IMatchPhase<TDMMatch> phase) {}
-
-  @Override
-  public void removePhase(IMatchPhase<TDMMatch> phase) {}
-
-  @Override
-  public void nextPhase() {}
-
-  @Override
-  public IMatchPhase<TDMMatch> getCurrentPhase() {
-    return null;
-  }
-
-  @Override
-  public void setCurrentPhase(IMatchPhase<TDMMatch> phase) {}
-
-  @Override
-  public Location getPlayerSpawn(Player player) {
-    return null;
+    // TODO: Initialize components and phases
+    // Example:
+    // addComponent(new TeamComponent(...));
+    // addComponent(new ScoringComponent(...));
+    // addComponent(new SpawnComponent(...));
+    // addPhase(new TDMPhase());
   }
 }

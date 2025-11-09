@@ -88,11 +88,11 @@ public class SidebarConfig extends AbstractConfig {
   }
 
   @SuppressWarnings("unchecked")
-  public List<String> getCtfPvpSidebarText() {
+  public List<String> getCtfCombatSidebarLines() {
     return (List<String>) (List<?>)  ctfPvpSidebarText.getValue();
   }
 
-  public String getCtfPvpSidebarTitle() {
+  public String getCtfCombatSidebarTitle() {
     return ctfPvpSidebarTitle.getValue();
   }
 

@@ -15,10 +15,7 @@ import me.mortaldev.crusaders.modules.maps.MapManager;
 import me.mortaldev.crusaders.modules.spawn.SpawnManager;
 import me.mortaldev.crusaders.utils.ItemStackHelper;
 import me.mortaldev.crusaders.utils.TextUtil;
-import org.bukkit.Bukkit;
-import org.bukkit.Material;
-import org.bukkit.World;
-import org.bukkit.WorldCreator;
+import org.bukkit.*;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 
@@ -293,6 +290,7 @@ public class LobbyManager {
     if (world != null) {
       world.setAutoSave(false);
     }
+    world.setGameRule(GameRule.LOCATOR_BAR, false);
     return world;
   }
 
@@ -323,7 +321,7 @@ public class LobbyManager {
     return id;
   }
 
-  public void killLobby(Lobby lobby) {
+  private void killLobby(Lobby lobby) {
     World world = lobby.getWorld();
     if (world != null) {
       Bukkit.unloadWorld(world, false);
@@ -337,8 +335,8 @@ public class LobbyManager {
   }
 
   public void closeLobby(Lobby lobby) {
-    if (lobby.getiMatch() != null && !lobby.getiMatch().isEnded()) {
-      lobby.getiMatch().end();
+    if (lobby.getMatch() != null && !lobby.getMatch().isEnded()) {
+      lobby.getMatch().end();
     }
     lobby.setStatus(LobbyStatus.CLOSED);
     lobby
@@ -350,8 +348,6 @@ public class LobbyManager {
               player.sendMessage(TextUtil.format("&c&lLobby is closing! &cSending you to spawn!"));
               SpawnManager.getInstance().teleportSpawn(player);
             });
-    // Clean up ability state to prevent memory leaks
-    Medkit.clearLobbyCharges(lobby);
     // Clean up button manager
     lobby.cleanup();
     killLobby(lobby);

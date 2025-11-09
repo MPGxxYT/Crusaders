@@ -2,6 +2,8 @@ package me.mortaldev.crusaders.modules.ultimates;
 
 import me.mortaldev.crusaders.modules.lobby.Lobby;
 import me.mortaldev.crusaders.modules.lobby.LobbyManager;
+import me.mortaldev.crusaders.modules.match.components.TeamComponent;
+import me.mortaldev.crusaders.modules.match.core.IMatchComponent;
 import me.mortaldev.crusaders.modules.match.ctf.CTFMatch;
 import me.mortaldev.crusaders.utils.TextUtil;
 import org.bukkit.Bukkit;
@@ -13,6 +15,9 @@ import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
+
+import java.util.Optional;
+import java.util.Set;
 
 public class BerserkerUltimate extends Ultimate {
 
@@ -28,9 +33,11 @@ public class BerserkerUltimate extends Ultimate {
   public void execute(PlayerInteractEvent event) {
     Player player = event.getPlayer();
     Lobby lobby = LobbyManager.getInstance().getLobbyByPlayer(player);
-    if (!(lobby.getiMatch() instanceof CTFMatch ctfMatch)) {
+    Optional<TeamComponent<?, ?>> teamOptional = lobby.getMatch().getContext().getComponent("team");
+    if (teamOptional.isEmpty()) {
       return;
     }
+    TeamComponent<?, ?> teamComponent = teamOptional.get();
 
     // Activation sound and animation
     player.getWorld().playSound(player.getLocation(), Sound.ENTITY_RAVAGER_ROAR, 1.5f, 0.8f);
@@ -46,8 +53,8 @@ public class BerserkerUltimate extends Ultimate {
         new PotionEffect(PotionEffectType.STRENGTH, 3 * 20, 1, false, false);
 
     // Apply effect to all teammates with activation animations
-    ctfMatch
-        .getTeam(ctfMatch.getPlayerTeam(player))
+    teamComponent
+        .getTeamPlayers(player)
         .forEach(
             teammate -> {
               teammate.addPotionEffect(potionEffect);
@@ -75,8 +82,8 @@ public class BerserkerUltimate extends Ultimate {
                       Bukkit.getScheduler().cancelTask(taskId[0]);
 
                       // Deactivation sound and animation
-                      ctfMatch
-                          .getTeam(ctfMatch.getPlayerTeam(player))
+                      teamComponent
+                          .getTeamPlayers(player)
                           .forEach(
                               teammate -> {
                                 teammate.playSound(
@@ -101,8 +108,8 @@ public class BerserkerUltimate extends Ultimate {
 
                     // Active effect particles every 10 ticks
                     if (ticks % 10 == 0) {
-                      ctfMatch
-                          .getTeam(ctfMatch.getPlayerTeam(player))
+                      teamComponent
+                          .getTeamPlayers(player)
                           .forEach(
                               teammate -> {
                                 teammate

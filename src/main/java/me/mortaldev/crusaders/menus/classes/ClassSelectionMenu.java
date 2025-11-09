@@ -46,11 +46,11 @@ public class ClassSelectionMenu extends InventoryGUI {
 
     for (Classes aClass : getSortedClasses()) {
       addButton(slot, SelectClassesButton(aClass));
-      slot++;
       if (slot >= maxInRow + (rows * 9)) {
         rows++;
         slot += 9;
       }
+      slot++;
     }
     super.decorate(player);
   }

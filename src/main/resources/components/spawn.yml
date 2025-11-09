@@ -1,0 +1,20 @@
+# ====================================================================
+#                    Spawn Component Configuration
+# ====================================================================
+# Configuration for respawn mechanics and death behavior.
+# ====================================================================
+
+# Respawn System
+respawn:
+  enabled: true
+  delay: 3                       # Seconds before respawn
+  invulnerability-time: 3        # Seconds of invulnerability after respawn
+  spectator-mode: true           # Use spectator camera while dead
+  clear-effects-on-death: true   # Remove all potion effects on death
+
+# Death/Fall Mechanics
+death:
+  void-death-enabled: true
+  death-floor: -64               # Y-level that triggers void death
+  reset-on-void-fall: true       # Teleport to spawn if fall below death floor
+  keep-inventory: false          # Not used (always re-equipped with class)

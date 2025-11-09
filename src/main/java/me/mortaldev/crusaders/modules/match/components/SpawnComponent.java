@@ -3,11 +3,13 @@ package me.mortaldev.crusaders.modules.match.components;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import me.mortaldev.crusaders.Main;
+import me.mortaldev.crusaders.configs.components.SpawnComponentConfig;
 import me.mortaldev.crusaders.modules.match.core.AbstractMatchComponent;
 import me.mortaldev.crusaders.modules.match.core.MatchContext;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
+import org.bukkit.attribute.Attribute;
 import org.bukkit.entity.Player;
 import org.bukkit.scheduler.BukkitTask;
 
@@ -15,12 +17,13 @@ import org.bukkit.scheduler.BukkitTask;
  * Generic spawn management component. Handles respawn timers, spawn locations, and spectator mode.
  *
  * @param <T> The team enum type
+ * @param <C> The match context type
  */
-public class SpawnComponent<T extends Enum<T>> extends AbstractMatchComponent<MatchContext> {
+public class SpawnComponent<T extends Enum<T>, C extends MatchContext>
+    extends AbstractMatchComponent<C> {
 
   private final Class<T> teamClass;
-  private final int respawnDelay;
-  private final boolean enableSpectatorMode;
+  private final SpawnComponentConfig config;
 
   private final Map<T, Location> teamSpawnLocations;
   private final Map<UUID, T> playerTeams = new ConcurrentHashMap<>();
@@ -29,11 +32,11 @@ public class SpawnComponent<T extends Enum<T>> extends AbstractMatchComponent<Ma
 
   private RespawnCallback<T> respawnCallback;
   private DeathCallback<T> deathCallback;
+  private SpectatorCheckProvider spectatorCheckProvider;
 
-  public SpawnComponent(Class<T> teamClass, int respawnDelay, boolean enableSpectatorMode) {
+  public SpawnComponent(Class<T> teamClass, SpawnComponentConfig config) {
     this.teamClass = teamClass;
-    this.respawnDelay = respawnDelay;
-    this.enableSpectatorMode = enableSpectatorMode;
+    this.config = config;
     this.teamSpawnLocations = new EnumMap<>(teamClass);
   }
 
@@ -43,23 +46,22 @@ public class SpawnComponent<T extends Enum<T>> extends AbstractMatchComponent<Ma
   }
 
   @Override
-  public void initialize(MatchContext context) {
+  public void initialize(C context) {
     // Initialize team spawn locations from context data
     for (T team : teamClass.getEnumConstants()) {
-      Location spawnLoc = context.getData("spawn_" + team.name()).orElse(null);
-      if (spawnLoc != null) {
-        teamSpawnLocations.put(team, spawnLoc);
-      }
+      context
+          .<Location>getData("spawn_" + team.name())
+          .ifPresent(spawnLoc -> teamSpawnLocations.put(team, spawnLoc));
     }
   }
 
   @Override
-  public void start(MatchContext context) {
+  public void start(C context) {
     // Nothing to do on start
   }
 
   @Override
-  public void end(MatchContext context) {
+  public void end(C context) {
     // Cancel all respawn timers
     for (BukkitTask task : respawnTimers.values()) {
       task.cancel();
@@ -77,7 +79,7 @@ public class SpawnComponent<T extends Enum<T>> extends AbstractMatchComponent<Ma
   }
 
   @Override
-  public void cleanup(MatchContext context) {
+  public void cleanup(C context) {
     teamSpawnLocations.clear();
     playerTeams.clear();
     respawnTimers.clear();
@@ -154,7 +156,7 @@ public class SpawnComponent<T extends Enum<T>> extends AbstractMatchComponent<Ma
     }
 
     // Enable spectator mode during respawn timer
-    if (enableSpectatorMode) {
+    if (config.isSpectatorMode()) {
       player.setGameMode(GameMode.SPECTATOR);
     }
 
@@ -168,15 +170,15 @@ public class SpawnComponent<T extends Enum<T>> extends AbstractMatchComponent<Ma
                   deadPlayers.remove(uuid);
                   respawnPlayer(player);
                 },
-                respawnDelay * 20L);
+                config.getRespawnDelay() * 20L);
 
     respawnTimers.put(uuid, task);
 
-    Main.log(
+    Main.debugLog(
         "Player "
             + player.getName()
             + " will respawn in "
-            + respawnDelay
+            + config.getRespawnDelay()
             + " seconds on team "
             + team.name());
   }
@@ -195,6 +197,17 @@ public class SpawnComponent<T extends Enum<T>> extends AbstractMatchComponent<Ma
       return;
     }
 
+    spawnPlayer(player, team);
+
+    // Notify respawn callback
+    if (respawnCallback != null) {
+      respawnCallback.onRespawn(player, team);
+    }
+
+    Main.log("Player " + player.getName() + " respawned on team " + team.name());
+  }
+
+  public void spawnPlayer(Player player, T team) {
     Location spawnLoc = teamSpawnLocations.get(team);
     if (spawnLoc == null) {
       Main.log(
@@ -208,16 +221,9 @@ public class SpawnComponent<T extends Enum<T>> extends AbstractMatchComponent<Ma
     // Teleport to spawn
     player.teleport(spawnLoc);
     player.setGameMode(GameMode.SURVIVAL);
-    player.setHealth(player.getMaxHealth());
+    player.setHealth(player.getAttribute(Attribute.MAX_HEALTH).getValue());
     player.setFoodLevel(20);
     player.setSaturation(20f);
-
-    // Notify respawn callback
-    if (respawnCallback != null) {
-      respawnCallback.onRespawn(player, team);
-    }
-
-    Main.log("Player " + player.getName() + " respawned on team " + team.name());
   }
 
   /**
@@ -246,6 +252,22 @@ public class SpawnComponent<T extends Enum<T>> extends AbstractMatchComponent<Ma
   }
 
   /**
+   * Checks if a player is dead or spectating.
+   *
+   * @param player The player
+   * @return true if the player is dead or spectating
+   */
+  private boolean isPlayerDeadOrSpectating(Player player) {
+    if (isPlayerDead(player)) {
+      return true;
+    }
+    if (spectatorCheckProvider != null) {
+      return spectatorCheckProvider.isSpectating(player);
+    }
+    return false;
+  }
+
+  /**
    * Gets the remaining respawn time for a player in seconds.
    *
    * @param player The player
@@ -258,7 +280,35 @@ public class SpawnComponent<T extends Enum<T>> extends AbstractMatchComponent<Ma
     }
     // Bukkit doesn't provide a way to get remaining time, so we return the full delay
     // This could be improved with a custom timer system
-    return respawnDelay;
+    return config.getRespawnDelay();
+  }
+
+  /**
+   * Handles a player falling below the death floor.
+   * If player is dead or PVP is disabled, teleports to spawn.
+   * Otherwise, kills the player.
+   *
+   * @param player The player who fell
+   * @param allowPVP Whether PVP is currently allowed
+   */
+  public void handleDeathFloorFall(Player player, boolean allowPVP) {
+    // Check if player is already dead/spectating to prevent repeated death triggers
+    if (isPlayerDeadOrSpectating(player)) {
+      return;
+    }
+
+    if (!allowPVP) {
+      // Teleport to spawn if PVP is disabled
+      Location spawnLoc = getPlayerSpawnLocation(player);
+      if (spawnLoc != null) {
+        player.teleport(spawnLoc);
+      } else {
+        Main.warn("Cannot teleport " + player.getName() + " - no spawn location set");
+      }
+    } else {
+      // Kill the player if PVP is enabled
+      player.setHealth(0);
+    }
   }
 
   // ========== Callbacks ==========
@@ -281,6 +331,15 @@ public class SpawnComponent<T extends Enum<T>> extends AbstractMatchComponent<Ma
     this.deathCallback = callback;
   }
 
+  /**
+   * Sets the provider for checking if a player is spectating.
+   *
+   * @param provider The provider
+   */
+  public void setSpectatorCheckProvider(SpectatorCheckProvider provider) {
+    this.spectatorCheckProvider = provider;
+  }
+
   // ========== Callback Interfaces ==========
 
   /** Callback for when a player respawns. */
@@ -293,5 +352,11 @@ public class SpawnComponent<T extends Enum<T>> extends AbstractMatchComponent<Ma
   @FunctionalInterface
   public interface DeathCallback<T> {
     void onDeath(Player player, T team);
+  }
+
+  /** Provider for checking if a player is spectating. */
+  @FunctionalInterface
+  public interface SpectatorCheckProvider {
+    boolean isSpectating(Player player);
   }
 }

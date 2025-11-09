@@ -1,7 +1,2 @@
-ctf:
-  game-length: 15 # Time in MINUTES the length of a CTF game.
-  ultimate-spawn-time: 60 # Time in SECONDS between each ultimate spawn (unless a player currently has the ult)
-  build-mode-length: 45 # Length of build phase in SECONDS
-
 lobby:
   countdown: 15 # Seconds until match begins when minimum is reached

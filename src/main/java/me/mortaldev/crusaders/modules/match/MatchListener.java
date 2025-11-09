@@ -4,6 +4,7 @@ import java.util.HashSet;
 import java.util.Set;
 import me.mortaldev.crusaders.modules.lobby.Lobby;
 import me.mortaldev.crusaders.modules.lobby.LobbyManager;
+import me.mortaldev.crusaders.modules.match.core.Match;
 import me.mortaldev.crusaders.modules.match.ctf.CTFMatch;
 import me.mortaldev.crusaders.modules.match.ctf.CTFPVPPhase;
 import org.bukkit.Material;
@@ -46,13 +47,9 @@ public class MatchListener implements Listener {
       return;
     }
     if (player.getLocation().getY() < deathFloor) {
-      IMatch<?> iMatch = lobby.getiMatch();
-      if (iMatch != null) {
-        if (!iMatch.isAllowPVP() || iMatch.isPlayerDead(player)) {
-          player.teleport(iMatch.getPlayerSpawn(player));
-        } else {
-          player.setHealth(0);
-        }
+      Match<?> match = lobby.getMatch();
+      if (match != null) {
+        match.handleDeathFloorFall(player);
       }
     }
   }
@@ -61,15 +58,13 @@ public class MatchListener implements Listener {
   public void onBlockPlace(BlockPlaceEvent event) {
     Player player = event.getPlayer();
     Lobby lobby = LobbyManager.getInstance().getLobbyByPlayer(player);
-    if (lobby == null || lobby.getiMatch() == null) {
+    if (lobby == null || lobby.getMatch() == null) {
       return;
     }
-    IMatch<?> match = lobby.getiMatch();
-    Material placedType = event.getBlock().getType();
+    Match<?> match = lobby.getMatch();
 
-    if (match.getPlaceableBlockTypes().contains(placedType)) {
-      match.addPlacedBlock(event.getBlock());
-    } else {
+    // Delegate to Match, which will delegate to BuildingComponent if present
+    if (!match.handleBlockPlace(player, event.getBlock())) {
       event.setCancelled(true);
     }
   }
@@ -78,15 +73,20 @@ public class MatchListener implements Listener {
   public void onBlockBreak(BlockBreakEvent event) {
     Player player = event.getPlayer();
     Lobby lobby = LobbyManager.getInstance().getLobbyByPlayer(player);
-    if (lobby == null || lobby.getiMatch() == null) {
+    if (lobby == null || lobby.getMatch() == null) {
       return;
     }
     event.setDropItems(false);
     Block block = event.getBlock();
-    IMatch<?> match = lobby.getiMatch();
-    if (DESTRUCTIBLE_DECORATION.contains(block.getType()) || match.isPlacedBlock(block)) {
-      match.removePlacedBlock(block);
-    } else {
+    Match<?> match = lobby.getMatch();
+
+    // Allow breaking destructible decorations (grass, flowers, etc.)
+    if (DESTRUCTIBLE_DECORATION.contains(block.getType())) {
+      return; // Allow breaking
+    }
+
+    // Delegate to Match, which will delegate to BuildingComponent if present
+    if (!match.handleBlockBreak(player, block)) {
       event.setCancelled(true);
     }
   }
@@ -95,14 +95,14 @@ public class MatchListener implements Listener {
   public void onPlayerQuit(PlayerQuitEvent event) {
     Player player = event.getPlayer();
     Lobby lobby = LobbyManager.getInstance().getLobbyByPlayer(player);
-    if (lobby == null || lobby.getiMatch() == null) {
+    if (lobby == null || lobby.getMatch() == null) {
       return;
     }
 
-    IMatch<?> match = lobby.getiMatch();
+    Match<?> match = lobby.getMatch();
     // Check if this is a CTF match with an active PVP phase
     if (match instanceof CTFMatch ctfMatch && ctfMatch.getCurrentPhase() instanceof CTFPVPPhase pvpPhase) {
-      pvpPhase.handleFlagHolderDisconnect(player);
+      ctfMatch.getFlagComponent().dropFlag(player);
     }
   }
 
@@ -110,14 +110,14 @@ public class MatchListener implements Listener {
   public void onPlayerChangedWorld(PlayerChangedWorldEvent event) {
     Player player = event.getPlayer();
     Lobby lobby = LobbyManager.getInstance().getLobbyByPlayer(player);
-    if (lobby == null || lobby.getiMatch() == null) {
+    if (lobby == null || lobby.getMatch() == null) {
       return;
     }
 
-    IMatch<?> match = lobby.getiMatch();
+    Match<?> match = lobby.getMatch();
     // Check if this is a CTF match with an active PVP phase
     if (match instanceof CTFMatch ctfMatch && ctfMatch.getCurrentPhase() instanceof CTFPVPPhase pvpPhase) {
-      pvpPhase.handleFlagHolderDisconnect(player);
+      ctfMatch.getFlagComponent().dropFlag(player);
     }
   }
 }

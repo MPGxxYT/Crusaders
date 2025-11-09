@@ -1,5 +1,7 @@
 package me.mortaldev.crusaders;
 
+import co.aikar.commands.BukkitCommandCompletionContext;
+import co.aikar.commands.CommandCompletions;
 import co.aikar.commands.PaperCommandManager;
 import com.fasterxml.jackson.annotation.JsonSubTypes;
 import java.lang.reflect.Method;
@@ -9,17 +11,17 @@ import java.time.ZonedDateTime;
 import java.util.HashSet;
 import java.util.logging.Logger;
 import java.util.stream.Collectors;
+
+import me.mortaldev.AbstractConfig;
 import me.mortaldev.YAML;
 import me.mortaldev.crudapi.loading.CRUDRegistry;
-import me.mortaldev.crusaders.commands.CrusaderCommand;
-import me.mortaldev.crusaders.commands.PlayCommand;
-import me.mortaldev.crusaders.commands.SpawnCommand;
-import me.mortaldev.crusaders.commands.TagCheckCommand;
-import me.mortaldev.crusaders.configs.AbilitiesConfig;
-import me.mortaldev.crusaders.configs.MainConfig;
-import me.mortaldev.crusaders.configs.CTFConfig;
-import me.mortaldev.crusaders.configs.SidebarConfig;
+import me.mortaldev.crusaders.commands.*;
+import me.mortaldev.crusaders.commands.message.MessageCommand;
+import me.mortaldev.crusaders.commands.message.ReplyCommand;
+import me.mortaldev.crusaders.configs.*;
+import me.mortaldev.crusaders.configs.components.*;
 import me.mortaldev.crusaders.listeners.ChatPromptListener;
+import me.mortaldev.crusaders.listeners.ItemsAdderListener;
 import me.mortaldev.crusaders.listeners.LobbyListener;
 import me.mortaldev.crusaders.listeners.PerWorldController;
 import me.mortaldev.crusaders.listeners.TemplatePointPrompt;
@@ -27,14 +29,15 @@ import me.mortaldev.crusaders.listeners.protections.GlobalListener;
 import me.mortaldev.crusaders.modules.buttons.ButtonManager;
 import me.mortaldev.crusaders.modules.classes.Classes;
 import me.mortaldev.crusaders.modules.classes.ClassesManager;
+import me.mortaldev.crusaders.modules.classes.trait.ConfiguredTrait;
 import me.mortaldev.crusaders.modules.classes.trait.Listen;
 import me.mortaldev.crusaders.modules.classes.trait.Trait;
+import me.mortaldev.crusaders.modules.classes.trait.TraitRegistry;
 import me.mortaldev.crusaders.modules.lobby.LobbyManager;
 import me.mortaldev.crusaders.modules.maps.Map;
 import me.mortaldev.crusaders.modules.maps.MapManager;
 import me.mortaldev.crusaders.modules.match.MatchListener;
 import me.mortaldev.crusaders.modules.match.ctf.CTFListener;
-import me.mortaldev.crusaders.modules.sidebar.Sidebar;
 import me.mortaldev.crusaders.modules.spawn.SpawnManager;
 import me.mortaldev.crusaders.modules.template.Template;
 import me.mortaldev.crusaders.modules.template.TemplateManager;
@@ -54,8 +57,31 @@ import org.jetbrains.annotations.NotNull;
 
 public final class Main extends JavaPlugin {
 
+  public static final HashSet<AbstractConfig> CONFIGS_TO_LOAD =
+      new HashSet<>() {
+        {
+          add(SidebarConfig.getInstance());
+          add(AbilitiesConfig.getInstance());
+          add(MainConfig.getInstance());
+          add(CTFConfig.getInstance());
+          add(BuildingComponentConfig.getInstance());
+          add(CapturePointComponentConfig.getInstance());
+          add(FlagComponentConfig.getInstance());
+          add(ScoringComponentConfig.getInstance());
+          add(SpawnComponentConfig.getInstance());
+          add(TeamComponentConfig.getInstance());
+          add(UltimateComponentConfig.getInstance());
+          add(PhaseConfig.getInstance());
+        }
+      };
   private static final String LABEL = "Crusaders";
-  private static final HashSet<String> dependencies = new HashSet<>();
+  private static final HashSet<String> dependencies =
+      new HashSet<>() {
+        {
+          add("ItemsAdder");
+          add("ProtocolLib");
+        }
+      };
   private static boolean debug = false;
   private static Main instance;
   private static Logger logger = Logger.getLogger(LABEL);
@@ -187,10 +213,7 @@ public final class Main extends JavaPlugin {
     //    }
 
     // CONFIGS
-    SidebarConfig.getInstance().load();
-    AbilitiesConfig.getInstance().load();
-    MainConfig.getInstance().load();
-    CTFConfig.getInstance().load();
+    loadConfigs();
 
     // Managers (Loading data)
 
@@ -208,8 +231,14 @@ public final class Main extends JavaPlugin {
         .addDeserializer(Location.class, new LocationDeserializer())
         .addSerializer(Location.class, new LocationSerializer())
         .addSerializer(World.class, new WorldSerializer())
-        .addDeserializer(World.class, new WorldDeserializer());
+        .addDeserializer(World.class, new WorldDeserializer())
+        .addDeserializer(ConfiguredTrait.class, new ConfiguredTraitDeserializer())
+        .addSerializer(ConfiguredTrait.class, new ConfiguredTraitSerializer());
     registry.scanAndRegister(this.getClass().getClassLoader(), "me.mortaldev.crusaders");
+
+    // Initialize trait registry BEFORE loading classes (which need the registry)
+    TraitRegistry.init();
+
     CRUDRegistry.getInstance().initialize();
     TemplateManager.getInstance().preloadTemplates();
 
@@ -219,6 +248,7 @@ public final class Main extends JavaPlugin {
 
     // Events
 
+    getServer().getPluginManager().registerEvents(new ItemsAdderListener(), this);
     getServer().getPluginManager().registerEvents(new TemplatePointPrompt(), this);
     getServer().getPluginManager().registerEvents(new PerWorldController(this), this);
     getServer().getPluginManager().registerEvents(new LobbyListener(), this);
@@ -228,6 +258,8 @@ public final class Main extends JavaPlugin {
     getServer().getPluginManager().registerEvents(new MatchListener(), this);
     getServer().getPluginManager().registerEvents(new CTFListener(), this);
     getServer().getPluginManager().registerEvents(new ButtonManager.GlobalButtonListener(), this);
+
+    // Register trait event listeners (registry was initialized earlier)
     registerListeners();
 
     SpawnManager.getInstance().init();
@@ -238,37 +270,47 @@ public final class Main extends JavaPlugin {
     startWorldController();
 
     // COMMANDS
-    commandManager
-        .getCommandCompletions()
+    CommandCompletions<BukkitCommandCompletionContext> completions = commandManager
+        .getCommandCompletions();
+    completions
         .registerCompletion(
             "maps",
             c ->
                 MapManager.getInstance().getSet().stream()
                     .map(Map::getId)
                     .collect(Collectors.toList()));
-    commandManager
-        .getCommandCompletions()
+    completions
         .registerCompletion(
             "templates",
             c ->
                 TemplateManager.getInstance().getSet().stream()
                     .map(Template::getId)
                     .collect(Collectors.toList()));
-    commandManager
-        .getCommandCompletions()
+    completions
         .registerCompletion(
             "classes",
             c ->
                 ClassesManager.getInstance().getSet().stream()
                     .map(Classes::getId)
                     .collect(Collectors.toList()));
+    completions
+        .registerCompletion(
+            "allPlayers",
+            c -> Bukkit.getOnlinePlayers().stream().map(Player::getName).toList());
 
     commandManager.registerCommand(new CrusaderCommand());
     commandManager.registerCommand(new PlayCommand());
     commandManager.registerCommand(new SpawnCommand());
     commandManager.registerCommand(new TagCheckCommand());
+    commandManager.registerCommand(new TestCommand());
+    commandManager.registerCommand(new MessageCommand());
+    commandManager.registerCommand(new ReplyCommand());
 
     getLogger().info(LABEL + " Enabled");
+  }
+
+  private void loadConfigs() {
+    CONFIGS_TO_LOAD.forEach(AbstractConfig::load);
   }
 
   @Override
@@ -278,61 +320,52 @@ public final class Main extends JavaPlugin {
   }
 
   /**
-   * Uses reflection to find all Trait subclasses that implement the {@link Listen} interface and
-   * automatically registers them as event listeners.
+   * Registers all trait instances that implement the {@link Listen} interface as event listeners.
+   * Traits are obtained from the TraitRegistry which was initialized earlier.
    */
   private void registerListeners() {
-    log("Scanning for listeners to register...");
-    JsonSubTypes subTypes = Trait.class.getAnnotation(JsonSubTypes.class);
-    if (subTypes == null) {
-      warn("Could not find @JsonSubTypes on Trait.class. Listeners will not be auto-registered.");
-      return;
-    }
-
+    log("Registering trait listeners...");
     int count = 0;
-    for (JsonSubTypes.Type subType : subTypes.value()) {
-      Class<?> clazz = subType.value();
-      // Check if the class implements our Listen interface
-      if (Listen.class.isAssignableFrom(clazz)) {
-        try {
-          // Get the public static 'getInstance()' method
-          Method getInstanceMethod = clazz.getMethod("getInstance");
-          // Invoke the static method to get the singleton instance
-          Object instance = getInstanceMethod.invoke(null);
-          // Register the instance as a listener
-          getServer().getPluginManager().registerEvents((Listener) instance, this);
-          log(" -> Registered listener: " + clazz.getSimpleName());
+
+    // List of all trait types that need event listeners
+    String[] listenerTypes = {
+      "pyres_bow", "medkit", "keraunos", "wraith_water", // Abilities
+      "soul_quiver", "unbroken" // Passives
+    };
+
+    for (String type : listenerTypes) {
+      try {
+        me.mortaldev.crusaders.modules.classes.trait.Trait trait =
+            me.mortaldev.crusaders.modules.classes.trait.TraitRegistry.get(type);
+        if (trait instanceof me.mortaldev.crusaders.modules.classes.trait.Listen) {
+          getServer().getPluginManager().registerEvents((Listener) trait, this);
+          log(" -> Registered listener: " + trait.getClass().getSimpleName());
           count++;
-        } catch (Exception e) {
-          warn(
-              "Failed to auto-register listener for "
-                  + clazz.getSimpleName()
-                  + ". Make sure it has a public static 'getInstance()' method.");
-          getLogger().severe(e.getMessage());
         }
+      } catch (Exception e) {
+        warn("Failed to register listener for trait: " + type);
+        getLogger().severe(e.getMessage());
       }
     }
-    log("Successfully registered " + count + " listeners.");
+
+    log("Successfully registered " + count + " trait listeners.");
   }
 
   private void startWorldController() {
     // Keep all worlds at day time and clear weather
     // Run every 100 ticks (5 seconds)
-    Bukkit.getScheduler().runTaskTimer(this, () -> {
-      for (World world : Bukkit.getWorlds()) {
-        // Set time to day (1000 = early morning, 6000 = noon)
-        if (world.getTime() < 0 || world.getTime() > 12000) {
-          world.setTime(1000);
-        }
-
-        // Keep weather clear
-        if (world.hasStorm()) {
-          world.setStorm(false);
-        }
-        if (world.isThundering()) {
-          world.setThundering(false);
-        }
-      }
-    }, 0L, 100L);
+    Bukkit.getScheduler()
+        .runTaskTimer(
+            this,
+            () -> {
+              for (World world : Bukkit.getWorlds()) {
+                // Set time to day (1000 = early morning, 6000 = noon)
+                if (world.getTime() < 0 || world.getTime() > 12000) {
+                  world.setTime(1000);
+                }
+              }
+            },
+            0L,
+            100L);
   }
 }

@@ -12,6 +12,7 @@ import me.mortaldev.crusaders.modules.classes.Classes;
 import me.mortaldev.crusaders.modules.classes.ClassesManager;
 import me.mortaldev.crusaders.modules.classes.LoadoutItem;
 import me.mortaldev.crusaders.modules.classes.trait.Ability;
+import me.mortaldev.crusaders.modules.classes.trait.ConfiguredTrait;
 import me.mortaldev.crusaders.modules.classes.trait.Passive;
 import me.mortaldev.crusaders.utils.ItemStackHelper;
 import me.mortaldev.crusaders.utils.TextUtil;
@@ -211,13 +212,13 @@ public class ClassesManageMenu extends BasicMenu<LoadoutItem> {
                       .name("&3&lPowers")
                       .addLore("&7The abilities & passives of this class.")
                       .addLore();
-              for (Ability ability : classes.getAbilities()) {
+              for (ConfiguredTrait ability : classes.getConfiguredAbilities()) {
                 builder
                     .addLore("&3&l" + ability.getName())
                     .addLore(" &f" + ability.getDescription())
                     .addLore();
               }
-              for (Passive passive : classes.getPassives()) {
+              for (ConfiguredTrait passive : classes.getConfiguredPassives()) {
                 builder
                     .addLore("&3&l" + passive.getName())
                     .addLore(" &f" + passive.getDescription())

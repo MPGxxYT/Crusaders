@@ -1,0 +1,5 @@
+-cp
+.;C:\\Users\\YTCMP\\Desktop\\Code-Projects\\Java\\Minecraft\\Plugin\\Bukkit\\Paper\\Libraries\\AbstractCRUD\\target\\AbstractCRUD-1.0-SNAPSHOT.jar
+-d
+../../../target/classes
+me/mortaldev/crusaders/modules/match/ctf/CTFMatch.java

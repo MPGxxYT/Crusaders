@@ -1,0 +1,24 @@
+# ====================================================================
+#                    Building Component Configuration
+# ====================================================================
+# Configuration for block placement limits and build restrictions.
+# ====================================================================
+
+building:
+  # Block Limits
+  blocks-per-player: 10          # Number of team blocks given
+  allow-custom-blocks: false     # Can place non-team blocks?
+
+  # Height Restrictions
+  max-height: 320                # Maximum build height
+  min-height: -64                # Minimum build height
+
+  # Build Protection
+  protect-team-blocks: true      # Prevent enemies from breaking team blocks
+
+  # Dividing Wall
+  wall-enabled: true             # Spawn dividing wall?
+  wall-corners:
+    - "wallCorner1"              # Template point names
+    - "wallCorner2"
+  wall-material: "GREEN_CONCRETE"

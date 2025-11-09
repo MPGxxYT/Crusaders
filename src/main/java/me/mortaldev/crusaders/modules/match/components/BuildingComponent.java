@@ -3,6 +3,7 @@ package me.mortaldev.crusaders.modules.match.components;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import me.mortaldev.crusaders.Main;
+import me.mortaldev.crusaders.configs.components.BuildingComponentConfig;
 import me.mortaldev.crusaders.modules.match.core.AbstractMatchComponent;
 import me.mortaldev.crusaders.modules.match.core.MatchContext;
 import org.bukkit.Location;
@@ -15,14 +16,13 @@ import org.bukkit.entity.Player;
  * placed block tracking.
  *
  * @param <T> The team enum type
+ * @param <C> The match context type
  */
-public class BuildingComponent<T extends Enum<T>> extends AbstractMatchComponent<MatchContext> {
+public class BuildingComponent<T extends Enum<T>, C extends MatchContext>
+    extends AbstractMatchComponent<C> {
 
-  private final Class<T> teamClass;
-  private final Set<Material> allowedBlocks;
-  private final int maxBuildHeight;
-  private final int minBuildHeight;
-  private final boolean enableTeamBlockProtection;
+  private final BuildingComponentConfig config;
+  private final Set<Material> allowedBlocks = ConcurrentHashMap.newKeySet();
 
   private final Set<Location> placedBlocks = ConcurrentHashMap.newKeySet();
   private final Map<Location, UUID> blockOwners = new ConcurrentHashMap<>();
@@ -33,17 +33,8 @@ public class BuildingComponent<T extends Enum<T>> extends AbstractMatchComponent
   private BlockPlaceCallback<T> placeCallback;
   private BlockBreakCallback<T> breakCallback;
 
-  public BuildingComponent(
-      Class<T> teamClass,
-      Set<Material> allowedBlocks,
-      int maxBuildHeight,
-      int minBuildHeight,
-      boolean enableTeamBlockProtection) {
-    this.teamClass = teamClass;
-    this.allowedBlocks = new HashSet<>(allowedBlocks);
-    this.maxBuildHeight = maxBuildHeight;
-    this.minBuildHeight = minBuildHeight;
-    this.enableTeamBlockProtection = enableTeamBlockProtection;
+  public BuildingComponent(Class<T> teamClass, BuildingComponentConfig config) {
+    this.config = config;
   }
 
   @Override
@@ -52,23 +43,23 @@ public class BuildingComponent<T extends Enum<T>> extends AbstractMatchComponent
   }
 
   @Override
-  public void initialize(MatchContext context) {
+  public void initialize(C context) {
     // Nothing to initialize
   }
 
   @Override
-  public void start(MatchContext context) {
+  public void start(C context) {
     // Nothing to do on start
   }
 
   @Override
-  public void end(MatchContext context) {
+  public void end(C context) {
     // Remove all placed blocks
     removeAllPlacedBlocks();
   }
 
   @Override
-  public void cleanup(MatchContext context) {
+  public void cleanup(C context) {
     placedBlocks.clear();
     blockOwners.clear();
     blockTeams.clear();
@@ -87,13 +78,13 @@ public class BuildingComponent<T extends Enum<T>> extends AbstractMatchComponent
    */
   public boolean canPlaceBlock(Player player, Block block) {
     // Check material whitelist
-    if (!allowedBlocks.contains(block.getType())) {
+    if (!allowedBlocks.isEmpty() && !allowedBlocks.contains(block.getType())) {
       return false;
     }
 
     // Check height limits
     int y = block.getY();
-    if (y > maxBuildHeight || y < minBuildHeight) {
+    if (y > config.getMaxHeight() || y < config.getMinHeight()) {
       return false;
     }
 
@@ -128,13 +119,8 @@ public class BuildingComponent<T extends Enum<T>> extends AbstractMatchComponent
       placeCallback.onBlockPlace(player, block, team);
     }
 
-    Main.log(
-        "Player "
-            + player.getName()
-            + " placed "
-            + block.getType()
-            + " at "
-            + formatLocation(loc));
+    Main.debugLog(
+        "Player " + player.getName() + " placed " + block.getType() + " at " + formatLocation(loc));
   }
 
   /**
@@ -158,7 +144,7 @@ public class BuildingComponent<T extends Enum<T>> extends AbstractMatchComponent
     }
 
     // Check team protection
-    if (enableTeamBlockProtection) {
+    if (config.isProtectTeamBlocks()) {
       T playerTeam = playerTeams.get(player.getUniqueId());
       T blockTeam = blockTeams.get(loc);
 
@@ -190,23 +176,16 @@ public class BuildingComponent<T extends Enum<T>> extends AbstractMatchComponent
       breakCallback.onBlockBreak(player, block, team);
     }
 
-    Main.log(
-        "Player "
-            + player.getName()
-            + " broke "
-            + block.getType()
-            + " at "
-            + formatLocation(loc));
+    Main.debugLog(
+        "Player " + player.getName() + " broke " + block.getType() + " at " + formatLocation(loc));
   }
 
-  /**
-   * Removes all blocks placed during the match.
-   */
+  /** Removes all blocks placed during the match. */
   public void removeAllPlacedBlocks() {
     int count = 0;
     for (Location loc : placedBlocks) {
       Block block = loc.getBlock();
-      if (block != null && block.getType() != Material.AIR) {
+      if (block.getType() != Material.AIR) {
         block.setType(Material.AIR);
         count++;
       }
@@ -216,7 +195,7 @@ public class BuildingComponent<T extends Enum<T>> extends AbstractMatchComponent
     blockOwners.clear();
     blockTeams.clear();
 
-    Main.log("Removed " + count + " placed blocks");
+    Main.debugLog("Removed " + count + " placed blocks");
   }
 
   // ========== Protection API ==========
@@ -396,7 +375,6 @@ public class BuildingComponent<T extends Enum<T>> extends AbstractMatchComponent
   // ========== Helper Methods ==========
 
   private String formatLocation(Location loc) {
-    return String.format(
-        "(%d, %d, %d)", (int) loc.getX(), (int) loc.getY(), (int) loc.getZ());
+    return String.format("(%d, %d, %d)", (int) loc.getX(), (int) loc.getY(), (int) loc.getZ());
   }
 }
