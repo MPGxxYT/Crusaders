@@ -87,6 +87,7 @@ public enum CTFTeam implements TeamComponent.ITeamData, FlagComponent.IFlagTeamD
     return itemMaterial;
   }
 
+  @Override
   public Material getBlockMaterial() {
     return blockMaterial;
   }

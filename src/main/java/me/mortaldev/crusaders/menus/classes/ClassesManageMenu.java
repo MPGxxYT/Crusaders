@@ -77,7 +77,7 @@ public class ClassesManageMenu extends BasicMenu<LoadoutItem> {
       LoadoutItem data, MenuData menuData) {
     return (event) -> {
       Player player = (Player) event.getWhoClicked();
-      if (event.getClick() == ClickType.MIDDLE) {
+      if (event.getClick() == ClickType.MIDDLE) { // MIDDLE CLICK
         ConfirmMenu confirmMenu =
             ConfirmMenu.builder()
                 .prompt("Remove loadout item?")
@@ -95,7 +95,7 @@ public class ClassesManageMenu extends BasicMenu<LoadoutItem> {
                             .openGUI(new ClassesManageMenu(menuData, classes), cancelPlayer))
                 .build();
         GUIManager.getInstance().openGUI(confirmMenu, player);
-      } else if (event.isLeftClick()) {
+      } else if (event.isLeftClick()) { // LEFT CLICK
         player.closeInventory();
         Component message =
             TextUtil.format(
@@ -111,7 +111,7 @@ public class ClassesManageMenu extends BasicMenu<LoadoutItem> {
               ClassesManager.getInstance().update(classes);
               GUIManager.getInstance().openGUI(new ClassesManageMenu(menuData, classes), player);
             });
-      } else if (event.isRightClick()) {
+      } else if (event.isRightClick()) { // RIGHT CLICK
         player.closeInventory();
         Component message =
             TextUtil.format(

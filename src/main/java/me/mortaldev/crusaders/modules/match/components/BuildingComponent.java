@@ -88,12 +88,8 @@ public class BuildingComponent<T extends Enum<T>, C extends MatchContext>
       return false;
     }
 
-    // Check protected zones
-    if (protectedBlocks.contains(block.getLocation())) {
-      return false;
-    }
-
-    return true;
+    // Check protected zones (compare block coordinates, not exact location)
+    return !isProtected(block.getLocation());
   }
 
   /**
@@ -120,7 +116,14 @@ public class BuildingComponent<T extends Enum<T>, C extends MatchContext>
     }
 
     Main.debugLog(
-        "Player " + player.getName() + " placed " + block.getType() + " at " + formatLocation(loc));
+        "BuildingComponent: Registered block at "
+            + formatLocation(loc)
+            + " by "
+            + player.getName()
+            + " (Team: "
+            + (team != null ? team.toString() : "none")
+            + ") - Total placed: "
+            + placedBlocks.size());
   }
 
   /**
@@ -228,13 +231,101 @@ public class BuildingComponent<T extends Enum<T>, C extends MatchContext>
   }
 
   /**
-   * Checks if a location is protected.
+   * Protects a cylindrical area at a location.
    *
-   * @param location The location
+   * @param center The center location (base level)
+   * @param radius The horizontal radius in blocks (e.g., 1.5 blocks)
+   * @param height The vertical height in blocks (e.g., 2.0 blocks)
+   */
+  public void protectArea(Location center, double radius, double height) {
+    if (center == null || center.getWorld() == null) {
+      return;
+    }
+
+    int centerX = center.getBlockX();
+    int centerY = center.getBlockY();
+    int centerZ = center.getBlockZ();
+
+    // Calculate block range based on radius (round up to cover full area)
+    int radiusBlocks = (int) Math.ceil(radius);
+
+    // Iterate through all blocks within the radius
+    for (int x = -radiusBlocks; x <= radiusBlocks; x++) {
+      for (int z = -radiusBlocks; z <= radiusBlocks; z++) {
+        // Check if this block is within the circular radius
+        double distance = Math.sqrt(x * x + z * z);
+        if (distance <= radius) {
+          // Protect all blocks vertically within height
+          for (int y = 0; y < Math.ceil(height); y++) {
+            Location loc = new Location(center.getWorld(), centerX + x, centerY + y, centerZ + z);
+            protectedBlocks.add(loc);
+          }
+        }
+      }
+    }
+  }
+
+  /**
+   * Protects a 3x3 horizontal area at a location with adjustable height.
+   *
+   * @param center The center location (base level)
+   * @param height Number of blocks tall to protect (1 = single layer, 2 = two layers, etc.)
+   * @deprecated Use {@link #protectArea(Location, double, double)} instead
+   */
+  @Deprecated
+  public void protect3x3Area(Location center, int height) {
+    protectArea(center, 1.5, height);
+  }
+
+  /**
+   * Protects a 3x3 horizontal area at a location (single layer).
+   *
+   * @param center The center location
+   * @deprecated Use {@link #protectArea(Location, double, double)} instead
+   */
+  @Deprecated
+  public void protect3x3Area(Location center) {
+    protectArea(center, 1.5, 1);
+  }
+
+  /**
+   * Protects a vertical cylinder (2 blocks tall) at a location.
+   *
+   * @param center The center location (base)
+   * @deprecated Use {@link #protectArea(Location, double, double)} instead
+   */
+  @Deprecated
+  public void protect2BlockHeight(Location center) {
+    protectArea(center, 0.5, 2);
+  }
+
+  /**
+   * Checks if a location is protected. Compares block coordinates (X, Y, Z) and world, not exact
+   * floating point coordinates.
+   *
+   * @param location The location to check
    * @return true if protected
    */
   public boolean isProtected(Location location) {
-    return protectedBlocks.contains(location);
+    if (location == null || location.getWorld() == null) {
+      return false;
+    }
+
+    // Check if any protected location matches this block position
+    int blockX = location.getBlockX();
+    int blockY = location.getBlockY();
+    int blockZ = location.getBlockZ();
+
+    for (Location protectedLoc : protectedBlocks) {
+      if (protectedLoc.getWorld().equals(location.getWorld())
+          && protectedLoc.getBlockX() == blockX
+          && protectedLoc.getBlockY() == blockY
+          && protectedLoc.getBlockZ() == blockZ) {
+        return true;
+      }
+    }
+
+    return false;
   }
 
   // ========== Team API ==========
@@ -317,7 +408,16 @@ public class BuildingComponent<T extends Enum<T>, C extends MatchContext>
    * @return true if placed by a player
    */
   public boolean isPlacedBlock(Block block) {
-    return placedBlocks.contains(block.getLocation());
+    boolean isPlaced = placedBlocks.contains(block.getLocation());
+    Main.debugLog(
+        "BuildingComponent: Checking if block at "
+            + formatLocation(block.getLocation())
+            + " is placed: "
+            + isPlaced
+            + " (Total placed blocks: "
+            + placedBlocks.size()
+            + ")");
+    return isPlaced;
   }
 
   /**

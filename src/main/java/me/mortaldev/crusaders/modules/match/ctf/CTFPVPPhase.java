@@ -39,6 +39,7 @@ public class CTFPVPPhase implements MatchPhase<CTFContext>, ISidebarContext {
   private CTFConfig ctfConfig;
   private CapturePointComponentConfig capturePointConfig;
   private ScoringComponentConfig scoringConfig;
+  private int elapsedGameTime = 0;
 
   @Override
   public void start(CTFContext context) {
@@ -73,9 +74,13 @@ public class CTFPVPPhase implements MatchPhase<CTFContext>, ISidebarContext {
     spawnComp.setSpectatorCheckProvider(
         player -> spectatorCameraManager != null && spectatorCameraManager.isSpectating(player));
 
+    // Wire up game time provider for spawn component
+    spawnComp.setGameTimeProvider(() -> elapsedGameTime);
+
     // Setup capture points with buffs
     if (capturePointConfig.isEnabled()) {
       setupCapturePoints(context, captureComp);
+      // Note: Capture points are already protected during match start from template data
     }
 
     // Setup sidebar
@@ -408,6 +413,9 @@ public class CTFPVPPhase implements MatchPhase<CTFContext>, ISidebarContext {
               return;
             }
 
+            // Update elapsed game time
+            elapsedGameTime = ctfConfig.getGameLength() - timeRemaining;
+
             // Update displays
             updateGameTimerDisplays(context, timeRemaining);
 
@@ -602,6 +610,47 @@ public class CTFPVPPhase implements MatchPhase<CTFContext>, ISidebarContext {
     } else {
       return 1.5f;
     }
+  }
+
+  // ========== Player Rejoin ==========
+
+  @Override
+  public void handlePlayerRejoin(Player player, CTFContext context) {
+    Main.debugLog("Handling player rejoin in PVP phase for: " + player.getName());
+
+    // Get components
+    TeamComponent<CTFTeam, CTFContext> teamComp = context.getTeamComponent();
+    SpawnComponent<CTFTeam, CTFContext> spawnComp = context.getSpawnComponent();
+    Optional<CTFMatch> matchOpt = context.getData("match");
+
+    if (teamComp == null || spawnComp == null || matchOpt.isEmpty()) {
+      Main.warn("Missing components during player rejoin for " + player.getName());
+      return;
+    }
+
+    CTFMatch match = matchOpt.get();
+    CTFTeam playerTeam = teamComp.getPlayerTeam(player);
+
+    if (playerTeam == null) {
+      Main.warn("Player " + player.getName() + " has no team during rejoin");
+      return;
+    }
+
+    // Add to sidebar
+    sidebarGroup.addPlayer(player);
+
+    // Setup team formatting
+    teamComp.setupPlayerTeamFormatting(player, context.getLobby());
+
+    // Update player's team display in sidebar
+    sidebarGroup.updatePlayer(
+        player, Placeholder.PLAYER_TEAM, playerTeam.getColorCode() + playerTeam.getDisplayName());
+
+    // Put player on respawn timer (they rejoin as if they died)
+    spawnComp.handleDeath(player);
+
+    Main.debugLog(
+        "Player " + player.getName() + " successfully rejoined PVP phase (on respawn timer)");
   }
 
   // ========== Getters ==========

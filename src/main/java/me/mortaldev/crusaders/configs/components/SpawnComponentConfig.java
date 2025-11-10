@@ -24,6 +24,16 @@ public class SpawnComponentConfig extends AbstractConfig {
   private ConfigValue<Boolean> clearEffectsOnDeath =
       new ConfigValue<>("respawn.clear-effects-on-death", Boolean.class, true);
 
+  // ========== Respawn Scaling Settings ==========
+  private ConfigValue<Boolean> scalingEnabled =
+      new ConfigValue<>("respawn.scaling.enabled", Boolean.class, true);
+  private ConfigValue<Double> scalingSecondsPerInterval =
+      new ConfigValue<>("respawn.scaling.seconds-per-interval", Double.class, 2.0)
+          .setValidator(ConfigValidator.min(0.0));
+  private ConfigValue<Double> scalingIntervalMinutes =
+      new ConfigValue<>("respawn.scaling.interval-minutes", Double.class, 1.0)
+          .setValidator(ConfigValidator.min(0.1));
+
   // ========== Death Mechanics ==========
   private ConfigValue<Boolean> voidDeathEnabled =
       new ConfigValue<>("death.void-death-enabled", Boolean.class, true);
@@ -69,6 +79,11 @@ public class SpawnComponentConfig extends AbstractConfig {
     spectatorMode = getConfigValue(spectatorMode);
     clearEffectsOnDeath = getConfigValue(clearEffectsOnDeath);
 
+    // Respawn scaling
+    scalingEnabled = getConfigValue(scalingEnabled);
+    scalingSecondsPerInterval = getConfigValue(scalingSecondsPerInterval);
+    scalingIntervalMinutes = getConfigValue(scalingIntervalMinutes);
+
     // Death mechanics
     voidDeathEnabled = getConfigValue(voidDeathEnabled);
     deathFloor = getConfigValue(deathFloor);
@@ -112,5 +127,17 @@ public class SpawnComponentConfig extends AbstractConfig {
 
   public boolean isKeepInventory() {
     return keepInventory.getValue();
+  }
+
+  public boolean isScalingEnabled() {
+    return scalingEnabled.getValue();
+  }
+
+  public double getScalingSecondsPerInterval() {
+    return scalingSecondsPerInterval.getValue();
+  }
+
+  public double getScalingIntervalMinutes() {
+    return scalingIntervalMinutes.getValue();
   }
 }

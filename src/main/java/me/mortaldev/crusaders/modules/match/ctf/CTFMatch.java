@@ -7,6 +7,7 @@ import me.mortaldev.crusaders.configs.components.*;
 import me.mortaldev.crusaders.modules.animations.FlagCaptureAnimation;
 import me.mortaldev.crusaders.modules.classes.Classes;
 import me.mortaldev.crusaders.modules.classes.ClassesManager;
+import me.mortaldev.crusaders.modules.classes.DefaultClassesHolder;
 import me.mortaldev.crusaders.modules.classes.LoadoutItem;
 import me.mortaldev.crusaders.modules.classes.trait.Ability;
 import me.mortaldev.crusaders.modules.classes.trait.Passive;
@@ -17,6 +18,7 @@ import me.mortaldev.crusaders.modules.match.components.*;
 import me.mortaldev.crusaders.modules.match.core.Match;
 import me.mortaldev.crusaders.modules.profile.Profile;
 import me.mortaldev.crusaders.modules.profile.ProfileManager;
+import me.mortaldev.crusaders.modules.template.Template;
 import me.mortaldev.crusaders.modules.ultimates.UltimateManager;
 import me.mortaldev.crusaders.utils.InventoryOrganizer;
 import me.mortaldev.crusaders.utils.TextUtil;
@@ -51,6 +53,9 @@ public class CTFMatch extends Match<CTFContext> {
   private DamageComponent<CTFContext> damageComponent;
 
   private final CTFConfig config;
+
+  // Track which class is currently equipped for each player
+  private final Map<UUID, Classes> equippedClasses = new HashMap<>();
 
   // Scoring zone indicators
   private final Map<CTFTeam, List<BlockDisplay>> scoringZoneDisplays = new EnumMap<>(CTFTeam.class);
@@ -166,6 +171,10 @@ public class CTFMatch extends Match<CTFContext> {
       // Synchronize player teams across components (must happen after super.start())
       syncPlayerTeamsToComponents();
 
+      // Protect static locations (flags, spawns, ultimates) immediately
+      // Capture points will be protected later in PVP phase after they're loaded
+      protectStaticAreas();
+
     } catch (Exception e) {
       Main.severe("Error starting CTF match for lobby " + lobby.getId());
       e.printStackTrace();
@@ -207,17 +216,16 @@ public class CTFMatch extends Match<CTFContext> {
   }
 
   /**
-   * Equips a player with their selected class loadout, abilities, passives, and team blocks.
-   * Items are organized in the hotbar with predetermined ordering:
-   * - Weapons (sword, axe, bow, etc.)
-   * - Tools (pickaxe, shovel)
-   * - Blocks (concrete, etc.)
-   * - Ammo (arrows) - placed starting from last inventory slot working backwards
+   * Equips a player with their selected class loadout, abilities, passives, and team blocks. Items
+   * are organized in the hotbar with predetermined ordering: - Weapons (sword, axe, bow, etc.) -
+   * Tools (pickaxe, shovel) - Blocks (concrete, etc.) - Ammo (arrows) - placed starting from last
+   * inventory slot working backwards
    *
    * @param player The player to equip
    */
   public void equipClass(Player player, CTFTeam team) {
     try {
+      clearPassivesAndAbilities(player);
       player.closeInventory();
       player.getInventory().clear();
 
@@ -248,15 +256,16 @@ public class CTFMatch extends Match<CTFContext> {
       // 4. Organize inventory with proper hotbar placement
       InventoryOrganizer.organizeInventory(player, inventoryItems);
 
-      // 5. Give team blocks (only during build phase) - placed after organization
-      if (!(getCurrentPhase() instanceof CTFPVPPhase)) {
-        ItemStack teamBlocks = createTeamBlocks(classes, team);
-        if (teamBlocks.getType() != Material.AIR) {
-          // Place blocks in the next available hotbar slot after weapons/tools
-          int blocksSlot = InventoryOrganizer.getNextAvailableHotbarSlot(inventoryItems);
-          player.getInventory().setItem(blocksSlot, teamBlocks);
-        }
+      ItemStack teamBlocks = createTeamBlocks(classes, team);
+      System.out.println("teamBlocks = " + teamBlocks);
+      if (teamBlocks.getType() != Material.AIR) {
+        int blocksSlot = InventoryOrganizer.getNextAvailableHotbarSlot(inventoryItems);
+        player.getInventory().setItem(blocksSlot, teamBlocks);
       }
+
+      // Track that this class is now equipped for this player
+      equippedClasses.put(player.getUniqueId(), classes);
+      Main.debugLog("Equipped " + classes.getName() + " for " + player.getName());
     } catch (Exception e) {
       Main.severe("Error equipping class for player " + player.getName());
       e.printStackTrace();
@@ -264,8 +273,8 @@ public class CTFMatch extends Match<CTFContext> {
   }
 
   /**
-   * Collects loadout items from the player's class into the items list.
-   * Armor items are equipped directly, handheld items are added to the list for organization.
+   * Collects loadout items from the player's class into the items list. Armor items are equipped
+   * directly, handheld items are added to the list for organization.
    *
    * @param player The player to equip
    * @param classes The player's class
@@ -298,15 +307,17 @@ public class CTFMatch extends Match<CTFContext> {
   }
 
   /**
-   * Collects ability items and applies their effects.
-   * Ability items are added to the list for proper organization.
+   * Collects ability items and applies their effects. Ability items are added to the list for
+   * proper organization.
    *
    * @param player The player to equip
    * @param classes The player's class
    * @param items List to collect ability items into
    */
   private void collectAbilityItems(Player player, Classes classes, List<ItemStack> items) {
+    Main.debugLog("Applying abilities for " + player.getName());
     for (Ability ability : classes.getAbilities()) {
+      Main.debugLog("  Applying ability: " + ability.getClass().getSimpleName());
       ability.apply(getLobby(), player);
 
       LoadoutItem loadoutItem = ability.getLoadoutItem();
@@ -318,7 +329,14 @@ public class CTFMatch extends Match<CTFContext> {
 
   /** Applies all passive effects from the player's class. */
   private void applyPassives(Player player, Classes classes) {
-    classes.getPassives().forEach(passive -> passive.apply(getLobby(), player));
+    Main.debugLog("Applying passives for " + player.getName());
+    classes
+        .getPassives()
+        .forEach(
+            passive -> {
+              Main.debugLog("  Applying passive: " + passive.getClass().getSimpleName());
+              passive.apply(getLobby(), player);
+            });
   }
 
   /**
@@ -329,12 +347,17 @@ public class CTFMatch extends Match<CTFContext> {
    * @return ItemStack of team blocks
    */
   private ItemStack createTeamBlocks(Classes classes, CTFTeam team) {
-    // TODO: classes will be used in the future for block adjustments
-    // (some classes get them as a part of their passive/active)
-    if (!(currentPhase instanceof CTFBuildPhase)) { // Only gets blocks in build phase.
+    ItemStack itemStack = new ItemStack(team.getBlockMaterial());
+    System.out.println("itemStack = " + itemStack);
+    if (DefaultClassesHolder.getInstance().getBuilder().getId().equalsIgnoreCase(classes.getId())) {
+      System.out.println("classes = " + classes);
+      itemStack.setAmount(BuildingComponentConfig.getInstance().getBlocksPerPlayer());
+      return itemStack;
+    }
+    if (!(currentPhase
+        instanceof CTFBuildPhase)) { // Only gets blocks in build phase unless builder
       return new ItemStack(Material.AIR);
     }
-    ItemStack itemStack = new ItemStack(team.getBlockMaterial());
     itemStack.setAmount(BuildingComponentConfig.getInstance().getBlocksPerPlayer());
     return itemStack;
   }
@@ -532,6 +555,70 @@ public class CTFMatch extends Match<CTFContext> {
             15 * 20L);
   }
 
+  /**
+   * Protects static game areas from block placement (flags, spawns, ultimates). Called during match
+   * start. Capture points are protected later in PVP phase after they're loaded.
+   */
+  private void protectStaticAreas() {
+    Template template = lobby.getMap().getTemplate();
+    World world = lobby.getWorld();
+
+    // Protect flag spawns (2 blocks tall)
+    for (CTFTeam team : CTFTeam.values()) {
+      Location flagLoc = flagComponent.getFlagSpawnLocation(team, context);
+      if (flagLoc != null) {
+        buildingComponent.protectArea(flagLoc, 0.5, 2);
+        Main.debugLog("Protected " + team.name() + " flag location");
+      }
+    }
+
+    // Protect spawn points (2 blocks tall)
+    for (CTFTeam team : CTFTeam.values()) {
+      Location spawnLoc = spawnComponent.getTeamSpawnLocation(team);
+      if (spawnLoc != null) {
+        buildingComponent.protectArea(spawnLoc, 1, 2);
+        Main.debugLog("Protected " + team.name() + " spawn location");
+      }
+    }
+
+    // Protect ultimate spawn locations (3x3 area)
+    Location location = ultimateComponent.getUltSpawn(template, world).getLocation();
+    if (location != null) {
+      buildingComponent.protectArea(location, 2, 3);
+      Main.debugLog("Protected ultimate spawn location");
+    }
+
+    // Protect capture points from template (before they're loaded into component)
+    CapturePointComponentConfig captureConfig = CapturePointComponentConfig.getInstance();
+    if (captureConfig.isEnabled()) {
+      List<Map<String, Object>> points = captureConfig.getPoints();
+      for (Map<String, Object> pointMap : points) {
+        String name = (String) pointMap.get("name");
+
+        try {
+          // Get location from template
+          Location captureLoc = template.getPointWithWorld(name, world).getLocation();
+
+          if (captureLoc != null) {
+            // Use the capture point's radius + small buffer, 3 blocks tall
+            buildingComponent.protectArea(captureLoc, 2, 3);
+            Main.debugLog("Protected capture point '" + name + "' with radius 2");
+          }
+        } catch (Exception e) {
+          Main.warn("Failed to protect capture point '" + name + "': " + e.getMessage());
+        }
+      }
+    }
+
+    Main.log("Protected static areas (flags, spawns, ultimates, capture points) from building");
+  }
+
+  private String formatLocation(Location loc) {
+    return String.format(
+        "(%d, %d, %d) in %s",
+        loc.getBlockX(), loc.getBlockY(), loc.getBlockZ(), loc.getWorld().getName());
+  }
+
   @Override
   public void end() {
     // Cleanup scoring zone indicators
@@ -541,6 +628,9 @@ public class CTFMatch extends Match<CTFContext> {
 
     // Cleanup abilities and passives
     cleanupClassTraits();
+
+    // Clear the equipped classes tracking map
+    equippedClasses.clear();
 
     // Check if this is a natural end or forced shutdown
     boolean isShutdown = !Main.getInstance().isEnabled();
@@ -625,7 +715,37 @@ public class CTFMatch extends Match<CTFContext> {
 
   private void onPlayerRespawn(Player player, CTFTeam team) {
     Main.debugLog("Player " + player.getName() + " respawned on team " + team.name());
+
+    // equipClass already clears passives/abilities before re-applying them
     equipClass(player, team);
+  }
+
+  public void clearPassivesAndAbilities(Player player) {
+    // Clean up the PREVIOUSLY EQUIPPED class, not the current selection
+    Classes equippedClass = equippedClasses.get(player.getUniqueId());
+
+    if (equippedClass != null) {
+      Main.debugLog(
+          "Clearing previously equipped class for "
+              + player.getName()
+              + " (Was: "
+              + equippedClass.getName()
+              + ")");
+
+      for (Ability ability : equippedClass.getAbilities()) {
+        Main.debugLog("  Removing ability: " + ability.getClass().getSimpleName());
+        ability.remove(lobby, player);
+      }
+      for (Passive passive : equippedClass.getPassives()) {
+        Main.debugLog("  Removing passive: " + passive.getClass().getSimpleName());
+        passive.remove(lobby, player);
+      }
+
+      Main.debugLog("Finished clearing for " + player.getName());
+    } else {
+      Main.debugLog(
+          "No previously equipped class found for " + player.getName() + " - skipping clear");
+    }
   }
 
   private void onPlayerDeath(Player player, CTFTeam team) {

@@ -315,6 +315,70 @@ public class Lobby implements CRUD.Identifiable, ISidebarContext {
   }
 
   /**
+   * Allows a player to rejoin an active match. Skips normal lobby setup and puts them directly
+   * into the match with their original team.
+   *
+   * @param player The player rejoining
+   * @param team The team they were originally on (can be null)
+   */
+  public void rejoin(Player player, CTFTeam team) {
+    UUID uuid = player.getUniqueId();
+
+    // Prevent duplicate joins
+    if (profiles.containsKey(uuid)) {
+      Main.warn("Player " + player.getName() + " attempted to rejoin lobby " + id + " twice.");
+      return;
+    }
+
+    // Get or create profile
+    Profile profile =
+        ProfileManager.getInstance()
+            .getByID(uuid.toString())
+            .orElseGet(
+                () -> {
+                  Profile newProfile = Profile.create(uuid.toString());
+                  ProfileManager.getInstance().add(newProfile);
+                  return newProfile;
+                });
+
+    profiles.put(uuid, profile);
+
+    // Set their team preference if they had one
+    if (team != null) {
+      synchronized (preferredTeam) {
+        preferredTeam.put(player, team);
+      }
+    }
+
+    // Teleport to lobby spawn (match will handle proper spawning)
+    try {
+      Location lobbySpawn = map.getTemplate().getPointWithWorld("lobbySpawn", world).getLocation();
+      if (lobbySpawn == null) {
+        Main.warn("Lobby spawn location is null for lobby " + id);
+        return;
+      }
+      player.teleport(lobbySpawn);
+    } catch (Exception e) {
+      Main.severe("Failed to teleport player " + player.getName() + " to lobby " + id);
+      e.printStackTrace();
+      profiles.remove(uuid);
+      return;
+    }
+
+    // Announce rejoin
+    broadcastMessage("&2&l" + player.getName() + "&2 has rejoined the match.");
+
+    // Setup UI
+    sidebarGroup.addPlayer(player);
+    LobbyManager.getInstance().addPlayerToLobby(player, this);
+
+    // If match is active, handle match rejoin
+    if (match != null && !match.isEnded()) {
+      match.handlePlayerRejoin(player);
+    }
+  }
+
+  /**
    * Removes a player from the lobby. Handles cleanup of UI, preferences, and notifications.
    *
    * @param player The player leaving the lobby
@@ -428,6 +492,13 @@ public class Lobby implements CRUD.Identifiable, ISidebarContext {
   public void startMatch() {
     LobbyManager.getInstance().cancelDeleteTimer(this);
     status = LobbyStatus.ACTIVE;
+
+    // Clear rejoin data for all players joining this new match
+    // (they're committing to a new game)
+    for (Player player : getPlayers()) {
+      me.mortaldev.crusaders.modules.rejoin.RejoinManager.getInstance().clearRejoinData(player);
+    }
+
     match = gamemode.createMatch(this);
     match.start();
   }

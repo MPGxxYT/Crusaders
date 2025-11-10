@@ -8,6 +8,10 @@ import me.mortaldev.crusaders.modules.classes.trait.Ability;
 import me.mortaldev.crusaders.modules.classes.trait.Listen;
 import me.mortaldev.crusaders.modules.lobby.Lobby;
 import me.mortaldev.crusaders.modules.lobby.LobbyManager;
+import me.mortaldev.crusaders.modules.match.components.TeamComponent;
+import me.mortaldev.crusaders.modules.match.ctf.CTFContext;
+import me.mortaldev.crusaders.modules.match.ctf.CTFMatch;
+import me.mortaldev.crusaders.modules.match.ctf.CTFTeam;
 import me.mortaldev.crusaders.utils.TextUtil;
 import org.bukkit.*;
 import org.bukkit.block.data.BlockData;
@@ -317,9 +321,27 @@ public class Keraunos extends Ability implements Listen {
   private void knockbackNearbyEntitiesInRing(Player caster, Location center, double ringRadius) {
     double tolerance = 0.7; // How close to the ring radius they need to be
 
+    // Get caster's lobby and team for friendly fire check
+    Lobby lobby = LobbyManager.getInstance().getLobbyByPlayer(caster);
+    CTFTeam casterTeam = null;
+    if (lobby != null && lobby.getMatch() instanceof CTFMatch ctfMatch) {
+      TeamComponent<CTFTeam, CTFContext> teamComponent = ctfMatch.getTeamComponent();
+      casterTeam = teamComponent.getPlayerTeam(caster);
+    }
+
     for (Entity entity : center.getWorld().getNearbyEntities(center, SHOCKWAVE_RADIUS, 3, SHOCKWAVE_RADIUS)) {
       if (!(entity instanceof Player target) || target.equals(caster)) {
         continue;
+      }
+
+      // Check for friendly fire - skip teammates
+      if (casterTeam != null && lobby != null && lobby.getMatch() instanceof CTFMatch ctfMatch) {
+        TeamComponent<CTFTeam, CTFContext> teamComponent = ctfMatch.getTeamComponent();
+        CTFTeam targetTeam = teamComponent.getPlayerTeam(target);
+
+        if (targetTeam != null && targetTeam == casterTeam) {
+          continue; // Skip teammates
+        }
       }
 
       // Calculate 2D distance (horizontal only) from center

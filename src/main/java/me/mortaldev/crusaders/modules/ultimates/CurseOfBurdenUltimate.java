@@ -36,8 +36,8 @@ public class CurseOfBurdenUltimate extends Ultimate {
     TeamComponent<?, ?> teamComponent = teamOptional.get();
     Set<Player> enemyPlayers = teamComponent.getEnemyPlayers(player);
 
-    // Play activation sound to all players in lobby - heavy anvil/chain sound
-    for (Player lobbyPlayer : lobby.getWorld().getPlayers()) {
+    // Play activation sound to all players in game - heavy anvil/chain sound
+    for (Player lobbyPlayer : lobby.getPlayers()) {
       lobbyPlayer.playSound(lobbyPlayer.getLocation(), Sound.BLOCK_ANVIL_LAND, 0.8f, 0.6f);
     }
 

@@ -50,7 +50,7 @@ public class ZuesWrathUltimate extends Ultimate {
         .getWorld()
         .playSound(
             player.getLocation(), Sound.BLOCK_CHISELED_BOOKSHELF_INSERT_ENCHANTED, 2.0f, 0.75f);
-    for (Player lobbyPlayer : lobby.getWorld().getPlayers()) {
+    for (Player lobbyPlayer : lobby.getPlayers()) {
       lobby.getWorld().playSound(lobbyPlayer, Sound.ENTITY_LIGHTNING_BOLT_THUNDER, 1, 1);
     }
     teamComponent

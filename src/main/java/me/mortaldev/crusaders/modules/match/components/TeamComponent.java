@@ -11,6 +11,7 @@ import me.mortaldev.crusaders.modules.match.core.MatchContext;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
+import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.scoreboard.Scoreboard;
 import org.bukkit.scoreboard.Team;
@@ -366,6 +367,9 @@ public class TeamComponent<T extends Enum<T> & TeamComponent.ITeamData, C extend
    * formatting.
    */
   public interface ITeamData {
+
+    Material getBlockMaterial();
+
     /**
      * Gets the prefix shown before player names.
      *

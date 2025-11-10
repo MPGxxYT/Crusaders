@@ -40,8 +40,8 @@ public class AntiGravityUltimate extends Ultimate {
     TeamComponent<?, ?> teamComponent = teamOptional.get();
     Set<Player> enemyPlayers = teamComponent.getEnemyPlayers(player);
 
-    // Play activation sound to all players in lobby
-    for (Player lobbyPlayer : lobby.getWorld().getPlayers()) {
+    // Play activation sound to all players in game
+    for (Player lobbyPlayer : lobby.getPlayers()) {
       lobbyPlayer.playSound(lobbyPlayer.getLocation(), Sound.BLOCK_BUBBLE_COLUMN_UPWARDS_INSIDE, 1.0f, 1.2f);
     }
 

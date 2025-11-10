@@ -36,6 +36,7 @@ import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 
 @CommandAlias("crusaders||crus")
+@CommandPermission("crusaders.admin")
 public class CrusaderCommand extends BaseCommand {
 
   @Default

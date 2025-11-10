@@ -305,6 +305,8 @@ public final class Main extends JavaPlugin {
     commandManager.registerCommand(new TestCommand());
     commandManager.registerCommand(new MessageCommand());
     commandManager.registerCommand(new ReplyCommand());
+    commandManager.registerCommand(new BroadcastCommand());
+    commandManager.registerCommand(new RejoinCommand());
 
     getLogger().info(LABEL + " Enabled");
   }
@@ -329,8 +331,8 @@ public final class Main extends JavaPlugin {
 
     // List of all trait types that need event listeners
     String[] listenerTypes = {
-      "pyres_bow", "medkit", "keraunos", "wraith_water", // Abilities
-      "soul_quiver", "unbroken" // Passives
+      "pyres_bow", "medkit", "keraunos", "wraith_water", "garrison", // Abilities
+      "soul_quiver", "unbroken", "scavenge" // Passives
     };
 
     for (String type : listenerTypes) {

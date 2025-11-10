@@ -138,6 +138,33 @@ public class Match<T extends MatchContext> {
     }
   }
 
+  /**
+   * Handles a player rejoining an active match. Delegates to the current phase for specific
+   * handling.
+   *
+   * @param player The player rejoining
+   */
+  public void handlePlayerRejoin(Player player) {
+    try {
+      Main.debugLog("Player " + player.getName() + " is rejoining match in lobby " + lobby.getId());
+
+      // If there's a current phase, let it handle the rejoin
+      if (currentPhase != null) {
+        currentPhase.handlePlayerRejoin(player, context);
+      }
+
+      Main.debugLog(
+          "Player " + player.getName() + " has rejoined match in lobby " + lobby.getId());
+    } catch (Exception e) {
+      Main.severe(
+          "Error handling player rejoin for "
+              + player.getName()
+              + " in lobby "
+              + lobby.getId());
+      e.printStackTrace();
+    }
+  }
+
   /** Advances to the next phase. If no more phases remain, ends the match. */
   public void nextPhase() {
     try {

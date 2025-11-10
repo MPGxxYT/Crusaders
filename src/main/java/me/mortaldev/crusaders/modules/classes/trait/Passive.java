@@ -14,7 +14,5 @@ public abstract class Passive extends Trait {
    *
    * @param lobby The lobby that is ending
    */
-  public void cleanup(Lobby lobby) {
-    // Default: no cleanup needed
-  }
+  public abstract void cleanup(Lobby lobby);
 }

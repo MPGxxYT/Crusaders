@@ -3,10 +3,8 @@ package me.mortaldev.crusaders.modules.classes.trait;
 import java.util.HashMap;
 import java.util.Map;
 import me.mortaldev.crusaders.Main;
-import me.mortaldev.crusaders.modules.classes.abilities.Keraunos;
-import me.mortaldev.crusaders.modules.classes.abilities.Medkit;
-import me.mortaldev.crusaders.modules.classes.abilities.PyresBow;
-import me.mortaldev.crusaders.modules.classes.abilities.WraithWater;
+import me.mortaldev.crusaders.modules.classes.abilities.*;
+import me.mortaldev.crusaders.modules.classes.passives.Scavenge;
 import me.mortaldev.crusaders.modules.classes.passives.SoulQuiver;
 import me.mortaldev.crusaders.modules.classes.passives.SpeedTwo;
 import me.mortaldev.crusaders.modules.classes.passives.Unbroken;
@@ -66,11 +64,13 @@ public class TraitRegistry {
     register("medkit", Medkit.getInstance());
     register("keraunos", Keraunos.getInstance());
     register("wraith_water", WraithWater.getInstance());
+    register("garrison", Garrison.getInstance());
 
     // Register all passives
     register("soul_quiver", SoulQuiver.getInstance());
     register("speed_two", SpeedTwo.getInstance());
     register("unbroken", Unbroken.getInstance());
+    register("scavenge", Scavenge.getInstance());
 
     Main.log("Registered " + registry.size() + " traits");
   }

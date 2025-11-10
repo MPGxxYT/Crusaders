@@ -1,6 +1,12 @@
 package me.mortaldev.crusaders.listeners;
 
+import me.mortaldev.crusaders.modules.lobby.Lobby;
 import me.mortaldev.crusaders.modules.lobby.LobbyManager;
+import me.mortaldev.crusaders.modules.lobby.LobbyStatus;
+import me.mortaldev.crusaders.modules.match.ctf.CTFMatch;
+import me.mortaldev.crusaders.modules.match.ctf.CTFTeam;
+import me.mortaldev.crusaders.modules.match.components.TeamComponent;
+import me.mortaldev.crusaders.modules.rejoin.RejoinManager;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -24,7 +30,30 @@ public class LobbyListener implements Listener {
     World toWorld = player.getWorld();
 
     // Find the lobby associated with the world the player is leaving.
-    LobbyManager.getInstance().getLobbyByWorld(fromWorld).ifPresent(lobby -> lobby.leave(player));
+    LobbyManager.getInstance()
+        .getLobbyByWorld(fromWorld)
+        .ifPresent(
+            lobby -> {
+              // Check if the lobby has an active match
+              if (lobby.getStatus() == LobbyStatus.ACTIVE
+                  && lobby.getMatch() != null
+                  && !lobby.getMatch().isEnded()) {
+
+                // Get player's team if in a CTF match
+                CTFTeam team = null;
+                if (lobby.getMatch() instanceof CTFMatch ctfMatch) {
+                  TeamComponent<CTFTeam, ?> teamComponent = ctfMatch.getTeamComponent();
+                  team = teamComponent.getPlayerTeam(player);
+                }
+
+                // Track leaving for rejoin (whether they're disconnecting or going to spawn)
+                RejoinManager.getInstance().trackDisconnect(player, lobby, team);
+              }
+
+              // Remove player from lobby
+              lobby.leave(player);
+            });
+
     // Find the lobby associated with the world the player is entering.
     LobbyManager.getInstance()
         .getLobbyByWorld(toWorld)
@@ -38,7 +67,8 @@ public class LobbyListener implements Listener {
 
   /**
    * Precautionary check for when a player quits the game. If they are in a lobby when they
-   * disconnect, this ensures they are removed from it.
+   * disconnect, this ensures they are removed from it. If they disconnect during an active match,
+   * their data is saved to allow them to rejoin.
    *
    * @param event The player quit event.
    */
@@ -47,7 +77,29 @@ public class LobbyListener implements Listener {
     Player player = event.getPlayer();
     World world = player.getWorld();
 
-    // Find the lobby associated with the world the player was in and leave it.
-    LobbyManager.getInstance().getLobbyByWorld(world).ifPresent(lobby -> lobby.leave(player));
+    // Find the lobby associated with the world the player was in
+    LobbyManager.getInstance()
+        .getLobbyByWorld(world)
+        .ifPresent(
+            lobby -> {
+              // Check if the lobby has an active match
+              if (lobby.getStatus() == LobbyStatus.ACTIVE
+                  && lobby.getMatch() != null
+                  && !lobby.getMatch().isEnded()) {
+
+                // Get player's team if in a CTF match
+                CTFTeam team = null;
+                if (lobby.getMatch() instanceof CTFMatch ctfMatch) {
+                  TeamComponent<CTFTeam, ?> teamComponent = ctfMatch.getTeamComponent();
+                  team = teamComponent.getPlayerTeam(player);
+                }
+
+                // Track disconnect for rejoin
+                RejoinManager.getInstance().trackDisconnect(player, lobby, team);
+              }
+
+              // Remove player from lobby
+              lobby.leave(player);
+            });
   }
 }

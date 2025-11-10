@@ -7,10 +7,16 @@
 # Respawn System
 respawn:
   enabled: true
-  delay: 3                       # Seconds before respawn
+  delay: 3                       # Base seconds before respawn
   invulnerability-time: 3        # Seconds of invulnerability after respawn
   spectator-mode: true           # Use spectator camera while dead
   clear-effects-on-death: true   # Remove all potion effects on death
+
+  # Dynamic respawn scaling - respawn time increases as game progresses
+  scaling:
+    enabled: true                # Enable dynamic respawn time scaling
+    seconds-per-interval: 2.0    # Additional seconds per interval of game time
+    interval-minutes: 1.0        # How often to increase respawn time (in minutes)
 
 # Death/Fall Mechanics
 death:

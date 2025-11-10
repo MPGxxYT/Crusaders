@@ -8,6 +8,7 @@ import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 import me.mortaldev.crusaders.Main;
+import me.mortaldev.crusaders.modules.rejoin.RejoinManager;
 import me.mortaldev.crusaders.modules.Gamemode;
 import me.mortaldev.crusaders.modules.classes.abilities.Medkit;
 import me.mortaldev.crusaders.modules.maps.Map;
@@ -350,6 +351,8 @@ public class LobbyManager {
             });
     // Clean up button manager
     lobby.cleanup();
+    // Clear rejoin data for this lobby
+    RejoinManager.getInstance().clearLobbyData(lobby);
     killLobby(lobby);
   }
 

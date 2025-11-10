@@ -10,6 +10,7 @@ import me.mortaldev.crusaders.modules.match.core.AbstractMatchComponent;
 import me.mortaldev.crusaders.modules.match.core.Match;
 import me.mortaldev.crusaders.modules.match.core.MatchContext;
 import me.mortaldev.crusaders.modules.template.Template;
+import me.mortaldev.crusaders.modules.template.TemplatePoint;
 import me.mortaldev.crusaders.utils.TextUtil;
 import org.bukkit.*;
 import org.bukkit.entity.Player;
@@ -116,7 +117,7 @@ public class UltimateComponent<C extends MatchContext> extends AbstractMatchComp
         return;
       }
 
-      var point = template.getPointWithWorld(ultimateConfig.getSpawnPoint(), world);
+      var point = getUltSpawn(template, world);
       if (point == null) {
         Main.warn("Cannot spawn ultimate - ultSpawn point not found in template");
         return;
@@ -159,6 +160,10 @@ public class UltimateComponent<C extends MatchContext> extends AbstractMatchComp
       Main.severe("Error spawning ultimate.");
       e.printStackTrace();
     }
+  }
+
+  public TemplatePoint getUltSpawn(Template template, World world) {
+    return template.getPointWithWorld(ultimateConfig.getSpawnPoint(), world);
   }
 
   private void announceSpawn() {

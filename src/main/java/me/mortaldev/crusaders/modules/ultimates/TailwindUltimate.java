@@ -35,8 +35,8 @@ public class TailwindUltimate extends Ultimate {
     TeamComponent<?, ?> teamComponent = teamOptional.get();
     Set<Player> players = teamComponent.getTeamPlayers(player);
 
-    // Play wind activation sound to all players in lobby
-    for (Player lobbyPlayer : lobby.getWorld().getPlayers()) {
+    // Play wind activation sound to all players in game
+    for (Player lobbyPlayer : lobby.getPlayers()) {
       lobbyPlayer.playSound(lobbyPlayer.getLocation(), Sound.ENTITY_ENDER_DRAGON_FLAP, 0.8f, 1.6f);
     }
 

@@ -980,7 +980,7 @@ public class FlagComponent<
     return (float) yaw;
   }
 
-  private BlockFace getBlockFaceFromYaw(double yaw) {
+  public static BlockFace getBlockFaceFromYaw(double yaw) {
     yaw = yaw % 360;
     if (yaw < 0) yaw += 360;
 
@@ -1002,7 +1002,7 @@ public class FlagComponent<
     else return BlockFace.SOUTH_SOUTH_EAST;
   }
 
-  private Location getFlagSpawnLocation(T team, MatchContext context) {
+  public Location getFlagSpawnLocation(T team, MatchContext context) {
     Lobby lobby = context.getLobby();
     World world = lobby.getWorld();
     Template template = lobby.getMap().getTemplate();

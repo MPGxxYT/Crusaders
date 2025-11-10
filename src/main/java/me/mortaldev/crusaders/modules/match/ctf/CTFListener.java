@@ -87,8 +87,8 @@ public class CTFListener implements Listener {
     // Handle flag pickup
     if (blockType == Material.BLUE_BANNER) {
       if (playerTeam == CTFTeam.BLUE) {
-        // Try to return dropped flag
-        handleFlagReturn(player, CTFTeam.BLUE, clickedBlock.getLocation(), flagComp);
+        // Friendlies can't click their own flag - they must sneak to return it
+        return;
       } else {
         // Pick up enemy flag
         flagComp.pickupFlag(player, CTFTeam.BLUE);
@@ -96,8 +96,8 @@ public class CTFListener implements Listener {
       }
     } else if (blockType == Material.RED_BANNER) {
       if (playerTeam == CTFTeam.RED) {
-        // Try to return dropped flag
-        handleFlagReturn(player, CTFTeam.RED, clickedBlock.getLocation(), flagComp);
+        // Friendlies can't click their own flag - they must sneak to return it
+        return;
       } else {
         // Pick up enemy flag
         flagComp.pickupFlag(player, CTFTeam.RED);
@@ -264,6 +264,18 @@ public class CTFListener implements Listener {
       return;
     }
 
+    // Prevent friendly fire
+    if (attacker != null) {
+      TeamComponent<CTFTeam, CTFContext> teamComponent = match.getTeamComponent();
+      CTFTeam attackerTeam = teamComponent.getPlayerTeam(attacker);
+      CTFTeam victimTeam = teamComponent.getPlayerTeam(victim);
+
+      if (attackerTeam != null && attackerTeam == victimTeam) {
+        event.setCancelled(true);
+        return;
+      }
+    }
+
     DamageComponent<CTFContext> damageComponent = match.getDamageComponent();
     damageComponent.recordDamage(victim, attacker, event.getFinalDamage());
 
@@ -370,13 +382,14 @@ public class CTFListener implements Listener {
     lobby.broadcast(deathMessage);
 
     if (match.getCurrentPhase() instanceof CTFPVPPhase pvpPhase) {
-      // TODO: Get respawn time from phase instead of hardcoded value
-      int respawnTimeSeconds = SpawnComponentConfig.getInstance().getRespawnDelay();
+      // Calculate respawn time using SpawnComponent (includes dynamic scaling)
+      SpawnComponent<CTFTeam, CTFContext> spawnComponent = match.getSpawnComponent();
+      int respawnTimeSeconds = spawnComponent.calculateRespawnDelay();
       int respawnTimeTicks = respawnTimeSeconds * 20; // Convert to ticks
 
       // Start spectator camera mode
       pvpPhase.getSpectatorCameraManager().startSpectating(player, respawnTimeSeconds);
-      Location playerSpawnLocation = match.getSpawnComponent().getPlayerSpawnLocation(player);
+      Location playerSpawnLocation = spawnComponent.getPlayerSpawnLocation(player);
       player.teleport(playerSpawnLocation);
 
       Bukkit.getScheduler()

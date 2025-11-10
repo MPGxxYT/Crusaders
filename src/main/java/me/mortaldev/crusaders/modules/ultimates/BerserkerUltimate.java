@@ -50,7 +50,7 @@ public class BerserkerUltimate extends Ultimate {
             Particle.ANGRY_VILLAGER, player.getLocation().add(0, 1, 0), 10, 0.5, 0.5, 0.5, 0);
 
     PotionEffect potionEffect =
-        new PotionEffect(PotionEffectType.STRENGTH, 3 * 20, 1, false, false);
+        new PotionEffect(PotionEffectType.STRENGTH, 3 * 20, 0, false, false);
 
     // Apply effect to all teammates with activation animations
     teamComponent

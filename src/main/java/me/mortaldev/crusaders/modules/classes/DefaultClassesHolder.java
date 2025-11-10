@@ -32,12 +32,13 @@ public class DefaultClassesHolder {
     classes.setName("Miner");
     classes.setDescription("Break it faster than they can build.");
     classes.setIcon(Material.WOODEN_PICKAXE);
-    classes.addLoadoutItem(new LoadoutItem(new ItemStack(Material.STONE_PICKAXE)));
+    classes.addLoadoutItem(new LoadoutItem(new ItemStack(Material.IRON_PICKAXE)));
     classes.addLoadoutItem(new LoadoutItem(new ItemStack(Material.STONE_SWORD)));
     classes.addLoadoutItem(new LoadoutItem(new ItemStack(Material.IRON_HELMET)));
     classes.addLoadoutItem(new LoadoutItem(new ItemStack(Material.LEATHER_CHESTPLATE)));
     classes.addLoadoutItem(new LoadoutItem(new ItemStack(Material.LEATHER_LEGGINGS)));
     classes.addLoadoutItem(new LoadoutItem(new ItemStack(Material.IRON_BOOTS)));
+    classes.addPassive("scavenge");
     return classes;
   }
 
@@ -52,6 +53,7 @@ public class DefaultClassesHolder {
     classes.addLoadoutItem(new LoadoutItem(new ItemStack(Material.GOLDEN_CHESTPLATE)));
     classes.addLoadoutItem(new LoadoutItem(new ItemStack(Material.LEATHER_LEGGINGS)));
     classes.addLoadoutItem(new LoadoutItem(new ItemStack(Material.LEATHER_BOOTS)));
+    classes.addAbility("garrison");
     return classes;
   }
 

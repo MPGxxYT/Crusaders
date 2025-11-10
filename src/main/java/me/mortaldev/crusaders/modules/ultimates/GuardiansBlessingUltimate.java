@@ -46,8 +46,8 @@ public class GuardiansBlessingUltimate extends Ultimate {
     TeamComponent<?, ?> teamComponent = teamOptional.get();
     Set<Player> players = teamComponent.getTeamPlayers(player);
 
-    // Play activation sound to all players in lobby - heavenly/protective sound
-    for (Player lobbyPlayer : lobby.getWorld().getPlayers()) {
+    // Play activation sound to all players in game - heavenly/protective sound
+    for (Player lobbyPlayer : lobby.getPlayers()) {
       lobbyPlayer.playSound(lobbyPlayer.getLocation(), Sound.BLOCK_BELL_USE, 1.0f, 1.5f);
     }
 

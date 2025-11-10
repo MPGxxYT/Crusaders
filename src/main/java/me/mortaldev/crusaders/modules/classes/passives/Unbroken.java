@@ -1,10 +1,7 @@
 package me.mortaldev.crusaders.modules.classes.passives;
 
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.Map;
-import java.util.Set;
-import java.util.UUID;
+import java.util.*;
+
 import me.mortaldev.crusaders.Main;
 import me.mortaldev.crusaders.modules.classes.trait.Listen;
 import me.mortaldev.crusaders.modules.classes.trait.Passive;
@@ -67,6 +64,15 @@ public class Unbroken extends Passive implements Listen {
     buffActivePlayers.remove(player.getUniqueId());
     stopParticles(player);
     updateSword(player, false);
+  }
+
+  @Override
+  public void cleanup(Lobby lobby) {
+    activePlayers.forEach(
+        uuid -> {
+          Player player = Objects.requireNonNull(Bukkit.getPlayer(uuid));
+          remove(lobby, player);
+        });
   }
 
   @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)

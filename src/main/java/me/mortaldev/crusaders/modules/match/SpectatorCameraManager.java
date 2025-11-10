@@ -80,6 +80,10 @@ public class SpectatorCameraManager {
     }
 
     try {
+      // Set respawn time first (needed for both normal and fallback mode)
+      long respawnTimeMillis = System.currentTimeMillis() + (respawnTimeSeconds * 1000L);
+      respawnTimes.put(deadPlayer.getUniqueId(), respawnTimeMillis);
+
       // Get alive teammates
       Set<Player> teammates = teammateProvider.apply(deadPlayer);
       if (teammates == null) {
@@ -121,10 +125,6 @@ public class SpectatorCameraManager {
       // Lock camera to teammate
       lockCameraToTarget(deadPlayer, target);
       spectatorTargets.put(deadPlayer.getUniqueId(), target);
-
-      // Set respawn time
-      long respawnTimeMillis = System.currentTimeMillis() + (respawnTimeSeconds * 1000L);
-      respawnTimes.put(deadPlayer.getUniqueId(), respawnTimeMillis);
 
       // Start action bar task
       startActionBarTask(deadPlayer);
@@ -352,10 +352,11 @@ public class SpectatorCameraManager {
   private void startFallbackMode(Player player) {
     Main.log("Using fallback spectator mode for " + player.getName());
 
-    fallbackMode.add(player.getUniqueId());
+    UUID playerId = player.getUniqueId();
+    fallbackMode.add(playerId);
 
     // Save current held slot if not already saved
-    previousHeldSlots.putIfAbsent(player.getUniqueId(), player.getInventory().getHeldItemSlot());
+    previousHeldSlots.putIfAbsent(playerId, player.getInventory().getHeldItemSlot());
 
     // Clear inventory (no items needed, right-click opens class selector)
     player.getInventory().clear();
@@ -380,7 +381,11 @@ public class SpectatorCameraManager {
       player.teleport(spawnLocation);
     }
 
-    startActionBarTask(player);
+    // Start action bar task if not already running
+    // Note: respawnTime should already be set by startSpectating()
+    if (!actionBarTasks.containsKey(playerId)) {
+      startActionBarTask(player);
+    }
   }
 
   /**

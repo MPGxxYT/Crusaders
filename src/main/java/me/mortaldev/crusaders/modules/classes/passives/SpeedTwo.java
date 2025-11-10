@@ -35,6 +35,9 @@ public class SpeedTwo extends Passive {
   }
 
   @Override
+  public void cleanup(Lobby lobby) {}
+
+  @Override
   public void remove(Lobby lobby, Player player) {
     player.removePotionEffect(PotionEffectType.SPEED);
   }

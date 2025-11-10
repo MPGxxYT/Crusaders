@@ -276,6 +276,51 @@ public class CTFBuildPhase implements MatchPhase<CTFContext>, ISidebarContext {
     }
   }
 
+  // ========== Player Rejoin ==========
+
+  @Override
+  public void handlePlayerRejoin(Player player, CTFContext context) {
+    Main.debugLog("Handling player rejoin in Build phase for: " + player.getName());
+
+    // Get components
+    TeamComponent<CTFTeam, CTFContext> teamComp = context.getTeamComponent();
+    SpawnComponent<CTFTeam, CTFContext> spawnComp = context.getSpawnComponent();
+    Optional<CTFMatch> matchOpt = context.getData("match");
+
+    if (teamComp == null || spawnComp == null || matchOpt.isEmpty()) {
+      Main.warn("Missing components during player rejoin for " + player.getName());
+      return;
+    }
+
+    CTFMatch match = matchOpt.get();
+    CTFTeam playerTeam = teamComp.getPlayerTeam(player);
+
+    if (playerTeam == null) {
+      Main.warn("Player " + player.getName() + " has no team during rejoin");
+      return;
+    }
+
+    // Add to sidebar
+    sidebarGroup.addPlayer(player);
+
+    // Setup team formatting
+    teamComp.setupPlayerTeamFormatting(player, context.getLobby());
+
+    // Update player's team display in sidebar
+    sidebarGroup.updatePlayer(
+        player,
+        Placeholder.PLAYER_TEAM,
+        playerTeam.getColorCode() + "&l" + playerTeam.getDisplayName());
+
+    // Spawn the player at their team spawn
+    spawnComp.spawnPlayer(player, playerTeam);
+
+    // Equip their class
+    match.equipClass(player, playerTeam);
+
+    Main.debugLog("Player " + player.getName() + " successfully rejoined Build phase");
+  }
+
   // ========== Helper Methods ==========
 
   private String formatTime(int seconds) {

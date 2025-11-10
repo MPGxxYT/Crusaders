@@ -33,6 +33,7 @@ public class SpawnComponent<T extends Enum<T>, C extends MatchContext>
   private RespawnCallback<T> respawnCallback;
   private DeathCallback<T> deathCallback;
   private SpectatorCheckProvider spectatorCheckProvider;
+  private GameTimeProvider gameTimeProvider;
 
   public SpawnComponent(Class<T> teamClass, SpawnComponentConfig config) {
     this.teamClass = teamClass;
@@ -135,6 +136,39 @@ public class SpawnComponent<T extends Enum<T>, C extends MatchContext>
   // ========== Respawn API ==========
 
   /**
+   * Calculates the respawn delay based on game time.
+   *
+   * @return The respawn delay in seconds
+   */
+  public int calculateRespawnDelay() {
+    int baseDelay = config.getRespawnDelay();
+
+    // If scaling is disabled or no game time provider, use base delay
+    if (!config.isScalingEnabled() || gameTimeProvider == null) {
+      return baseDelay;
+    }
+
+    // Get elapsed game time in seconds
+    int elapsedSeconds = gameTimeProvider.getElapsedGameTimeSeconds();
+
+    // Calculate time elapsed in minutes (as a double for precision)
+    double elapsedMinutes = elapsedSeconds / 60.0;
+
+    // Get interval configuration
+    double intervalMinutes = config.getScalingIntervalMinutes();
+    double secondsPerInterval = config.getScalingSecondsPerInterval();
+
+    // Calculate how many intervals have passed
+    double intervalsPassed = Math.floor(elapsedMinutes / intervalMinutes);
+
+    // Calculate additional delay
+    double additionalDelay = intervalsPassed * secondsPerInterval;
+
+    // Round final result to nearest integer
+    return (int) Math.round(baseDelay + additionalDelay);
+  }
+
+  /**
    * Handles player death. Starts respawn timer or enables spectator mode.
    *
    * @param player The player who died
@@ -160,6 +194,9 @@ public class SpawnComponent<T extends Enum<T>, C extends MatchContext>
       player.setGameMode(GameMode.SPECTATOR);
     }
 
+    // Calculate scaled respawn delay
+    int respawnDelay = calculateRespawnDelay();
+
     // Start respawn timer
     BukkitTask task =
         Bukkit.getScheduler()
@@ -170,7 +207,7 @@ public class SpawnComponent<T extends Enum<T>, C extends MatchContext>
                   deadPlayers.remove(uuid);
                   respawnPlayer(player);
                 },
-                config.getRespawnDelay() * 20L);
+                respawnDelay * 20L);
 
     respawnTimers.put(uuid, task);
 
@@ -178,7 +215,7 @@ public class SpawnComponent<T extends Enum<T>, C extends MatchContext>
         "Player "
             + player.getName()
             + " will respawn in "
-            + config.getRespawnDelay()
+            + respawnDelay
             + " seconds on team "
             + team.name());
   }
@@ -340,6 +377,15 @@ public class SpawnComponent<T extends Enum<T>, C extends MatchContext>
     this.spectatorCheckProvider = provider;
   }
 
+  /**
+   * Sets the provider for getting elapsed game time.
+   *
+   * @param provider The provider
+   */
+  public void setGameTimeProvider(GameTimeProvider provider) {
+    this.gameTimeProvider = provider;
+  }
+
   // ========== Callback Interfaces ==========
 
   /** Callback for when a player respawns. */
@@ -358,5 +404,16 @@ public class SpawnComponent<T extends Enum<T>, C extends MatchContext>
   @FunctionalInterface
   public interface SpectatorCheckProvider {
     boolean isSpectating(Player player);
+  }
+
+  /** Provider for getting elapsed game time in seconds. */
+  @FunctionalInterface
+  public interface GameTimeProvider {
+    /**
+     * Gets the elapsed game time in seconds.
+     *
+     * @return The elapsed game time in seconds
+     */
+    int getElapsedGameTimeSeconds();
   }
 }
