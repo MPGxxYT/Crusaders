@@ -9,6 +9,8 @@ import com.comphenix.protocol.events.PacketContainer;
 import com.comphenix.protocol.events.PacketEvent;
 import com.comphenix.protocol.wrappers.EnumWrappers;
 import com.comphenix.protocol.wrappers.Pair;
+import io.papermc.paper.datacomponent.DataComponentTypes;
+import io.papermc.paper.datacomponent.item.Consumable;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -27,6 +29,7 @@ import me.mortaldev.crusaders.utils.TextUtil;
 import org.bukkit.*;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
+import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerItemConsumeEvent;
@@ -346,6 +349,22 @@ public class WraithWater extends Ability implements Listen {
     }
   }
 
+  @EventHandler
+  public void onEntityDamageByEntity(EntityDamageByEntityEvent event) {
+    // Check if the damager is an invisible player
+    if (!(event.getDamager() instanceof Player)) {
+      return;
+    }
+
+    Player damager = (Player) event.getDamager();
+    UUID damagerUUID = damager.getUniqueId();
+
+    // If damager is invisible and attacks, make them visible
+    if (invisiblePlayers.contains(damagerUUID)) {
+      makeVisible(damager);
+    }
+  }
+
   @Override
   public String getDefaultName() {
     return "Wraith Water";
@@ -363,12 +382,19 @@ public class WraithWater extends Ability implements Listen {
         PotionMeta.class,
         meta -> {
           meta.setColor(org.bukkit.Color.PURPLE);
-          // Change time to consume to 0.5s
+          meta.setMaxStackSize(1);
         });
+
+    // Set consume duration to 0.5 seconds using Paper's Consumable component
+    Consumable fastConsume = Consumable.consumable()
+        .consumeSeconds(0.5f)
+        .build();
+    potion.setData(DataComponentTypes.CONSUMABLE, fastConsume);
+
     return new LoadoutItem(potion)
         .setDisplayName(
             "&#722D6D&lW&#772E74&lr&#7D2F7B&la&#823081&li&#873188&lt&#8C328F&lh &#97339D&lW&#9C34A4&la&#A135AA&lt&#A736B1&le&#AC37B8&lr&7 (consume)")
         .setDescription(
-            "&fMakes you completely &dinvisible&f for &e7s&f. Ends if you take damage.");
+            "&fMakes you completely &dinvisible&f for &e7s&f. Ends if you take damage or attacking.");
   }
 }

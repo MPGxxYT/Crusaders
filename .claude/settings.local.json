@@ -4,7 +4,8 @@
       "Read(//c/Users/YTCMP/Desktop/Code-Projects/Java/Minecraft/Plugin/Bukkit/Paper/Libraries/AbstractCRUD/**)",
       "Read(//c/Users/YTCMP/Desktop/Code-Projects/Java/Minecraft/Plugin/Bukkit/Paper/Libraries/MenuAPI/**)",
       "Read(//c/Users/YTCMP/Desktop/Code-Projects/Java/Minecraft/Plugin/Bukkit/Paper/Libraries/AbstractYaml/**)",
-      "Read(//c/Users/YTCMP/Desktop/Code-Projects/Java/Minecraft/Plugin/Bukkit/Paper/Libraries/AbstractYaml/**)"
+      "Read(//c/Users/YTCMP/Desktop/Code-Projects/Java/Minecraft/Plugin/Bukkit/Paper/Libraries/AbstractYaml/**)",
+      "WebFetch(domain:jd.papermc.io)"
     ],
     "deny": [],
     "ask": []
