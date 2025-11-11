@@ -3,6 +3,7 @@ package me.mortaldev.crusaders.modules.classes.abilities;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import me.mortaldev.crusaders.Main;
+import me.mortaldev.crusaders.configs.AbilitiesConfig;
 import me.mortaldev.crusaders.modules.classes.LoadoutItem;
 import me.mortaldev.crusaders.modules.classes.trait.Ability;
 import me.mortaldev.crusaders.modules.classes.trait.Listen;
@@ -32,11 +33,8 @@ import org.joml.Vector3f;
 
 public class Keraunos extends Ability implements Listen {
 
-  private static final NamespacedKey KERAUNOS_TAG = new NamespacedKey(Main.getInstance(), "keraunos");
-  private static final int COOLDOWN_SECONDS = 10; // Easily changeable cooldown
-  private static final double SHOCKWAVE_RADIUS = 3.0;
-  private static final double KNOCKBACK_STRENGTH = 0.8; // Horizontal knockback
-  private static final double UPWARD_KNOCKBACK = 1.5; // Strong upward force
+  private static final NamespacedKey KERAUNOS_TAG =
+      new NamespacedKey(Main.getInstance(), "keraunos");
 
   private static class Singleton {
     private static final Keraunos INSTANCE = new Keraunos();
@@ -87,12 +85,14 @@ public class Keraunos extends Ability implements Listen {
     createShockwave(player);
 
     // Set cooldown
-    player.setCooldown(Material.STONE_SWORD, COOLDOWN_SECONDS * 20);
+    player.setCooldown(Material.STONE_SWORD, AbilitiesConfig.getInstance().getKeraunosCooldown() * 20);
   }
 
   @Override
   public void apply(Lobby lobby, Player player) {
-    lobbyActivePlayers.computeIfAbsent(lobby, k -> ConcurrentHashMap.newKeySet()).add(player.getUniqueId());
+    lobbyActivePlayers
+        .computeIfAbsent(lobby, k -> ConcurrentHashMap.newKeySet())
+        .add(player.getUniqueId());
   }
 
   @Override
@@ -155,6 +155,7 @@ public class Keraunos extends Ability implements Listen {
     world.playSound(center, Sound.ENTITY_GENERIC_EXPLODE, 1.0f, 0.5f);
 
     List<BlockDisplay> displays = new ArrayList<>();
+    Set<UUID> hitPlayers = new HashSet<>(); // Track players already hit by this shockwave
 
     // Create expanding circular rings (ripple effect) - TIGHT spacing
     // Ring 0 (center): radius 0.5
@@ -196,7 +197,7 @@ public class Keraunos extends Ability implements Listen {
       Bukkit.getScheduler()
           .runTaskLater(
               Main.getInstance(),
-              () -> knockbackNearbyEntitiesInRing(player, center, finalRadius),
+              () -> knockbackNearbyEntitiesInRing(player, center, finalRadius, hitPlayers),
               delay + 5); // Delay + half animation duration (10 ticks / 2 = 5)
     }
 
@@ -233,7 +234,8 @@ public class Keraunos extends Ability implements Listen {
 
               // Start deeper underground and lower overall
               Vector3f scale = new Vector3f(xzScale, yScale, xzScale);
-              Vector3f translation = new Vector3f(-xzScale / 2f, -1.2f, -xzScale / 2f); // Lower position
+              Vector3f translation =
+                  new Vector3f(-xzScale / 2f, -1.2f, -xzScale / 2f); // Lower position
               AxisAngle4f leftRotation = new AxisAngle4f(0, 0, 0, 1);
               AxisAngle4f rightRotation =
                   new AxisAngle4f(
@@ -272,7 +274,8 @@ public class Keraunos extends Ability implements Listen {
 
         // Blocks rise and fall - stay lower to ground
         float maxHeight = 0.1f; // Maximum height above ground
-        float yOffset = -1.0f + (wave * (1.0f + maxHeight)); // Rise from -1.0 to +0.1, then back down
+        float yOffset =
+            -1.0f + (wave * (1.0f + maxHeight)); // Rise from -1.0 to +0.1, then back down
 
         // Scale variation - blocks grow as they rise
         float scaleY = 0.1f + (wave * initialXZScale * 0.6f);
@@ -294,7 +297,8 @@ public class Keraunos extends Ability implements Listen {
         if (tick % 2 == 0) {
           Location loc = display.getLocation();
           loc.getWorld().spawnParticle(Particle.SMOKE, loc, 1, 0.1, 0.1, 0.1, 0.01);
-          loc.getWorld().spawnParticle(Particle.BLOCK, loc, 2, 0.15, 0.15, 0.15, 0, blockData(display));
+          loc.getWorld()
+              .spawnParticle(Particle.BLOCK, loc, 2, 0.15, 0.15, 0.15, 0, blockData(display));
 
           // Explosion particles on rise
           if (tick < 3 && ringIndex <= 1) {
@@ -318,7 +322,8 @@ public class Keraunos extends Ability implements Listen {
     return display.getBlock();
   }
 
-  private void knockbackNearbyEntitiesInRing(Player caster, Location center, double ringRadius) {
+  private void knockbackNearbyEntitiesInRing(
+      Player caster, Location center, double ringRadius, Set<UUID> hitPlayers) {
     double tolerance = 0.7; // How close to the ring radius they need to be
 
     // Get caster's lobby and team for friendly fire check
@@ -329,8 +334,14 @@ public class Keraunos extends Ability implements Listen {
       casterTeam = teamComponent.getPlayerTeam(caster);
     }
 
-    for (Entity entity : center.getWorld().getNearbyEntities(center, SHOCKWAVE_RADIUS, 3, SHOCKWAVE_RADIUS)) {
+    for (Entity entity :
+        center.getWorld().getNearbyEntities(center, AbilitiesConfig.getInstance().getKeraunosRadius(), 3, AbilitiesConfig.getInstance().getKeraunosRadius())) {
       if (!(entity instanceof Player target) || target.equals(caster)) {
+        continue;
+      }
+
+      // Skip if this player was already hit by a previous ring
+      if (hitPlayers.contains(target.getUniqueId())) {
         continue;
       }
 
@@ -352,24 +363,67 @@ public class Keraunos extends Ability implements Listen {
 
       // Only knockback if player is within this ring's radius (with tolerance)
       if (Math.abs(distance - ringRadius) <= tolerance) {
-        // Create horizontal direction vector (ignore Y difference)
-        Vector direction = new Vector(dx, 0, dz).normalize();
+        // Check if already hit (shouldn't happen but let's verify)
+        if (hitPlayers.contains(target.getUniqueId())) {
+          Main.debugLog("&cWARNING: " + target.getName() + " hit again despite being in hitPlayers!");
+          continue;
+        }
 
-        // Apply mostly vertical launch with slight horizontal push
-        Vector knockback = direction.multiply(KNOCKBACK_STRENGTH);
-        knockback.setY(UPWARD_KNOCKBACK); // Set Y directly, not add
+        // Mark this player as hit
+        hitPlayers.add(target.getUniqueId());
+        // All players hit by this ring should be launched consistently
+        // Calculate radial direction (normalized)
+        Vector direction;
+        if (distance > 0.1) {
+          direction = new Vector(dx / distance, 0, dz / distance);
+        } else {
+          direction = new Vector(1, 0, 0); // Arbitrary direction if at center
+        }
 
+        // Get current velocity to account for it
+        Vector currentVelocity = target.getVelocity();
+
+        System.out.println("currentVelocity BEFORE = " + currentVelocity);
+
+        // Create knockback: horizontal component + vertical component
+        // Set horizontal knockback (override existing horizontal velocity)
+        Vector knockback =
+            new Vector(
+                direction.getX() * AbilitiesConfig.getInstance().getKeraunosHorizontalStrength(),
+                AbilitiesConfig.getInstance().getKeraunosVerticalStrength(),
+                direction.getZ() * AbilitiesConfig.getInstance().getKeraunosHorizontalStrength());
+
+        // Set the knockback velocity (this should replace their current velocity)
         target.setVelocity(knockback);
 
-        // Damage (optional - you can adjust or remove)
+        // Apply damage, then reapply velocity to ensure damage knockback doesn't interfere
         target.damage(2.0, caster);
+        target.setVelocity(knockback);
+
+        Vector finalVelocity = target.getVelocity();
+
+        // Debug output
+        Main.debugLog(
+            String.format(
+                "&7Ring %.2f | Dist: %.2f | Before: (%.2f, %.2f, %.2f) | Set: (%.2f, %.2f, %.2f) | After Damage: (%.2f, %.2f, %.2f)",
+                ringRadius,
+                distance,
+                currentVelocity.getX(),
+                currentVelocity.getY(),
+                currentVelocity.getZ(),
+                knockback.getX(),
+                knockback.getY(),
+                knockback.getZ(),
+                finalVelocity.getX(),
+                finalVelocity.getY(),
+                finalVelocity.getZ()));
       }
     }
   }
 
   @Override
   public String getDefaultName() {
-    return "Shockwave";
+    return "Keraunos";
   }
 
   @Override
@@ -384,7 +438,9 @@ public class Keraunos extends Ability implements Listen {
             .setDisplayName(
                 "&#D7D7D7&lK&#C7CECD&le&#B7C6C4&lr&#A7BDBA&la&#98B5B0&lu&#88ACA6&ln&#78A49D&lo&#689B93&ls")
             .setDescription(
-                "&e&lShockwave;;&7 Right-click to create a 3x3;;&7 ground eruption that knocks;;&7 enemies back.;;&8[" + COOLDOWN_SECONDS + "s Cooldown]");
+                "&e&lShockwave;;&7 Right-click to create a 3x3;;&7 ground eruption that knocks;;&7 enemies back.;;&8["
+                    + AbilitiesConfig.getInstance().getKeraunosCooldown()
+                    + "s Cooldown]");
     item.addTag(KERAUNOS_TAG);
     return item;
   }

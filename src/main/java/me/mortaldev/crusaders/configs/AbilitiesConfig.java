@@ -14,7 +14,15 @@ public class AbilitiesConfig extends AbstractConfig {
   private ConfigValue<Integer> medkitTotalCharges = new ConfigValue<>("medkit.total-charges", Integer.class, 3).setValidator(ConfigValidator.min(0));
 
   // WRAITH WATER
-  private ConfigValue<Integer> wraithWaterDuration = new ConfigValue<>("wraith-water.duration", Integer.class, 5).setValidator(ConfigValidator.min(0));
+  private ConfigValue<Integer> wraithWaterDuration = new ConfigValue<>("wraith-water.duration", Integer.class, 7).setValidator(ConfigValidator.min(0));
+
+  // KERAUNOS
+  private ConfigValue<Integer> keraunosCooldown = new ConfigValue<>("keraunos.cooldown", Integer.class, 10).setValidator(ConfigValidator.min(0));
+  private ConfigValue<Double> keraunosRadius = new ConfigValue<>("keraunos.radius", Double.class, 3.0).setValidator(ConfigValidator.min(0.0));
+  private ConfigValue<Double> keraunosHorizontalStrength = new ConfigValue<>("keraunos.horizontal-strength", Double.class, 0.8).setValidator(ConfigValidator.min(0.0));
+  private ConfigValue<Double> keraunosVerticalStrength = new ConfigValue<>("keraunos.vertical-strength", Double.class, 1.0).setValidator(ConfigValidator.min(0.0));
+
+
 
   private static class Singleton {
     private static final AbilitiesConfig INSTANCE = new AbilitiesConfig();
@@ -47,6 +55,13 @@ public class AbilitiesConfig extends AbstractConfig {
     medkitTotalCharges = getConfigValue(medkitTotalCharges);
   }
 
+  public void loadKeraunos() {
+    keraunosCooldown = getConfigValue(keraunosCooldown);
+    keraunosRadius = getConfigValue(keraunosRadius);
+    keraunosHorizontalStrength = getConfigValue(keraunosHorizontalStrength);
+    keraunosVerticalStrength = getConfigValue(keraunosVerticalStrength);
+  }
+
   public void loadWraithWater() {
     wraithWaterDuration = getConfigValue(wraithWaterDuration);
   }
@@ -55,6 +70,23 @@ public class AbilitiesConfig extends AbstractConfig {
   public void loadData() {
     loadMedkit();
     loadWraithWater();
+    loadKeraunos();
+  }
+
+  public int getKeraunosCooldown() {
+    return keraunosCooldown.getValue();
+  }
+
+  public double getKeraunosRadius() {
+    return keraunosRadius.getValue();
+  }
+
+  public double getKeraunosHorizontalStrength() {
+    return keraunosHorizontalStrength.getValue();
+  }
+
+  public double getKeraunosVerticalStrength() {
+    return keraunosVerticalStrength.getValue();
   }
 
   public int getMedkitTargetRange() {

@@ -5,6 +5,8 @@ import java.util.Random;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+
+import io.papermc.paper.datacomponent.DataComponentTypes;
 import me.mortaldev.crusaders.Main;
 import me.mortaldev.crusaders.modules.classes.LoadoutItem;
 import me.mortaldev.crusaders.modules.classes.trait.Ability;
@@ -345,9 +347,11 @@ public class PyresBow extends Ability implements Listen {
 
   @Override
   public LoadoutItem getLoadoutItem() {
-    ItemStack bow = ItemStackHelper.builder(Material.BOW).addItemFlags(ItemFlag.HIDE_ENCHANTS).addItemFlags(ItemFlag.HIDE_STORED_ENCHANTS).build();
-    bow.addEnchantment(Enchantment.POWER, 1);
-    bow.addEnchantment(Enchantment.PUNCH, 1);
+    ItemStack bow = ItemStackHelper.builder(Material.BOW)
+            .hideComponents(DataComponentTypes.ENCHANTMENTS).build();
+    bow.addUnsafeEnchantment(Enchantment.POWER, 1);
+    bow.addUnsafeEnchantment(Enchantment.PUNCH, 1);
+    bow.addUnsafeEnchantment(Enchantment.SHARPNESS, 2);
     return new LoadoutItem(bow)
         .setDisplayName(
             "&#C10000&lP&#C11300&ly&#C12700&lr&#C13A00&le&#C14E00&l'&#C16100&ls &#C18800&lB&#C19C00&lo&#C1AF00&lw")

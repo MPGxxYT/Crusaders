@@ -11,6 +11,8 @@ import me.mortaldev.crusaders.modules.match.ctf.CTFContext;
 import me.mortaldev.crusaders.modules.match.ctf.CTFMatch;
 import me.mortaldev.crusaders.modules.match.ctf.CTFTeam;
 import org.bukkit.GameMode;
+import org.bukkit.Material;
+import org.bukkit.Tag;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -22,7 +24,20 @@ import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerItemDamageEvent;
 import org.bukkit.event.weather.WeatherChangeEvent;
 
+import java.util.HashSet;
+import java.util.Set;
+
 public class GlobalListener implements Listener {
+  public static Set<Material> blacklistedInteractionBlocks;
+
+  public GlobalListener() {
+    blacklistedInteractionBlocks =
+        new HashSet<>() {
+          {
+            addAll(Tag.TRAPDOORS.getValues());
+          }
+        };
+  }
 
   @EventHandler
   public void onFireSpread(BlockIgniteEvent event) {
@@ -50,9 +65,8 @@ public class GlobalListener implements Listener {
     if (event.toWeatherState()) {
       event.setCancelled(true);
     }
-    // Ensure world stays clear
-    event.getWorld().setStorm(false);
-    event.getWorld().setThundering(false);
+    // Note: Don't manually set weather here as it would trigger this event again
+    // causing an infinite loop. Canceling the event is sufficient.
   }
 
   @EventHandler
@@ -105,6 +119,30 @@ public class GlobalListener implements Listener {
     }
   }
 
+
+  // ========== Block Interaction Prevention ==========
+  // blocks you don't want players messing with, ex. trapdoors
+  @EventHandler
+  public void onPlayerInteractPrevention(PlayerInteractEvent event) {
+    try {
+      if (event.getPlayer().getGameMode() == GameMode.CREATIVE) {
+        return;
+      }
+      Block clickedBlock = event.getClickedBlock();
+      if (clickedBlock == null) {
+        return;
+      }
+      if (blacklistedInteractionBlocks.contains(clickedBlock.getType())) {
+        event.setCancelled(true);
+      }
+    } catch (Exception e) {
+      Main.severe("Error in onPlayerInteract event handler");
+      e.printStackTrace();
+      event.setCancelled(true);
+    }
+  }
+
+  // ========== Global Interaction Prevention ==========
   @EventHandler
   public void onPlayerInteract(PlayerInteractEvent event) {
     try {
@@ -121,6 +159,8 @@ public class GlobalListener implements Listener {
       event.setCancelled(true);
     }
   }
+
+  // ========== Global Damage Prevention ==========
 
   @EventHandler
   public void onDamage(EntityDamageEvent event) {
@@ -180,6 +220,8 @@ public class GlobalListener implements Listener {
     }
   }
 
+  // ========== Global Block / Break Prevention ==========
+
   @EventHandler
   public void onPlace(BlockPlaceEvent event) {
     try {
@@ -215,6 +257,8 @@ public class GlobalListener implements Listener {
       event.setCancelled(true);
     }
   }
+
+  // ========== Global Death Prevention ==========
 
   @EventHandler
   public void onDeath(PlayerDeathEvent event) {

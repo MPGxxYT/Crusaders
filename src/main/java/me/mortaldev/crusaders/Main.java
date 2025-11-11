@@ -3,19 +3,33 @@ package me.mortaldev.crusaders;
 import co.aikar.commands.BukkitCommandCompletionContext;
 import co.aikar.commands.CommandCompletions;
 import co.aikar.commands.PaperCommandManager;
-import com.fasterxml.jackson.annotation.JsonSubTypes;
-import java.lang.reflect.Method;
+
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
+import java.util.Arrays;
 import java.util.HashSet;
 import java.util.logging.Logger;
 import java.util.stream.Collectors;
 
+import com.comphenix.protocol.PacketType;
+import com.comphenix.protocol.ProtocolLibrary;
+import com.comphenix.protocol.ProtocolManager;
+import com.comphenix.protocol.events.ListenerPriority;
+import com.comphenix.protocol.events.PacketAdapter;
+import com.comphenix.protocol.events.PacketEvent;
+import com.comphenix.protocol.wrappers.EnumWrappers;
+import com.google.common.collect.Lists;
+import io.papermc.paper.registry.RegistryAccess;
+import io.papermc.paper.registry.RegistryKey;
 import me.mortaldev.AbstractConfig;
 import me.mortaldev.YAML;
 import me.mortaldev.crudapi.loading.CRUDRegistry;
 import me.mortaldev.crusaders.commands.*;
+import me.mortaldev.crusaders.commands.admin.BroadcastCommand;
+import me.mortaldev.crusaders.commands.admin.CustomEnchantCommand;
+import me.mortaldev.crusaders.commands.admin.TagCheckCommand;
+import me.mortaldev.crusaders.commands.admin.TestCommand;
 import me.mortaldev.crusaders.commands.message.MessageCommand;
 import me.mortaldev.crusaders.commands.message.ReplyCommand;
 import me.mortaldev.crusaders.configs.*;
@@ -31,7 +45,6 @@ import me.mortaldev.crusaders.modules.classes.Classes;
 import me.mortaldev.crusaders.modules.classes.ClassesManager;
 import me.mortaldev.crusaders.modules.classes.trait.ConfiguredTrait;
 import me.mortaldev.crusaders.modules.classes.trait.Listen;
-import me.mortaldev.crusaders.modules.classes.trait.Trait;
 import me.mortaldev.crusaders.modules.classes.trait.TraitRegistry;
 import me.mortaldev.crusaders.modules.lobby.LobbyManager;
 import me.mortaldev.crusaders.modules.maps.Map;
@@ -43,16 +56,17 @@ import me.mortaldev.crusaders.modules.template.Template;
 import me.mortaldev.crusaders.modules.template.TemplateManager;
 import me.mortaldev.crusaders.modules.ultimates.UltimateManager;
 import me.mortaldev.crusaders.serializers.*;
+import me.mortaldev.crusaders.utils.TextUtil;
 import me.mortaldev.menuapi.GUIListener;
 import me.mortaldev.menuapi.GUIManager;
-import org.bukkit.Bukkit;
-import org.bukkit.Location;
-import org.bukkit.Sound;
-import org.bukkit.World;
+import net.kyori.adventure.key.Key;
+import org.bukkit.*;
+import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Listener;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.java.JavaPlugin;
+import org.intellij.lang.annotations.Subst;
 import org.jetbrains.annotations.NotNull;
 
 public final class Main extends JavaPlugin {
@@ -270,33 +284,55 @@ public final class Main extends JavaPlugin {
     startWorldController();
 
     // COMMANDS
-    CommandCompletions<BukkitCommandCompletionContext> completions = commandManager
-        .getCommandCompletions();
-    completions
-        .registerCompletion(
-            "maps",
-            c ->
-                MapManager.getInstance().getSet().stream()
-                    .map(Map::getId)
-                    .collect(Collectors.toList()));
-    completions
-        .registerCompletion(
-            "templates",
-            c ->
-                TemplateManager.getInstance().getSet().stream()
-                    .map(Template::getId)
-                    .collect(Collectors.toList()));
-    completions
-        .registerCompletion(
-            "classes",
-            c ->
-                ClassesManager.getInstance().getSet().stream()
-                    .map(Classes::getId)
-                    .collect(Collectors.toList()));
-    completions
-        .registerCompletion(
-            "allPlayers",
-            c -> Bukkit.getOnlinePlayers().stream().map(Player::getName).toList());
+    CommandCompletions<BukkitCommandCompletionContext> completions =
+        commandManager.getCommandCompletions();
+    completions.registerCompletion(
+        "maps",
+        c ->
+            MapManager.getInstance().getSet().stream()
+                .map(Map::getId)
+                .collect(Collectors.toList()));
+    completions.registerCompletion(
+        "templates",
+        c ->
+            TemplateManager.getInstance().getSet().stream()
+                .map(Template::getId)
+                .collect(Collectors.toList()));
+    completions.registerCompletion(
+        "classes",
+        c ->
+            ClassesManager.getInstance().getSet().stream()
+                .map(Classes::getId)
+                .collect(Collectors.toList()));
+    completions.registerCompletion(
+        "allPlayers", c -> Bukkit.getOnlinePlayers().stream().map(Player::getName).toList());
+    completions.registerCompletion(
+        "enchantment",
+        c ->
+            RegistryAccess.registryAccess()
+                .getRegistry(RegistryKey.ENCHANTMENT)
+                .keyStream()
+                .map(NamespacedKey::value)
+                .toList());
+
+    commandManager
+        .getCommandContexts()
+        .registerContext(
+            Enchantment.class,
+            (context) -> {
+              @Subst("sharpness")
+              String string = context.popFirstArg().toLowerCase();
+              if (string.isBlank()) {
+                return null;
+              }
+              try {
+                Registry<@NotNull Enchantment> enchantmentRegistry =
+                    RegistryAccess.registryAccess().getRegistry(RegistryKey.ENCHANTMENT);
+                return enchantmentRegistry.get(Key.key(string));
+              } catch (Exception ignored) {
+              }
+              return null;
+            });
 
     commandManager.registerCommand(new CrusaderCommand());
     commandManager.registerCommand(new PlayCommand());
@@ -307,6 +343,7 @@ public final class Main extends JavaPlugin {
     commandManager.registerCommand(new ReplyCommand());
     commandManager.registerCommand(new BroadcastCommand());
     commandManager.registerCommand(new RejoinCommand());
+    commandManager.registerCommand(new CustomEnchantCommand());
 
     getLogger().info(LABEL + " Enabled");
   }
@@ -331,8 +368,14 @@ public final class Main extends JavaPlugin {
 
     // List of all trait types that need event listeners
     String[] listenerTypes = {
-      "pyres_bow", "medkit", "keraunos", "wraith_water", "garrison", // Abilities
-      "soul_quiver", "unbroken", "scavenge" // Passives
+      "pyres_bow",
+      "medkit",
+      "keraunos",
+      "wraith_water",
+      "garrison", // Abilities
+      "soul_quiver",
+      "unbroken",
+      "scavenge" // Passives
     };
 
     for (String type : listenerTypes) {

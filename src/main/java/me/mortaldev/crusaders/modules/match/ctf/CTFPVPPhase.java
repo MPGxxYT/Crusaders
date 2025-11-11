@@ -30,6 +30,7 @@ import org.bukkit.scheduler.BukkitTask;
  */
 public class CTFPVPPhase implements MatchPhase<CTFContext>, ISidebarContext {
 
+  public static final double DISTANCE_TO_CAPTURE = 1.5;
   private final SidebarGroup sidebarGroup = new SidebarGroup(this);
   private final PlaceholderData placeholderData = new PlaceholderData();
   private BukkitTask gameTimerTask;
@@ -343,7 +344,7 @@ public class CTFPVPPhase implements MatchPhase<CTFContext>, ISidebarContext {
 
       // Check if player is within 1 block of their team spawn
       double distance = player.getLocation().distance(teamSpawnLocation);
-      if (distance <= 1.0) {
+      if (distance <= DISTANCE_TO_CAPTURE) {
         // Score!
         handleFlagCapture(player, team, heldFlagTeam, context, flagComp, scoringComp);
       }

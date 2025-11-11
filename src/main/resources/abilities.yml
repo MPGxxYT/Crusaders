@@ -5,3 +5,8 @@ medkit:
 
 wraith-water:
   duration: 5 # time in seconds
+
+keraunos:
+  cooldown: 10 # time in seconds
+  horizontal-strength: 0.8
+  vertical-strength: 1

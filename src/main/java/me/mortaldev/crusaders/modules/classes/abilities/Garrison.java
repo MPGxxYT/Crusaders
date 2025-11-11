@@ -27,6 +27,7 @@ import java.util.Set;
 public class Garrison extends Ability implements Listen {
 
   public static final int AMOUNT = 1;
+  private static final int WALL_SIZE = 3; // 3x3
 
   private static class Singleton {
     private static final Garrison INSTANCE = new Garrison();
@@ -35,8 +36,6 @@ public class Garrison extends Ability implements Listen {
   public static Garrison getInstance() {
     return Singleton.INSTANCE;
   }
-
-  private static final int WALL_SIZE = 3; // 3x3
 
   private Garrison() {}
 

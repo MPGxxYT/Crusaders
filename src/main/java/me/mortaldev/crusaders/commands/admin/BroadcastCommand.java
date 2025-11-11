@@ -1,4 +1,4 @@
-package me.mortaldev.crusaders.commands;
+package me.mortaldev.crusaders.commands.admin;
 
 import co.aikar.commands.BaseCommand;
 import co.aikar.commands.annotation.CommandAlias;
