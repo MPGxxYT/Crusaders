@@ -2,6 +2,7 @@ package me.mortaldev.crusaders.modules.match.ctf;
 
 import me.mortaldev.crusaders.modules.lobby.Lobby;
 import me.mortaldev.crusaders.modules.match.components.*;
+import me.mortaldev.crusaders.modules.match.components.flag.FlagComponent;
 import me.mortaldev.crusaders.modules.match.core.MatchContext;
 
 /**

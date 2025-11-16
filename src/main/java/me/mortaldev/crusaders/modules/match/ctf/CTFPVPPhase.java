@@ -9,6 +9,7 @@ import me.mortaldev.crusaders.configs.components.CapturePointComponentConfig;
 import me.mortaldev.crusaders.configs.components.ScoringComponentConfig;
 import me.mortaldev.crusaders.modules.match.SpectatorCameraManager;
 import me.mortaldev.crusaders.modules.match.components.*;
+import me.mortaldev.crusaders.modules.match.components.flag.FlagComponent;
 import me.mortaldev.crusaders.modules.match.core.MatchPhase;
 import me.mortaldev.crusaders.modules.sidebar.ISidebarContext;
 import me.mortaldev.crusaders.modules.sidebar.Placeholder;

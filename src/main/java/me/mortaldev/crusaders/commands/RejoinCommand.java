@@ -31,7 +31,7 @@ public class RejoinCommand extends BaseCommand {
         .getRejoinData(player)
         .ifPresentOrElse(
             data -> {
-              Lobby lobby = data.getLobby();
+              Lobby lobby = data.lobby();
 
               // Double-check lobby is still valid
               if (lobby.getMatch() == null || lobby.getMatch().isEnded()) {
@@ -42,7 +42,7 @@ public class RejoinCommand extends BaseCommand {
 
               // Rejoin the lobby
               player.sendMessage(TextUtil.format("&aRejoining match..."));
-              lobby.rejoin(player, data.getTeam());
+              lobby.rejoin(player, data.team());
               RejoinManager.getInstance().clearRejoinData(player);
             },
             () -> {

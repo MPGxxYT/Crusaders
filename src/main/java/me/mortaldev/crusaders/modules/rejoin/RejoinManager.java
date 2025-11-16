@@ -7,8 +7,8 @@ import me.mortaldev.crusaders.modules.match.ctf.CTFTeam;
 import org.bukkit.entity.Player;
 
 /**
- * Manages player rejoin data for when players disconnect during active matches.
- * Stores their lobby and team information to allow seamless rejoining.
+ * Manages player rejoin data for when players disconnect during active matches. Stores their lobby
+ * and team information to allow seamless rejoining.
  */
 public class RejoinManager {
 
@@ -94,24 +94,6 @@ public class RejoinManager {
     rejoinData.entrySet().removeIf(entry -> entry.getValue().lobby.equals(lobby));
   }
 
-  /**
-   * Data class to store rejoin information.
-   */
-  public static class RejoinData {
-    private final Lobby lobby;
-    private final CTFTeam team;
-
-    public RejoinData(Lobby lobby, CTFTeam team) {
-      this.lobby = lobby;
-      this.team = team;
-    }
-
-    public Lobby getLobby() {
-      return lobby;
-    }
-
-    public CTFTeam getTeam() {
-      return team;
-    }
-  }
+  /** Data class to store rejoin information. */
+  public record RejoinData(Lobby lobby, CTFTeam team) {}
 }

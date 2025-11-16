@@ -1,10 +1,11 @@
-package me.mortaldev.crusaders.modules.match.components;
+package me.mortaldev.crusaders.modules.match.components.flag;
 
 import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
 import me.mortaldev.crusaders.Main;
 import me.mortaldev.crusaders.configs.components.FlagComponentConfig;
 import me.mortaldev.crusaders.modules.lobby.Lobby;
+import me.mortaldev.crusaders.modules.match.components.TeamComponent;
 import me.mortaldev.crusaders.modules.match.core.AbstractMatchComponent;
 import me.mortaldev.crusaders.modules.match.core.MatchContext;
 import me.mortaldev.crusaders.modules.template.Template;
@@ -50,7 +51,7 @@ public class FlagComponent<
   // Visual effects
   private final Map<T, BlockDisplay> flagDisplays;
   private final Map<T, BukkitTask> flagDisplayTasks;
-  private final Map<T, org.bukkit.entity.TextDisplay> droppedFlagTextDisplays;
+  private final Map<T, TextDisplay> droppedFlagTextDisplays;
 
   // Auto-return mechanics
   private final Map<T, BukkitTask> flagAutoReturnTasks;
@@ -70,6 +71,11 @@ public class FlagComponent<
   private TeamComponent<T, C> teamComponent;
   private FlagPickupCallback<T> pickupCallback;
   private C context;
+
+  // TODO: Possible refactor. Make FLAG it's own object and store it's data there instead of here
+  // This is to reduce clutter and reduce the size of this component.
+  // FlagObject
+  //
 
   public FlagComponent(Class<T> teamClass, FlagComponentConfig config) {
     this.teamClass = teamClass;
@@ -603,7 +609,14 @@ public class FlagComponent<
 
           // Use team color for the sneak radius indicator
           player.spawnParticle(
-              Particle.DUST, circleLoc, 1, 0, 0, 0, 0, new Particle.DustOptions(team.getColor(), 1));
+              Particle.DUST,
+              circleLoc,
+              1,
+              0,
+              0,
+              0,
+              0,
+              new Particle.DustOptions(team.getColor(), 1));
         }
       }
     }

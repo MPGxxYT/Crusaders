@@ -1,7 +1,7 @@
 package me.mortaldev.crusaders.modules.match.ctf;
 
 import me.mortaldev.crusaders.configs.components.TeamComponentConfig;
-import me.mortaldev.crusaders.modules.match.components.FlagComponent;
+import me.mortaldev.crusaders.modules.match.components.flag.FlagComponent;
 import me.mortaldev.crusaders.modules.match.components.TeamComponent;
 import me.mortaldev.crusaders.utils.TextUtil;
 import net.kyori.adventure.text.Component;
