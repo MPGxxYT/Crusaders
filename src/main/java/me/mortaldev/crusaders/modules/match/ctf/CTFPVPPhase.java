@@ -15,6 +15,7 @@ import me.mortaldev.crusaders.modules.sidebar.ISidebarContext;
 import me.mortaldev.crusaders.modules.sidebar.Placeholder;
 import me.mortaldev.crusaders.modules.sidebar.PlaceholderData;
 import me.mortaldev.crusaders.modules.sidebar.SidebarGroup;
+import me.mortaldev.crusaders.modules.spectator.SpectatorManager;
 import me.mortaldev.crusaders.utils.TextUtil;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Location;
@@ -74,7 +75,7 @@ public class CTFPVPPhase implements MatchPhase<CTFContext>, ISidebarContext {
 
     // Wire up spectator check for spawn component
     spawnComp.setSpectatorCheckProvider(
-        player -> spectatorCameraManager != null && spectatorCameraManager.isSpectating(player));
+        player -> SpectatorManager.getInstance().isSpectating(player));
 
     // Wire up game time provider for spawn component
     spawnComp.setGameTimeProvider(() -> elapsedGameTime);
@@ -151,7 +152,20 @@ public class CTFPVPPhase implements MatchPhase<CTFContext>, ISidebarContext {
               teammates.remove(player);
               return teammates;
             },
-            spawnComp::getPlayerSpawnLocation);
+            spawnComp::getPlayerSpawnLocation,
+            player -> {
+              // Get formatted team info for player
+              CTFTeam team = teamComp.getPlayerTeam(player);
+              if (team == null) {
+                return "&7" + player.getName();
+              }
+              return team.getColorCode()
+                  + "&l"
+                  + team.getDisplayName()
+                  + " "
+                  + team.getColorCode()
+                  + player.getName();
+            });
   }
 
   private void setupCapturePoints(
@@ -165,7 +179,7 @@ public class CTFPVPPhase implements MatchPhase<CTFContext>, ISidebarContext {
     captureComp.setPlayerTeamProvider(teamComp::getPlayerTeam);
     captureComp.setTeamPlayersProvider(teamComp::getTeamPlayers);
     captureComp.setSpectatorCheckProvider(
-        player -> spectatorCameraManager != null && spectatorCameraManager.isSpectating(player));
+        player -> SpectatorManager.getInstance().isSpectating(player));
 
     // Create buffs based on config
     List<PotionEffect> buffs = new ArrayList<>();
@@ -321,7 +335,7 @@ public class CTFPVPPhase implements MatchPhase<CTFContext>, ISidebarContext {
 
     for (Player player : teamPlayers) {
       // Skip spectators
-      if (spectatorCameraManager != null && spectatorCameraManager.isSpectating(player)) {
+      if (SpectatorManager.getInstance().isSpectating(player)) {
         continue;
       }
 
@@ -648,11 +662,34 @@ public class CTFPVPPhase implements MatchPhase<CTFContext>, ISidebarContext {
     sidebarGroup.updatePlayer(
         player, Placeholder.PLAYER_TEAM, playerTeam.getColorCode() + playerTeam.getDisplayName());
 
-    // Put player on respawn timer (they rejoin as if they died)
-    spawnComp.handleDeath(player);
+    // Calculate respawn time
+    int respawnTimeSeconds = spawnComp.calculateRespawnDelay();
+    int respawnTimeTicks = respawnTimeSeconds * 20;
+
+    // Start spectating using new SpectatorManager (same as when they die normally)
+    SpectatorManager.getInstance().spectateAsDeadPlayer(player, match, playerTeam, respawnTimeSeconds);
+
+    // Schedule respawn after timer (same as CTFListener death flow)
+    org.bukkit.Bukkit.getScheduler()
+        .scheduleSyncDelayedTask(
+            me.mortaldev.crusaders.Main.getInstance(),
+            () -> {
+              // Stop spectating and respawn
+              org.bukkit.Bukkit.getScheduler()
+                  .scheduleSyncDelayedTask(
+                      me.mortaldev.crusaders.Main.getInstance(),
+                      () -> {
+                        SpectatorManager.getInstance().stopSpectating(player);
+                        spawnComp.respawnPlayer(player);
+                      },
+                      1);
+            },
+            respawnTimeTicks);
 
     Main.debugLog(
-        "Player " + player.getName() + " successfully rejoined PVP phase (on respawn timer)");
+        "Player "
+            + player.getName()
+            + " successfully rejoined PVP phase (on respawn timer with spectator camera)");
   }
 
   // ========== Getters ==========

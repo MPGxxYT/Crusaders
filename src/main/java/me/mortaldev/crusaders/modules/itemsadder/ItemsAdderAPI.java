@@ -5,7 +5,7 @@ import org.bukkit.Material;
 import org.bukkit.inventory.ItemStack;
 
 public class ItemsAdderAPI {
-  private static final String NAMESPACE = "crusaders";
+  public static final String NAMESPACE = "crusaders";
 
   public static ItemStack getCustomStack(String id, ItemStack ifNull) {
     String namespacedId = NAMESPACE + ":" + id;
@@ -29,5 +29,9 @@ public class ItemsAdderAPI {
       return ItemStack.of(Material.AIR);
     }
     return CustomStack.getInstance(namespacedId).getItemStack().clone();
+  }
+
+  public static String getNamespace() {
+    return NAMESPACE;
   }
 }

@@ -6,6 +6,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
 import dev.lone.itemsadder.api.CustomStack;
@@ -303,20 +304,31 @@ public class Lobby implements CRUD.Identifiable, ISidebarContext {
   }
 
   /**
-   * Gets all online players in this lobby. Filters out null values from offline players.
+   * Gets all the player's in the match that are: Online In Lobby World
    *
-   * @return Set of online Player objects
+   * @return Set of online players.
    */
   public Set<Player> getPlayers() {
+    return getPlayers(player -> player.getWorld().equals(getWorld()));
+  }
+
+  /**
+   * Gets all the online players and filters them based on the given Predicate argument.
+   *
+   * @param filter predicate for filtering players
+   * @return Set of filtered online players
+   */
+  public Set<Player> getPlayers(Predicate<Player> filter) {
     return profiles.keySet().stream()
         .map(Bukkit::getPlayer)
         .filter(Objects::nonNull) // Filter out offline players
+        .filter(filter)
         .collect(Collectors.toSet());
   }
 
   /**
-   * Allows a player to rejoin an active match. Skips normal lobby setup and puts them directly
-   * into the match with their original team.
+   * Allows a player to rejoin an active match. Skips normal lobby setup and puts them directly into
+   * the match with their original team.
    *
    * @param player The player rejoining
    * @param team The team they were originally on (can be null)
@@ -331,15 +343,7 @@ public class Lobby implements CRUD.Identifiable, ISidebarContext {
     }
 
     // Get or create profile
-    Profile profile =
-        ProfileManager.getInstance()
-            .getByID(uuid.toString())
-            .orElseGet(
-                () -> {
-                  Profile newProfile = Profile.create(uuid.toString());
-                  ProfileManager.getInstance().add(newProfile);
-                  return newProfile;
-                });
+    Profile profile = ProfileManager.getInstance().getByIDCreate(uuid.toString());
 
     profiles.put(uuid, profile);
 

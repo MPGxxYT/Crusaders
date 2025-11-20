@@ -62,6 +62,9 @@ public class CTFMatch extends Match<CTFContext> {
   private final Map<CTFTeam, List<BlockDisplay>> scoringZoneDisplays = new EnumMap<>(CTFTeam.class);
   private final Map<CTFTeam, BukkitTask> scoringZoneParticleTasks = new EnumMap<>(CTFTeam.class);
 
+  // Track if game outcome has been announced to prevent duplicate messages
+  private boolean outcomeAnnounced = false;
+
   public CTFMatch(Lobby lobby) {
     super(lobby, new CTFContext(lobby));
 
@@ -427,7 +430,7 @@ public class CTFMatch extends Match<CTFContext> {
 
   private void onFlagCaptured(CTFTeam attackingTeam, CTFTeam defendingTeam, Player carrier) {
     hideScoringZone(attackingTeam);
-    flagComponent.clearFlagHolder(defendingTeam);
+    flagComponent.returnFlag(defendingTeam, false, context);
 
     // Play epic capture animation at the capture location
     Location captureLocation = carrier.getLocation();
@@ -451,7 +454,7 @@ public class CTFMatch extends Match<CTFContext> {
     // Play sound for everyone
     lobby.broadcast(Sound.ITEM_GOAT_HORN_SOUND_1, 1, 2);
 
-    flagComponent.setFlagStatus(defendingTeam, FlagComponent.FlagStatus.SAFE);
+    // flagComponent.setFlagStatus(defendingTeam, FlagComponent.FlagStatus.SAFE);
 
     if (!won) {
       // Return flag to base
@@ -468,7 +471,7 @@ public class CTFMatch extends Match<CTFContext> {
       hideScoringZone(playerTeam);
     }
 
-    flagComponent.setFlagStatus(team, FlagComponent.FlagStatus.DROPPED);
+    // flagComponent.setFlagStatus(team, FlagComponent.FlagStatus.DROPPED);
 
     if (currentPhase instanceof CTFPVPPhase ctfpvpPhase) {
       ctfpvpPhase.updateFlagDisplay(flagComponent);
@@ -485,7 +488,7 @@ public class CTFMatch extends Match<CTFContext> {
       showScoringZone(playerTeam, player);
     }
 
-    flagComponent.setFlagStatus(team, FlagComponent.FlagStatus.TAKEN);
+    // flagComponent.setFlagStatus(team, FlagComponent.FlagStatus.TAKEN);
 
     if (currentPhase instanceof CTFPVPPhase ctfpvpPhase) {
       ctfpvpPhase.updateFlagDisplay(flagComponent);
@@ -501,7 +504,7 @@ public class CTFMatch extends Match<CTFContext> {
               .replace("{team}", team.getDisplayName());
       lobby.broadcast(message);
     }
-    flagComponent.setFlagStatus(team, FlagComponent.FlagStatus.SAFE);
+    // flagComponent.setFlagStatus(team, FlagComponent.FlagStatus.SAFE);
 
     if (currentPhase instanceof CTFPVPPhase ctfpvpPhase) {
       ctfpvpPhase.updateFlagDisplay(flagComponent);
@@ -509,10 +512,18 @@ public class CTFMatch extends Match<CTFContext> {
   }
 
   private void onGameDraw() {
-    runEndGameRoutine(() -> lobby.broadcast("&f&lGame Over! " + "&3It's a draw!"));
+    if (outcomeAnnounced) {
+      return; // Prevent duplicate draw announcements
+    }
+    outcomeAnnounced = true;
+    runEndGameRoutine(() -> lobby.broadcast(config.getMessageGameDraw()));
   }
 
   private void onTeamWin(CTFTeam team) {
+    if (outcomeAnnounced) {
+      return; // Prevent duplicate win announcements
+    }
+    outcomeAnnounced = true;
     Main.debugLog("Team " + team.name() + " won the match!");
     String message =
         config
@@ -566,7 +577,7 @@ public class CTFMatch extends Match<CTFContext> {
 
     // Protect flag spawns (2 blocks tall)
     for (CTFTeam team : CTFTeam.values()) {
-      Location flagLoc = flagComponent.getFlagSpawnLocation(team, context);
+      Location flagLoc = flagComponent.getFlag(team).getSpawnLocation();
       if (flagLoc != null) {
         buildingComponent.protectArea(flagLoc, 0.5, 2);
         Main.debugLog("Protected " + team.name() + " flag location");

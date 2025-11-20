@@ -271,6 +271,7 @@ public final class Main extends JavaPlugin {
     getServer().getPluginManager().registerEvents(new GlobalListener(), this);
     getServer().getPluginManager().registerEvents(new MatchListener(), this);
     getServer().getPluginManager().registerEvents(new CTFListener(), this);
+    getServer().getPluginManager().registerEvents(new me.mortaldev.crusaders.modules.spectator.SpectatorListener(), this);
     getServer().getPluginManager().registerEvents(new ButtonManager.GlobalButtonListener(), this);
 
     // Register trait event listeners (registry was initialized earlier)
@@ -344,6 +345,7 @@ public final class Main extends JavaPlugin {
     commandManager.registerCommand(new BroadcastCommand());
     commandManager.registerCommand(new RejoinCommand());
     commandManager.registerCommand(new CustomEnchantCommand());
+    commandManager.registerCommand(new SpectateCommand());
 
     getLogger().info(LABEL + " Enabled");
   }

@@ -189,11 +189,6 @@ public class SpawnComponent<T extends Enum<T>, C extends MatchContext>
       deathCallback.onDeath(player, team);
     }
 
-    // Enable spectator mode during respawn timer
-    if (config.isSpectatorMode()) {
-      player.setGameMode(GameMode.SPECTATOR);
-    }
-
     // Calculate scaled respawn delay
     int respawnDelay = calculateRespawnDelay();
 

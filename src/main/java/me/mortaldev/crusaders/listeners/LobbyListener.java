@@ -3,10 +3,15 @@ package me.mortaldev.crusaders.listeners;
 import me.mortaldev.crusaders.modules.lobby.Lobby;
 import me.mortaldev.crusaders.modules.lobby.LobbyManager;
 import me.mortaldev.crusaders.modules.lobby.LobbyStatus;
+import me.mortaldev.crusaders.modules.match.core.Match;
+import me.mortaldev.crusaders.modules.match.core.MatchPhase;
 import me.mortaldev.crusaders.modules.match.ctf.CTFMatch;
+import me.mortaldev.crusaders.modules.match.ctf.CTFPVPPhase;
 import me.mortaldev.crusaders.modules.match.ctf.CTFTeam;
 import me.mortaldev.crusaders.modules.match.components.TeamComponent;
 import me.mortaldev.crusaders.modules.rejoin.RejoinManager;
+import me.mortaldev.crusaders.modules.spectator.SpectatorManager;
+import me.mortaldev.crusaders.utils.TextUtil;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -59,10 +64,75 @@ public class LobbyListener implements Listener {
         .getLobbyByWorld(toWorld)
         .ifPresent(
             lobby -> {
-              if (!lobby.getPlayers().contains(player)) {
-                lobby.join(player);
+              Match<?> match = lobby.getMatch();
+
+              // Check if player is part of this match by looking at team assignment
+              // This is more reliable than rejoin data which may be cleared early
+              boolean isMatchParticipant = isPlayerInMatch(player, match);
+
+              if (isMatchParticipant) {
+                // Player is part of the match (rejoining or already joined)
+                if (!lobby.getPlayers().contains(player)) {
+                  lobby.join(player);
+                }
+
+                // Delegate to the current phase's rejoin handler if match is active
+                if (match != null && !match.isEnded()) {
+                  MatchPhase<?> currentPhase = match.getCurrentPhase();
+                  if (currentPhase != null) {
+                    // Use raw types to call the generic method
+                    handleRejoinGeneric(currentPhase, player, match);
+                  }
+                }
+              } else {
+                // Player is not part of the match - check if match is active
+                if (lobby.getStatus() == LobbyStatus.ACTIVE && match != null && !match.isEnded()) {
+                  // Start spectating as NON_PARTICIPANT
+                  SpectatorManager.getInstance().spectateAsNonParticipant(player, match);
+                  player.sendMessage(
+                      TextUtil.format(
+                          "&7You are now spectating this match. &eF &7for player menu, &7Shift &7to switch players."));
+                } else {
+                  // Match not active or lobby is open - let them join normally
+                  if (!lobby.getPlayers().contains(player)) {
+                    lobby.join(player);
+                  }
+                }
               }
             });
+  }
+
+  /**
+   * Generic helper to call handlePlayerRejoin on a phase with its matching context type.
+   */
+  @SuppressWarnings({"unchecked", "rawtypes"})
+  private void handleRejoinGeneric(MatchPhase phase, Player player, Match match) {
+    phase.handlePlayerRejoin(player, match.getContext());
+  }
+
+  /**
+   * Checks if a player is a participant in the match by checking team assignment.
+   *
+   * @return true if player is on a team in this match
+   */
+  private boolean isPlayerInMatch(Player player, Match<?> match) {
+    if (match == null) {
+      return false;
+    }
+
+    // For CTF matches, check if player has a team
+    if (match instanceof CTFMatch ctfMatch) {
+      @SuppressWarnings("unchecked")
+      TeamComponent<CTFTeam, ?> teamComponent =
+          (TeamComponent<CTFTeam, ?>) ctfMatch.getContext().getComponent("team").orElse(null);
+      if (teamComponent != null) {
+        return teamComponent.getPlayerTeam(player) != null;
+      }
+    }
+
+    // Add other match types here as needed
+
+    return false;
   }
 
   /**

@@ -360,6 +360,10 @@ public class TeamComponent<T extends Enum<T> & TeamComponent.ITeamData, C extend
     return Collections.emptyMap();
   }
 
+  public Set<T> getTeams() {
+    return teamCache.keySet();
+  }
+
   // ========== Team Data Interface ==========
 
   /**

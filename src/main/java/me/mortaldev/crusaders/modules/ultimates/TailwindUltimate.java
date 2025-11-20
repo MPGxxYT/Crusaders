@@ -3,12 +3,15 @@ package me.mortaldev.crusaders.modules.ultimates;
 import me.mortaldev.crusaders.Main;
 import me.mortaldev.crusaders.modules.lobby.Lobby;
 import me.mortaldev.crusaders.modules.lobby.LobbyManager;
+import me.mortaldev.crusaders.modules.match.SpectatorCameraManager;
 import me.mortaldev.crusaders.modules.match.components.TeamComponent;
+import me.mortaldev.crusaders.modules.match.ctf.CTFPVPPhase;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
+import org.bukkit.World;
 import org.bukkit.entity.Player;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.potion.PotionEffect;
@@ -17,6 +20,7 @@ import org.bukkit.scheduler.BukkitRunnable;
 
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 public class TailwindUltimate extends Ultimate {
 
@@ -28,14 +32,24 @@ public class TailwindUltimate extends Ultimate {
   public void execute(PlayerInteractEvent event) {
     Player player = event.getPlayer();
     Lobby lobby = LobbyManager.getInstance().getLobbyByPlayer(player);
+    World lobbyWorld = lobby.getWorld();
+
     Optional<TeamComponent<?, ?>> teamOptional = lobby.getMatch().getContext().getComponent("team");
     if (teamOptional.isEmpty()) {
       return;
     }
     TeamComponent<?, ?> teamComponent = teamOptional.get();
-    Set<Player> players = teamComponent.getTeamPlayers(player);
 
-    // Play wind activation sound to all players in game
+    // Get spectator manager to filter out dead/spectating players
+    SpectatorCameraManager spectatorManager = getSpectatorManager(lobby);
+
+    // Filter team players to only include alive players in the lobby world
+    Set<Player> players = teamComponent.getTeamPlayers(player).stream()
+        .filter(p -> p.getWorld().equals(lobbyWorld))
+        .filter(p -> spectatorManager == null || !spectatorManager.isSpectating(p))
+        .collect(Collectors.toSet());
+
+    // Play wind activation sound to all players in game (getPlayers() already filters by world)
     for (Player lobbyPlayer : lobby.getPlayers()) {
       lobbyPlayer.playSound(lobbyPlayer.getLocation(), Sound.ENTITY_ENDER_DRAGON_FLAP, 0.8f, 1.6f);
     }
@@ -60,17 +74,18 @@ public class TailwindUltimate extends Ultimate {
       );
 
       // Start wind trail animation
-      startWindTrail(playerIteration, 2 * 20);
+      startWindTrail(playerIteration, 2 * 20, lobbyWorld);
     }
   }
 
-  private void startWindTrail(Player player, int durationTicks) {
+  private void startWindTrail(Player player, int durationTicks, World lobbyWorld) {
     new BukkitRunnable() {
       int ticksElapsed = 0;
 
       @Override
       public void run() {
-        if (ticksElapsed >= durationTicks || !player.isOnline()) {
+        // Cancel if player is offline, not in lobby world, or duration expired
+        if (ticksElapsed >= durationTicks || !player.isOnline() || !player.getWorld().equals(lobbyWorld)) {
           this.cancel(); // Cancel the task
           return;
         }
@@ -103,5 +118,19 @@ public class TailwindUltimate extends Ultimate {
         ticksElapsed += 2;
       }
     }.runTaskTimer(Main.getInstance(), 0L, 2L); // Every 2 ticks for smooth trail
+  }
+
+  /**
+   * Gets the SpectatorCameraManager from the current phase if available.
+   */
+  private SpectatorCameraManager getSpectatorManager(Lobby lobby) {
+    try {
+      if (lobby.getMatch() != null && lobby.getMatch().getCurrentPhase() instanceof CTFPVPPhase phase) {
+        return phase.getSpectatorCameraManager();
+      }
+    } catch (Exception e) {
+      // Silently handle if phase is not CTFPVPPhase
+    }
+    return null;
   }
 }

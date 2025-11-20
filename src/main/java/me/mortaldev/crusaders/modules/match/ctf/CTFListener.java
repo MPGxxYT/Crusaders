@@ -11,6 +11,7 @@ import me.mortaldev.crusaders.modules.lobby.LobbyManager;
 import me.mortaldev.crusaders.modules.match.MatchListener;
 import me.mortaldev.crusaders.modules.match.components.*;
 import me.mortaldev.crusaders.modules.match.components.flag.FlagComponent;
+import me.mortaldev.crusaders.modules.spectator.SpectatorManager;
 import me.mortaldev.crusaders.utils.TextUtil;
 import me.mortaldev.menuapi.GUIManager;
 import net.kyori.adventure.title.Title;
@@ -60,8 +61,7 @@ public class CTFListener implements Listener {
     if (phase == null) {
       return;
     }
-    if (phase.getSpectatorCameraManager() != null
-        && phase.getSpectatorCameraManager().isSpectating(player)) {
+    if (SpectatorManager.getInstance().isSpectating(player)) {
       event.setCancelled(true);
       return;
     }
@@ -178,8 +178,7 @@ public class CTFListener implements Listener {
     }
 
     // Check if player is spectating
-    if (phase.getSpectatorCameraManager() != null
-        && phase.getSpectatorCameraManager().isSpectating(player)) {
+    if (SpectatorManager.getInstance().isSpectating(player)) {
       event.setCancelled(true);
       return;
     }
@@ -217,8 +216,7 @@ public class CTFListener implements Listener {
     }
 
     // Cancel damage to spectators
-    if (phase.getSpectatorCameraManager() != null
-        && phase.getSpectatorCameraManager().isSpectating(victim)) {
+    if (SpectatorManager.getInstance().isSpectating(victim)) {
       event.setCancelled(true);
     }
   }
@@ -240,8 +238,7 @@ public class CTFListener implements Listener {
     }
 
     // Cancel damage to/from spectators
-    if (phase.getSpectatorCameraManager() != null
-        && phase.getSpectatorCameraManager().isSpectating(victim)) {
+    if (SpectatorManager.getInstance().isSpectating(victim)) {
       event.setCancelled(true);
       return;
     }
@@ -257,9 +254,7 @@ public class CTFListener implements Listener {
     }
 
     // Check if attacker is spectating
-    if (attacker != null
-        && phase.getSpectatorCameraManager() != null
-        && phase.getSpectatorCameraManager().isSpectating(attacker)) {
+    if (attacker != null && SpectatorManager.getInstance().isSpectating(attacker)) {
       event.setCancelled(true);
       return;
     }
@@ -387,71 +382,34 @@ public class CTFListener implements Listener {
       int respawnTimeSeconds = spawnComponent.calculateRespawnDelay();
       int respawnTimeTicks = respawnTimeSeconds * 20; // Convert to ticks
 
-      // Start spectator camera mode
-      pvpPhase.getSpectatorCameraManager().startSpectating(player, respawnTimeSeconds);
+      // Get player's team for spectator restrictions
+      CTFTeam playerTeam = match.getTeamComponent().getPlayerTeam(player);
+
+      // Start spectator mode as DEAD_PLAYER (restricted to teammates)
+      SpectatorManager.getInstance()
+          .spectateAsDeadPlayer(player, match, playerTeam, respawnTimeSeconds);
+
+      // Teleport to spawn location
       Location playerSpawnLocation = spawnComponent.getPlayerSpawnLocation(player);
       player.teleport(playerSpawnLocation);
 
+      // Schedule respawn
       Bukkit.getScheduler()
           .scheduleSyncDelayedTask(
               Main.getInstance(),
               () -> {
-                // Stop spectating
+                // Stop spectating and respawn
                 Bukkit.getScheduler()
                     .scheduleSyncDelayedTask(
                         Main.getInstance(),
                         () -> {
                           match.getDamageComponent().clearDamage(player);
-                          pvpPhase.getSpectatorCameraManager().stopSpectating(player);
+                          SpectatorManager.getInstance().stopSpectating(player);
                           match.getSpawnComponent().respawnPlayer(player);
                         },
                         1);
               },
               respawnTimeTicks);
-    }
-  }
-
-  // ========== Spectator Controls ==========
-
-  @EventHandler
-  public void onPlayerSneak(PlayerToggleSneakEvent event) {
-    Player player = event.getPlayer();
-    CTFMatch match = getCTFMatch(player);
-    if (match == null) {
-      return;
-    }
-
-    CTFPVPPhase phase = getCurrentPVPPhase(match);
-    if (phase == null) {
-      return;
-    }
-
-    // Switch spectate target when sneaking
-    if (event.isSneaking()
-        && phase.getSpectatorCameraManager() != null
-        && phase.getSpectatorCameraManager().isSpectating(player)) {
-      phase.getSpectatorCameraManager().switchToNextTeammate(player);
-    }
-  }
-
-  @EventHandler
-  public void onSwapHands(PlayerSwapHandItemsEvent event) {
-    Player player = event.getPlayer();
-    CTFMatch match = getCTFMatch(player);
-    if (match == null) {
-      return;
-    }
-
-    CTFPVPPhase phase = getCurrentPVPPhase(match);
-    if (phase == null) {
-      return;
-    }
-
-    // Open class selector when pressing F while spectating
-    if (phase.getSpectatorCameraManager() != null
-        && phase.getSpectatorCameraManager().isSpectating(player)) {
-      event.setCancelled(true);
-      GUIManager.getInstance().openGUI(new ClassSelectionMenu(), player);
     }
   }
 

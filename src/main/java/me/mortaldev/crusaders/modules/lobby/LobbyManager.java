@@ -77,7 +77,7 @@ public class LobbyManager {
     return itemStack.build();
   }
 
-  private Material getMaterialByStatus(LobbyStatus status) {
+  public Material getMaterialByStatus(LobbyStatus status) {
     return switch (status) {
       case LOADING -> Material.GRAY_STAINED_GLASS_PANE;
       case OPEN -> Material.LIME_STAINED_GLASS_PANE;

@@ -4,8 +4,6 @@ import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
 import me.mortaldev.crusaders.Main;
-import me.mortaldev.crusaders.modules.classes.Classes;
-import me.mortaldev.crusaders.modules.classes.ClassesManager;
 import me.mortaldev.crusaders.modules.classes.LoadoutItem;
 import me.mortaldev.crusaders.modules.classes.trait.Listen;
 import me.mortaldev.crusaders.modules.classes.trait.Passive;
@@ -129,7 +127,6 @@ public class SoulQuiver extends Passive implements Listen {
 
   @Override
   public void cleanup(Lobby lobby) {
-    // Remove all players from this lobby from the active players set
     for (Player player : lobby.getPlayers()) {
       activePlayers.remove(player.getUniqueId());
     }

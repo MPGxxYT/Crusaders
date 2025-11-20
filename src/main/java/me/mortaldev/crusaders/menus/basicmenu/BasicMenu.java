@@ -185,12 +185,12 @@ public abstract class BasicMenu<T> extends InventoryGUI {
   private <E extends Enum<E> & MenuData.IDisplayName> void applySingleFilter(
       Set<T> dataToFilter, EnumFilter<T, E> filter) {
     menuData
-        .getEnumFilter(filter.getFilterId())
+        .getEnumFilter(filter.filterId())
         .ifPresent(
             filterValue -> {
               dataToFilter.removeIf(
                   data -> {
-                    E dataValue = filter.getDataExtractor().apply(data);
+                    E dataValue = filter.dataExtractor().apply(data);
                     return dataValue != null && !dataValue.equals(filterValue);
                   });
             });
@@ -689,20 +689,20 @@ public abstract class BasicMenu<T> extends InventoryGUI {
   private void addCollapsedFilterLore(ItemStackHelper.Builder builder, EnumFilter<T, ?> filter) {
     String currentSetting =
         menuData
-            .getEnumFilter(filter.getFilterId())
+            .getEnumFilter(filter.filterId())
             .map(val -> ((MenuData.IDisplayName) val).getDisplayName())
             .orElse("All");
-    builder.addLore("&7  " + filter.getFilterName() + ": &f" + currentSetting);
+    builder.addLore("&7  " + filter.filterName() + ": &f" + currentSetting);
   }
 
   /** Adds the lore for an expanded (active) filter, showing all its options. */
   private <E extends Enum<E> & MenuData.IDisplayName> void addExpandedFilterLore(
       ItemStackHelper.Builder builder, EnumFilter<T, E> filter) {
 
-    Optional<Enum<?>> currentFilterValue = menuData.getEnumFilter(filter.getFilterId());
+    Optional<Enum<?>> currentFilterValue = menuData.getEnumFilter(filter.filterId());
     builder.addLore(
         "&f > "
-            + filter.getFilterName()
+            + filter.filterName()
             + ": "
             + (currentFilterValue.isEmpty()
                 ? "All"
@@ -716,7 +716,7 @@ public abstract class BasicMenu<T> extends InventoryGUI {
     }
 
     // Enum options
-    for (E enumValue : filter.getEnumClass().getEnumConstants()) {
+    for (E enumValue : filter.enumClass().getEnumConstants()) {
       if (currentFilterValue.isPresent() && currentFilterValue.get().equals(enumValue)) {
         builder.addLore("  &f > &l" + enumValue.getDisplayName());
       } else {
@@ -728,14 +728,14 @@ public abstract class BasicMenu<T> extends InventoryGUI {
   /** Helper method to cycle through the values of the currently active filter. */
   private <E extends Enum<E> & MenuData.IDisplayName> void cycleActiveFilterValue(
       EnumFilter<T, E> filter) {
-    E[] enumValues = filter.getEnumClass().getEnumConstants();
+    E[] enumValues = filter.enumClass().getEnumConstants();
     if (enumValues.length == 0) return;
 
-    Optional<Enum<?>> currentFilterValue = menuData.getEnumFilter(filter.getFilterId());
+    Optional<Enum<?>> currentFilterValue = menuData.getEnumFilter(filter.filterId());
 
     if (currentFilterValue.isEmpty()) {
       // If current is "All", cycle to the first enum value
-      menuData.setEnumFilter(filter.getFilterId(), enumValues[0]);
+      menuData.setEnumFilter(filter.filterId(), enumValues[0]);
     } else {
       // Find the index of the current value in the array of all possible values.
       int currentIndex = -1;
@@ -747,10 +747,10 @@ public abstract class BasicMenu<T> extends InventoryGUI {
       }
       if (currentIndex == -1 || currentIndex == enumValues.length - 1) {
         // If it's the last enum value, cycle back to "All"
-        menuData.getEnumFilters().remove(filter.getFilterId());
+        menuData.getEnumFilters().remove(filter.filterId());
       } else {
         // Cycle to the next enum value
-        menuData.setEnumFilter(filter.getFilterId(), enumValues[currentIndex + 1]);
+        menuData.setEnumFilter(filter.filterId(), enumValues[currentIndex + 1]);
       }
     }
   }

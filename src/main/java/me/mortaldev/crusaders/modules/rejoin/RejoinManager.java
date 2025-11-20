@@ -26,6 +26,10 @@ public class RejoinManager {
     // Private constructor for singleton
   }
 
+  public boolean hasRejoinData(Player player) {
+    return rejoinData.contains(player.getUniqueId());
+  }
+
   /**
    * Tracks a player's disconnect from an active match.
    *

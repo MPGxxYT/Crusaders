@@ -5,16 +5,20 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.stream.Collectors;
 import me.mortaldev.crusaders.Main;
 import me.mortaldev.crusaders.modules.lobby.Lobby;
 import me.mortaldev.crusaders.modules.lobby.LobbyManager;
+import me.mortaldev.crusaders.modules.match.SpectatorCameraManager;
 import me.mortaldev.crusaders.modules.match.components.TeamComponent;
 import me.mortaldev.crusaders.modules.match.ctf.CTFMatch;
+import me.mortaldev.crusaders.modules.match.ctf.CTFPVPPhase;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
+import org.bukkit.World;
 import org.bukkit.entity.Player;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.potion.PotionEffect;
@@ -39,14 +43,24 @@ public class GuardiansBlessingUltimate extends Ultimate {
   public void execute(PlayerInteractEvent event) {
     Player player = event.getPlayer();
     Lobby lobby = LobbyManager.getInstance().getLobbyByPlayer(player);
+    World lobbyWorld = lobby.getWorld();
+
     Optional<TeamComponent<?, ?>> teamOptional = lobby.getMatch().getContext().getComponent("team");
     if (teamOptional.isEmpty()) {
       return;
     }
     TeamComponent<?, ?> teamComponent = teamOptional.get();
-    Set<Player> players = teamComponent.getTeamPlayers(player);
 
-    // Play activation sound to all players in game - heavenly/protective sound
+    // Get spectator manager to filter out dead/spectating players
+    SpectatorCameraManager spectatorManager = getSpectatorManager(lobby);
+
+    // Filter team players to only include alive players in the lobby world
+    Set<Player> players = teamComponent.getTeamPlayers(player).stream()
+        .filter(p -> p.getWorld().equals(lobbyWorld))
+        .filter(p -> spectatorManager == null || !spectatorManager.isSpectating(p))
+        .collect(Collectors.toSet());
+
+    // Play activation sound to all players in game (getPlayers() already filters by world)
     for (Player lobbyPlayer : lobby.getPlayers()) {
       lobbyPlayer.playSound(lobbyPlayer.getLocation(), Sound.BLOCK_BELL_USE, 1.0f, 1.5f);
     }
@@ -81,11 +95,11 @@ public class GuardiansBlessingUltimate extends Ultimate {
       );
 
       // Start protective aura animation
-      startBlessingAura(playerIteration);
+      startBlessingAura(playerIteration, lobbyWorld);
     }
   }
 
-  private void startBlessingAura(Player player) {
+  private void startBlessingAura(Player player, World lobbyWorld) {
     UUID playerId = player.getUniqueId();
 
     // Cancel existing animation if present (prevent stacking)
@@ -100,8 +114,10 @@ public class GuardiansBlessingUltimate extends Ultimate {
 
       @Override
       public void run() {
-        // Stop if player is offline or doesn't have absorption effect
-        if (!player.isOnline() || !player.hasPotionEffect(PotionEffectType.ABSORPTION)) {
+        // Stop if player is offline, not in lobby world, or doesn't have absorption effect
+        if (!player.isOnline()
+            || !player.getWorld().equals(lobbyWorld)
+            || !player.hasPotionEffect(PotionEffectType.ABSORPTION)) {
           activeAnimations.remove(playerId);
           this.cancel(); // Cancel the task
           return;
@@ -138,5 +154,19 @@ public class GuardiansBlessingUltimate extends Ultimate {
 
     // Track the task
     activeAnimations.put(playerId, task);
+  }
+
+  /**
+   * Gets the SpectatorCameraManager from the current phase if available.
+   */
+  private SpectatorCameraManager getSpectatorManager(Lobby lobby) {
+    try {
+      if (lobby.getMatch() != null && lobby.getMatch().getCurrentPhase() instanceof CTFPVPPhase phase) {
+        return phase.getSpectatorCameraManager();
+      }
+    } catch (Exception e) {
+      // Silently handle if phase is not CTFPVPPhase
+    }
+    return null;
   }
 }

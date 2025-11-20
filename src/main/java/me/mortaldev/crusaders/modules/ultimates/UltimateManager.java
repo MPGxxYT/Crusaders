@@ -116,7 +116,7 @@ public class UltimateManager {
    * <p>Called during plugin startup to populate the ultimate registry.
    */
   public void init() {
-    ultimates.add(new ZuesWrathUltimate());
+    ultimates.add(new ZeusWrathUltimate());
     ultimates.add(new BerserkerUltimate());
     ultimates.add(new AntiGravityUltimate());
     ultimates.add(new CurseOfBurdenUltimate());

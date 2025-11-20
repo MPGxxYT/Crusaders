@@ -33,6 +33,7 @@ public class SpectatorCameraManager {
   private final ProtocolManager protocolManager;
   private final Function<Player, Set<Player>> teammateProvider;
   private final Function<Player, Location> spawnProvider;
+  private final Function<Player, String> teamInfoProvider;
 
   // Maps dead player UUID -> current spectated target
   private final Map<UUID, Player> spectatorTargets = new ConcurrentHashMap<>();
@@ -57,14 +58,19 @@ public class SpectatorCameraManager {
    * @param teammateProvider Function that returns a set of teammates for a given player (excluding
    *     the player themselves)
    * @param spawnProvider Function that returns the spawn location for a player
+   * @param teamInfoProvider Function that returns formatted team info for a player in the format
+   *     "{TeamColor}&l{TeamDisplayName} {TeamColor}{PlayerName}" (nullable - returns
+   *     "&7{PlayerName}" if no team)
    */
   public SpectatorCameraManager(
       Lobby lobby,
       Function<Player, Set<Player>> teammateProvider,
-      Function<Player, Location> spawnProvider) {
+      Function<Player, Location> spawnProvider,
+      Function<Player, String> teamInfoProvider) {
     this.lobby = lobby;
     this.teammateProvider = teammateProvider;
     this.spawnProvider = spawnProvider;
+    this.teamInfoProvider = teamInfoProvider;
     this.protocolManager = ProtocolLibrary.getProtocolManager();
   }
 
@@ -84,6 +90,8 @@ public class SpectatorCameraManager {
       long respawnTimeMillis = System.currentTimeMillis() + (respawnTimeSeconds * 1000L);
       respawnTimes.put(deadPlayer.getUniqueId(), respawnTimeMillis);
 
+      Main.debugLog("Starting spectating for " + deadPlayer.getName() + " with respawn time: " + respawnTimeSeconds + "s");
+
       // Get alive teammates
       Set<Player> teammates = teammateProvider.apply(deadPlayer);
       if (teammates == null) {
@@ -91,8 +99,11 @@ public class SpectatorCameraManager {
       }
       teammates.remove(deadPlayer);
 
+      Main.debugLog("Teammates available for " + deadPlayer.getName() + ": " + teammates.size());
+
       if (teammates.isEmpty()) {
         // No teammates to spectate, use fallback mode
+        Main.debugLog("No teammates found, using fallback mode for " + deadPlayer.getName());
         startFallbackMode(deadPlayer);
         return;
       }
@@ -127,6 +138,7 @@ public class SpectatorCameraManager {
       spectatorTargets.put(deadPlayer.getUniqueId(), target);
 
       // Start action bar task
+      Main.debugLog("Starting regular action bar task (with respawn timer) for " + deadPlayer.getName());
       startActionBarTask(deadPlayer);
 
       // Start update task to handle target changes (if target dies, switch to next teammate)
@@ -279,9 +291,18 @@ public class SpectatorCameraManager {
             long timeLeft = respawnTime - System.currentTimeMillis();
             int secondsLeft = Math.max(0, (int) (timeLeft / 1000));
 
+            // Get spectated player info
+            Player target = spectatorTargets.get(spectatorId);
+            String spectatingInfo = "";
+            if (target != null && target.isOnline()) {
+              String teamInfo = getPlayerTeamInfo(target);
+              spectatingInfo = "&7Spectating: " + teamInfo + " &8| ";
+            }
+
             // Build action bar message
             String message =
-                "&7Press &eF &7to change class &8| &7Shift to switch view &8| &eRespawning in &6"
+                spectatingInfo
+                    + "&7Press &eF &7to change class &8| &7Shift to switch view &8| &eRespawning in &6"
                     + secondsLeft
                     + "s";
             Component actionBar = TextUtil.format(message);
@@ -449,5 +470,138 @@ public class SpectatorCameraManager {
   /** Checks if a player is in fallback mode. */
   public boolean isInFallbackMode(Player player) {
     return player != null && fallbackMode.contains(player.getUniqueId());
+  }
+
+  /**
+   * Checks if a spectating player has a respawn timer (i.e., they're a dead player, not a
+   * non-participant spectator).
+   *
+   * @param player The player to check
+   * @return true if the player is spectating with a respawn timer
+   */
+  public boolean hasRespawnTimer(Player player) {
+    return player != null && respawnTimes.containsKey(player.getUniqueId());
+  }
+
+  /**
+   * Starts spectating mode for a non-participant (no respawn timer). Allows spectating any player
+   * in the lobby.
+   *
+   * @param spectator The player who wants to spectate
+   */
+  public void startNonParticipantSpectating(Player spectator) {
+    if (spectator == null || !spectator.isOnline()) {
+      return;
+    }
+
+    try {
+      // Get all alive players in the lobby
+      Set<Player> alivePlayers =
+          lobby.getPlayers().stream()
+              .filter(p -> !isSpectating(p))
+              .collect(java.util.stream.Collectors.toSet());
+
+      if (alivePlayers.isEmpty()) {
+        // No one to spectate, use fallback mode
+        startFallbackMode(spectator);
+        return;
+      }
+
+      // Pick first alive player
+      Player target = alivePlayers.iterator().next();
+
+      // Save current held slot
+      previousHeldSlots.put(spectator.getUniqueId(), spectator.getInventory().getHeldItemSlot());
+
+      // Clear inventory
+      spectator.getInventory().clear();
+
+      // Lock hotbar to slot 4
+      spectator.getInventory().setHeldItemSlot(4);
+
+      // Set to survival mode with flight
+      spectator.setGameMode(GameMode.SURVIVAL);
+      spectator.setAllowFlight(true);
+      spectator.setFlying(true);
+
+      // Add invisibility effect to hide hand
+      spectator.addPotionEffect(
+          new PotionEffect(
+              PotionEffectType.INVISIBILITY, Integer.MAX_VALUE, 0, false, false, false));
+
+      // Hide from all players
+      lobby.getPlayers().forEach(p -> p.hidePlayer(Main.getInstance(), spectator));
+
+      // Lock camera to target
+      lockCameraToTarget(spectator, target);
+      spectatorTargets.put(spectator.getUniqueId(), target);
+
+      // Start action bar task (no respawn time for non-participants)
+      Main.debugLog("Starting non-participant action bar task (no respawn timer) for " + spectator.getName());
+      startNonParticipantActionBarTask(spectator);
+
+      // Start update task to handle target changes
+      startUpdateTask(spectator);
+
+    } catch (Exception e) {
+      Main.severe(
+          "Error starting non-participant spectator mode for "
+              + spectator.getName()
+              + ", using fallback");
+      e.printStackTrace();
+      startFallbackMode(spectator);
+    }
+  }
+
+  /** Starts a task to display action bar messages to non-participant spectators. */
+  private void startNonParticipantActionBarTask(Player spectator) {
+    UUID spectatorId = spectator.getUniqueId();
+
+    BukkitTask task =
+        new BukkitRunnable() {
+          @Override
+          public void run() {
+            if (!spectator.isOnline() || !isSpectating(spectator)) {
+              this.cancel();
+              actionBarTasks.remove(spectatorId);
+              return;
+            }
+
+            Player target = spectatorTargets.get(spectatorId);
+            if (target == null || !target.isOnline()) {
+              this.cancel();
+              actionBarTasks.remove(spectatorId);
+              return;
+            }
+
+            // Get target's team info if they're in a match
+            String teamInfo = getPlayerTeamInfo(target);
+
+            // Build action bar message
+            String message =
+                "&7Spectating: " + teamInfo + " &8| &7Shift to switch view";
+            Component actionBar = TextUtil.format(message);
+            spectator.sendActionBar(actionBar);
+          }
+        }.runTaskTimer(Main.getInstance(), 0L, 10L); // Update every 0.5 seconds
+
+    actionBarTasks.put(spectatorId, task);
+  }
+
+  /**
+   * Gets formatted team info for a player using the team info provider.
+   *
+   * @param player The player to get team info for
+   * @return Formatted string like "{TeamColor}&l{TeamDisplayName} {TeamColor}{Player}"
+   */
+  private String getPlayerTeamInfo(Player player) {
+    if (teamInfoProvider != null) {
+      String teamInfo = teamInfoProvider.apply(player);
+      if (teamInfo != null && !teamInfo.isEmpty()) {
+        return teamInfo;
+      }
+    }
+    // Fallback if no team info provider or it returns null
+    return "&7" + player.getName();
   }
 }

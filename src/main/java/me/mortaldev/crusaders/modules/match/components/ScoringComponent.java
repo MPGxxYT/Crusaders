@@ -49,13 +49,8 @@ public class ScoringComponent<T extends Enum<T>, C extends MatchContext> extends
 
   @Override
   public void end(C context) {
-    // Determine winner if game ends naturally
-    T winner = getTeamWithHighestScore();
-    if (winner != null && winCallback != null) {
-      winCallback.onWin(winner);
-    } else if (winner == null && config.isAllowDraw() && drawCallback != null) {
-      drawCallback.onDraw();
-    }
+    // Win/draw callbacks are handled when scores are added or when match explicitly ends
+    // Do not call callbacks here to avoid duplicate messages
   }
 
   @Override

@@ -14,11 +14,7 @@ import me.mortaldev.crusaders.modules.classes.trait.Listen;
 import me.mortaldev.crusaders.modules.lobby.Lobby;
 import me.mortaldev.crusaders.modules.lobby.LobbyManager;
 import me.mortaldev.crusaders.utils.ItemStackHelper;
-import org.bukkit.Bukkit;
-import org.bukkit.Location;
-import org.bukkit.Material;
-import org.bukkit.Particle;
-import org.bukkit.Sound;
+import org.bukkit.*;
 import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.Arrow;
 import org.bukkit.entity.Player;
@@ -26,7 +22,6 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.entity.EntityShootBowEvent;
 import org.bukkit.event.entity.ProjectileHitEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
-import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.scheduler.BukkitTask;
@@ -101,7 +96,13 @@ public class PyresBow extends Ability implements Listen {
 
   @Override
   public void cleanup(Lobby lobby) {
-    lobbyActivePlayers.remove(lobby);
+    for (UUID uuid : lobbyActivePlayers.remove(lobby)) {
+      Player player = Bukkit.getPlayer(uuid);
+      if (player == null) {
+        continue;
+      }
+      stopReadyIndicator(player);
+    }
     lobbyShotCount.remove(lobby);
     Main.log("PyresBow: Cleaned up lobby data for " + lobby.getId());
   }
@@ -184,44 +185,56 @@ public class PyresBow extends Ability implements Listen {
     // Clean up tracked arrow
     allArrows.remove(arrow.getUniqueId());
 
-    // Auto-delete the arrow when it lands (delay slightly so particles can finish)
-    Bukkit.getScheduler().runTaskLater(Main.getInstance(), arrow::remove, 1L);
+    // Auto-delete the arrow after 3 seconds (arrows are already non-pickupable)
+    Bukkit.getScheduler().runTaskLater(Main.getInstance(), arrow::remove, 60L); // 3 seconds = 60 ticks
   }
 
   /**
-   * Shows a subtle indicator that the next shot will be a fire arrow.
-   * Displays small flame particles above the player and plays a subtle sound.
+   * Shows a subtle indicator that the next shot will be a fire arrow. Displays small flame
+   * particles above the player and plays a subtle sound.
    */
   private void playReadyIndicator(Player player) {
+    // Verify player is in a lobby and in the lobby world
+    Lobby lobby = LobbyManager.getInstance().getLobbyByPlayer(player);
+    if (lobby == null || !player.getWorld().equals(lobby.getWorld())) {
+      return;
+    }
+
     // Spawn subtle flame particles above player's head
     Location particleLoc = player.getLocation().add(0, 2.5, 0);
-    player.getWorld().spawnParticle(
-        Particle.FLAME,
-        particleLoc,
-        5,
-        0.2,
-        0.1,
-        0.2,
-        0.01
-    );
+    player.getWorld().spawnParticle(Particle.FLAME, particleLoc, 5, 0.2, 0.1, 0.2, 0.01);
 
     // Play subtle fire charge sound
     player.playSound(player.getLocation(), Sound.BLOCK_FIRE_AMBIENT, 0.4f, 1.6f);
   }
 
   /**
-   * Creates a fire trail effect behind the arrow as it flies.
-   * Spawns fire & smoke particles, and occasionally places fire blocks that disappear after 2 seconds.
+   * Creates a fire trail effect behind the arrow as it flies. Spawns fire & smoke particles, and
+   * occasionally places fire blocks that disappear after 2 seconds.
    */
   private void startFireTrail(Arrow arrow) {
+    // Get the lobby world where the arrow was shot
+    Player shooter = (Player) arrow.getShooter();
+    if (shooter == null) {
+      return;
+    }
+    Lobby lobby = LobbyManager.getInstance().getLobbyByPlayer(shooter);
+    if (lobby == null) {
+      return;
+    }
+    final World lobbyWorld = lobby.getWorld();
+
     new BukkitRunnable() {
       int tick = 0;
       int distanceTraveled = 0;
 
       @Override
       public void run() {
-        // Stop if arrow is dead, on ground, or no longer tracked
-        if (arrow.isDead() || arrow.isOnGround() || !fireArrows.contains(arrow.getUniqueId())) {
+        // Stop if arrow is dead, on ground, not in lobby world, or no longer tracked
+        if (arrow.isDead()
+            || arrow.isOnGround()
+            || !arrow.getWorld().equals(lobbyWorld)
+            || !fireArrows.contains(arrow.getUniqueId())) {
           this.cancel();
           return;
         }
@@ -252,7 +265,8 @@ public class PyresBow extends Ability implements Listen {
   }
 
   /**
-   * Places a fire block at the given location (with slight randomness) and removes it after 2 seconds.
+   * Places a fire block at the given location (with slight randomness) and removes it after 2
+   * seconds.
    */
   private void placeTempFire(Location arrowLoc) {
     // Add slight random offset to make it not perfectly linear
@@ -296,37 +310,45 @@ public class PyresBow extends Ability implements Listen {
   }
 
   /**
-   * Starts a continuous ready indicator animation for the player.
-   * Shows flame particles and plays sound every 20 ticks until the fire arrow is shot.
+   * Starts a continuous ready indicator animation for the player. Shows flame particles and plays
+   * sound every 20 ticks until the fire arrow is shot.
    */
   private void startReadyIndicator(Player player) {
     UUID playerId = player.getUniqueId();
+
+    // Get lobby world for validation
+    Lobby lobby = LobbyManager.getInstance().getLobbyByPlayer(player);
+    if (lobby == null) {
+      return;
+    }
+    final World lobbyWorld = lobby.getWorld();
 
     // Cancel any existing indicator task
     stopReadyIndicator(player);
 
     // Create repeating task for indicator
-    BukkitTask task = Bukkit.getScheduler().runTaskTimer(
-        Main.getInstance(),
-        () -> {
-          if (!player.isOnline()) {
-            stopReadyIndicator(player);
-            return;
-          }
+    BukkitTask task =
+        Bukkit.getScheduler()
+            .runTaskTimer(
+                Main.getInstance(),
+                () -> {
+                  // Cancel if player is offline or not in lobby world
+                  if (!player.isOnline() || !player.getWorld().equals(lobbyWorld)) {
+                    stopReadyIndicator(player);
+                    return;
+                  }
 
-          // Play the indicator animation and sound
-          playReadyIndicator(player);
-        },
-        0L,
-        20L // Every second
-    );
+                  // Play the indicator animation and sound
+                  playReadyIndicator(player);
+                },
+                0L,
+                20L // Every second
+                );
 
     readyIndicatorTasks.put(playerId, task);
   }
 
-  /**
-   * Stops the ready indicator animation for a player.
-   */
+  /** Stops the ready indicator animation for a player. */
   private void stopReadyIndicator(Player player) {
     UUID playerId = player.getUniqueId();
     BukkitTask task = readyIndicatorTasks.remove(playerId);
@@ -347,8 +369,10 @@ public class PyresBow extends Ability implements Listen {
 
   @Override
   public LoadoutItem getLoadoutItem() {
-    ItemStack bow = ItemStackHelper.builder(Material.BOW)
-            .hideComponents(DataComponentTypes.ENCHANTMENTS).build();
+    ItemStack bow =
+        ItemStackHelper.builder(Material.BOW)
+            .hideComponents(DataComponentTypes.ENCHANTMENTS)
+            .build();
     bow.addUnsafeEnchantment(Enchantment.POWER, 1);
     bow.addUnsafeEnchantment(Enchantment.PUNCH, 1);
     bow.addUnsafeEnchantment(Enchantment.SHARPNESS, 2);
