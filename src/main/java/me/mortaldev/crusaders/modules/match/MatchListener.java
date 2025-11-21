@@ -31,6 +31,11 @@ public class MatchListener implements Listener {
           add(Material.DEAD_BUSH);
           add(Material.WATER);
           add(Material.LAVA);
+          add(Material.FERN);
+          add(Material.SHORT_DRY_GRASS);
+          add(Material.TALL_DRY_GRASS);
+          add(Material.TALL_SEAGRASS);
+          add(Material.SEAGRASS);
           addAll(Tag.FLOWERS.getValues());
           addAll(Tag.SMALL_FLOWERS.getValues());
           addAll(Tag.BUTTONS.getValues());
@@ -103,7 +108,8 @@ public class MatchListener implements Listener {
 
     Match<?> match = lobby.getMatch();
     // Check if this is a CTF match with an active PVP phase
-    if (match instanceof CTFMatch ctfMatch && ctfMatch.getCurrentPhase() instanceof CTFPVPPhase pvpPhase) {
+    if (match instanceof CTFMatch ctfMatch
+        && ctfMatch.getCurrentPhase() instanceof CTFPVPPhase pvpPhase) {
       ctfMatch.getFlagComponent().dropFlag(player);
     }
   }
@@ -118,7 +124,8 @@ public class MatchListener implements Listener {
 
     Match<?> match = lobby.getMatch();
     // Check if this is a CTF match with an active PVP phase
-    if (match instanceof CTFMatch ctfMatch && ctfMatch.getCurrentPhase() instanceof CTFPVPPhase pvpPhase) {
+    if (match instanceof CTFMatch ctfMatch
+        && ctfMatch.getCurrentPhase() instanceof CTFPVPPhase pvpPhase) {
       ctfMatch.getFlagComponent().dropFlag(player);
     }
   }

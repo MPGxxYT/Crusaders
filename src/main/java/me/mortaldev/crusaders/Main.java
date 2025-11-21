@@ -28,6 +28,7 @@ import me.mortaldev.crudapi.loading.CRUDRegistry;
 import me.mortaldev.crusaders.commands.*;
 import me.mortaldev.crusaders.commands.admin.BroadcastCommand;
 import me.mortaldev.crusaders.commands.admin.CustomEnchantCommand;
+import me.mortaldev.crusaders.commands.admin.HoloCommand;
 import me.mortaldev.crusaders.commands.admin.TagCheckCommand;
 import me.mortaldev.crusaders.commands.admin.TestCommand;
 import me.mortaldev.crusaders.commands.message.MessageCommand;
@@ -49,6 +50,9 @@ import me.mortaldev.crusaders.modules.classes.trait.TraitRegistry;
 import me.mortaldev.crusaders.modules.lobby.LobbyManager;
 import me.mortaldev.crusaders.modules.maps.Map;
 import me.mortaldev.crusaders.modules.maps.MapManager;
+import me.mortaldev.crusaders.modules.holos.Hologram;
+import me.mortaldev.crusaders.modules.holos.HologramListener;
+import me.mortaldev.crusaders.modules.holos.HologramManager;
 import me.mortaldev.crusaders.modules.match.MatchListener;
 import me.mortaldev.crusaders.modules.match.ctf.CTFListener;
 import me.mortaldev.crusaders.modules.spawn.SpawnManager;
@@ -273,6 +277,7 @@ public final class Main extends JavaPlugin {
     getServer().getPluginManager().registerEvents(new CTFListener(), this);
     getServer().getPluginManager().registerEvents(new me.mortaldev.crusaders.modules.spectator.SpectatorListener(), this);
     getServer().getPluginManager().registerEvents(new ButtonManager.GlobalButtonListener(), this);
+    getServer().getPluginManager().registerEvents(new HologramListener(), this);
 
     // Register trait event listeners (registry was initialized earlier)
     registerListeners();
@@ -280,6 +285,7 @@ public final class Main extends JavaPlugin {
     SpawnManager.getInstance().init();
     LobbyManager.getInstance().init();
     UltimateManager.getInstance().init();
+    HologramManager.getInstance().respawnPersistent();
 
     // Start world time and weather controller
     startWorldController();
@@ -307,6 +313,18 @@ public final class Main extends JavaPlugin {
                 .collect(Collectors.toList()));
     completions.registerCompletion(
         "allPlayers", c -> Bukkit.getOnlinePlayers().stream().map(Player::getName).toList());
+    completions.registerCompletion(
+        "holograms",
+        c ->
+            HologramManager.getInstance().getAllActive().stream()
+                .map(Hologram::getId)
+                .collect(Collectors.toList()));
+    completions.registerCompletion(
+        "billboards",
+        c -> Arrays.asList("FIXED", "VERTICAL", "HORIZONTAL", "CENTER"));
+    completions.registerCompletion(
+        "hologramTypes",
+        c -> Arrays.asList("text", "image", "button", "buttonimage", "row"));
     completions.registerCompletion(
         "enchantment",
         c ->
@@ -346,6 +364,7 @@ public final class Main extends JavaPlugin {
     commandManager.registerCommand(new RejoinCommand());
     commandManager.registerCommand(new CustomEnchantCommand());
     commandManager.registerCommand(new SpectateCommand());
+    commandManager.registerCommand(new HoloCommand());
 
     getLogger().info(LABEL + " Enabled");
   }
@@ -358,6 +377,8 @@ public final class Main extends JavaPlugin {
   public void onDisable() {
     getLogger().info(LABEL + " Disabled");
     LobbyManager.getInstance().closeAllLobbies();
+    // Despawn holograms but don't remove from manager (preserves persistent files)
+    HologramManager.getInstance().despawnAll(false);
   }
 
   /**

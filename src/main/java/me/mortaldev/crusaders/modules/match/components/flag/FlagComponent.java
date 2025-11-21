@@ -361,6 +361,7 @@ public class FlagComponent<
     this.returnCallback = callback;
   }
 
+  @Deprecated
   public void setFlagLocation(T team, Location loc) {
     // Deprecated - location is managed by FlagObject
     Main.warn("setFlagLocation is deprecated - location is managed internally");
@@ -499,7 +500,7 @@ public class FlagComponent<
    * @param context The match context
    * @return The flag spawn location
    */
-  private Location getFlagSpawnLocation(T team, MatchContext context) {
+  public Location getFlagSpawnLocation(T team, MatchContext context) {
     Lobby lobby = context.getLobby();
     World world = lobby.getWorld();
     Template template = lobby.getMap().getTemplate();

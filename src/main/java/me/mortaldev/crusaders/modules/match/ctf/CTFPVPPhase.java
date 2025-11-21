@@ -7,6 +7,10 @@ import me.mortaldev.crusaders.configs.PhaseConfig;
 import me.mortaldev.crusaders.configs.SidebarConfig;
 import me.mortaldev.crusaders.configs.components.CapturePointComponentConfig;
 import me.mortaldev.crusaders.configs.components.ScoringComponentConfig;
+import me.mortaldev.crusaders.modules.holos.Hologram;
+import me.mortaldev.crusaders.modules.holos.HologramElement;
+import me.mortaldev.crusaders.modules.holos.HologramManager;
+import me.mortaldev.crusaders.modules.holos.HologramRow;
 import me.mortaldev.crusaders.modules.match.SpectatorCameraManager;
 import me.mortaldev.crusaders.modules.match.components.*;
 import me.mortaldev.crusaders.modules.match.components.flag.FlagComponent;
@@ -357,8 +361,17 @@ public class CTFPVPPhase implements MatchPhase<CTFContext>, ISidebarContext {
         continue;
       }
 
+      Location playerLocation = player.getLocation();
+
+      // Check if both locations are in the same world
+      if (playerLocation.getWorld() == null
+          || teamSpawnLocation.getWorld() == null
+          || !playerLocation.getWorld().equals(teamSpawnLocation.getWorld())) {
+        continue;
+      }
+
       // Check if player is within 1 block of their team spawn
-      double distance = player.getLocation().distance(teamSpawnLocation);
+      double distance = playerLocation.distance(teamSpawnLocation);
       if (distance <= DISTANCE_TO_CAPTURE) {
         // Score!
         handleFlagCapture(player, team, heldFlagTeam, context, flagComp, scoringComp);
@@ -484,24 +497,8 @@ public class CTFPVPPhase implements MatchPhase<CTFContext>, ISidebarContext {
   }
 
   private void handleTimeUp(CTFContext context) {
-    ScoringComponent<CTFTeam, CTFContext> scoringComp = context.getScoringComponent();
-    if (scoringComp == null) {
-      Main.warn("ScoringComponent not found when time expired");
-      return;
-    }
-
-    CTFTeam winner = scoringComp.getTeamWithHighestScore();
-    if (winner != null) {
-      // Highest score wins
-      String message = ctfConfig.getMessageTeamWin().replace("{team}", winner.getDisplayName());
-      context.getLobby().broadcast(message);
-    } else if (scoringComp.isTied()) {
-      // Draw
-      String message = ctfConfig.getMessageGameDraw();
-      context.getLobby().broadcast(message);
-    }
-
-    // End the match
+    // End the match - decideOutcome() in CTFMatch.end() will handle
+    // announcing the winner/draw and giving rewards
     context
         .getData("match")
         .ifPresent(
@@ -530,6 +527,9 @@ public class CTFPVPPhase implements MatchPhase<CTFContext>, ISidebarContext {
     CapturePoint<CTFTeam, CTFContext> capturePoint1 = captureComp.getCapturePoint("capturePoint1");
     CapturePoint<CTFTeam, CTFContext> capturePoint2 = captureComp.getCapturePoint("capturePoint2");
 
+    updateCapturePointHologram(captureComp, capturePoint1);
+    updateCapturePointHologram(captureComp, capturePoint2);
+
     String status1 = getCapturePointStatusString(capturePoint1);
     String status2 = getCapturePointStatusString(capturePoint2);
 
@@ -537,6 +537,21 @@ public class CTFPVPPhase implements MatchPhase<CTFContext>, ISidebarContext {
     placeholderData.updateData(Placeholder.CAPTURE_POINT_STATUS_2, status2);
     sidebarGroup.updateAll(Placeholder.CAPTURE_POINT_STATUS_1, status1);
     sidebarGroup.updateAll(Placeholder.CAPTURE_POINT_STATUS_2, status2);
+  }
+
+  private static void updateCapturePointHologram(
+      CapturePointComponent<CTFTeam, CTFContext> captureComp,
+      CapturePoint<CTFTeam, CTFContext> point) {
+    CTFTeam controllingTeam = point.getControllingTeam();
+    String teamName = "neutral";
+    if (controllingTeam != null) {
+      teamName = controllingTeam.getDisplayName().toLowerCase();
+    }
+    Main.debugLog(point.getBuffNameFormatted() + "_perk_" + teamName);
+    Hologram hologram = captureComp.getHologramByPoint(point);
+    Main.debugLog(hologram.getId());
+    hologram.setRow(0, HologramRow.image(point.getBuffNameFormatted() + "_perk_" + teamName));
+    HologramManager.getInstance().refresh(hologram);
   }
 
   private String getCapturePointStatusString(CapturePoint<CTFTeam, CTFContext> point) {
@@ -667,7 +682,8 @@ public class CTFPVPPhase implements MatchPhase<CTFContext>, ISidebarContext {
     int respawnTimeTicks = respawnTimeSeconds * 20;
 
     // Start spectating using new SpectatorManager (same as when they die normally)
-    SpectatorManager.getInstance().spectateAsDeadPlayer(player, match, playerTeam, respawnTimeSeconds);
+    SpectatorManager.getInstance()
+        .spectateAsDeadPlayer(player, match, playerTeam, respawnTimeSeconds);
 
     // Schedule respawn after timer (same as CTFListener death flow)
     org.bukkit.Bukkit.getScheduler()

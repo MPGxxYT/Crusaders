@@ -5,7 +5,6 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import me.mortaldev.crusaders.Main;
-import me.mortaldev.crusaders.menus.classes.ClassSelectionMenu;
 import me.mortaldev.crusaders.modules.lobby.Lobby;
 import me.mortaldev.crusaders.modules.lobby.LobbyManager;
 import me.mortaldev.crusaders.modules.match.MatchListener;
@@ -13,7 +12,6 @@ import me.mortaldev.crusaders.modules.match.components.*;
 import me.mortaldev.crusaders.modules.match.components.flag.FlagComponent;
 import me.mortaldev.crusaders.modules.spectator.SpectatorManager;
 import me.mortaldev.crusaders.utils.TextUtil;
-import me.mortaldev.menuapi.GUIManager;
 import net.kyori.adventure.title.Title;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
@@ -30,8 +28,6 @@ import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityPickupItemEvent;
 import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
-import org.bukkit.event.player.PlayerSwapHandItemsEvent;
-import org.bukkit.event.player.PlayerToggleSneakEvent;
 
 /**
  * Component-based CTF event listener. Delegates all game logic to components and focuses on event
@@ -106,6 +102,9 @@ public class CTFListener implements Listener {
     } else {
       // Handle flag placement
       if (event.getAction() == Action.RIGHT_CLICK_BLOCK) {
+        if (MatchListener.DESTRUCTIBLE_DECORATION.contains(clickedBlock.getType())) {
+          event.setCancelled(true);
+        }
         handleFlagPlacement(player, clickedBlock, event.getBlockFace(), match, flagComp);
       }
     }
@@ -431,22 +430,27 @@ public class CTFListener implements Listener {
   }
 
   private Location filterPlacementLocation(BlockFace blockFace, Block clickedBlock) {
-    // Check if clicked block is destructible decoration
-    for (Material material : MatchListener.DESTRUCTIBLE_DECORATION) {
-      if (clickedBlock.getType() == material) {
-        Block blockBelow = clickedBlock.getRelative(BlockFace.DOWN);
-        if (blockBelow.getType().isSolid() && !clickedBlock.isLiquid()) {
-          return clickedBlock.getLocation();
-        }
+
+    // Check if clicked block is destructible decoration (tall grass, etc.)
+    if (MatchListener.DESTRUCTIBLE_DECORATION.contains(clickedBlock.getType())) {
+      // For tall grass and similar, find the bottom block
+      Block placementBlock = findBottomOfDecoration(clickedBlock);
+      if (hasTwoBlockClearance(placementBlock)) {
+        return placementBlock.getLocation();
       }
+      return null;
     }
 
-    // Clicked top of block - need 2 blocks clearance
+    // Clicked top of block
     if (blockFace == BlockFace.UP) {
       Block placementBlock = clickedBlock.getRelative(BlockFace.UP);
-      Block blockAbovePlacement = placementBlock.getRelative(BlockFace.UP);
 
-      if (isBlockClear(placementBlock) && isBlockClear(blockAbovePlacement)) {
+      // If the block above is destructible decoration, place at that location
+      if (MatchListener.DESTRUCTIBLE_DECORATION.contains(placementBlock.getType())) {
+        placementBlock = findBottomOfDecoration(placementBlock);
+      }
+
+      if (hasTwoBlockClearance(placementBlock)) {
         return placementBlock.getLocation();
       }
       return null;
@@ -466,10 +470,12 @@ public class CTFListener implements Listener {
     }
 
     // Check if target is destructible decoration
-    for (Material material : MatchListener.DESTRUCTIBLE_DECORATION) {
-      if (targetBlock.getType() == material) {
+    if (MatchListener.DESTRUCTIBLE_DECORATION.contains(targetBlock.getType())) {
+      targetBlock = findBottomOfDecoration(targetBlock);
+      if (hasTwoBlockClearance(targetBlock)) {
         return targetBlock.getLocation();
       }
+      return null;
     }
 
     // Can't place inside solid blocks
@@ -477,9 +483,56 @@ public class CTFListener implements Listener {
       return null;
     }
 
-    return targetBlock.getLocation();
+    // Check for 2 block clearance
+    if (hasTwoBlockClearance(targetBlock)) {
+      return targetBlock.getLocation();
+    }
+
+    return null;
   }
 
+  /**
+   * Finds the bottom block of a multi-block decoration (like tall grass).
+   * If the block below is also a destructible decoration, returns that instead.
+   */
+  private Block findBottomOfDecoration(Block block) {
+    Block below = block.getRelative(BlockFace.DOWN);
+
+    // Keep going down while we find destructible decorations
+    while (MatchListener.DESTRUCTIBLE_DECORATION.contains(below.getType())) {
+      block = below;
+      below = block.getRelative(BlockFace.DOWN);
+    }
+
+    return block;
+  }
+
+  /**
+   * Checks if there is 2 blocks of clearance at the given location.
+   * The placement block and the block above it must both be clear.
+   */
+  private boolean hasTwoBlockClearance(Block placementBlock) {
+    Block blockAbove = placementBlock.getRelative(BlockFace.UP);
+    Block blockBelow = placementBlock.getRelative(BlockFace.DOWN);
+
+    // Need solid block below
+    if (!blockBelow.getType().isSolid()) {
+      return false;
+    }
+
+    // Both placement block and block above must be clear
+    return isBlockClear(placementBlock) && isBlockClear(blockAbove);
+  }
+
+  /**
+   * Checks if the block is:
+   *  ~ AIR
+   *  ~ Of the MatchListener.DESTRUCTIBLE_DECORATION
+   *  ~ NOT LIQUID
+   *
+   * @param block the block to check
+   * @return if the block is clear
+   */
   private boolean isBlockClear(Block block) {
     if (block.isLiquid()) {
       return false;

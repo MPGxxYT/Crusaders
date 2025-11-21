@@ -25,6 +25,7 @@ import me.mortaldev.crusaders.modules.match.core.Match;
 import me.mortaldev.crusaders.modules.match.ctf.CTFTeam;
 import me.mortaldev.crusaders.modules.profile.Profile;
 import me.mortaldev.crusaders.modules.profile.ProfileManager;
+import me.mortaldev.crusaders.modules.rejoin.RejoinManager;
 import me.mortaldev.crusaders.modules.sidebar.*;
 import me.mortaldev.crusaders.modules.spawn.SpawnManager;
 import me.mortaldev.crusaders.utils.ItemStackHelper;
@@ -494,13 +495,14 @@ public class Lobby implements CRUD.Identifiable, ISidebarContext {
   }
 
   public void startMatch() {
+    shutdownScheduler(); // precaution
     LobbyManager.getInstance().cancelDeleteTimer(this);
     status = LobbyStatus.ACTIVE;
 
     // Clear rejoin data for all players joining this new match
     // (they're committing to a new game)
     for (Player player : getPlayers()) {
-      me.mortaldev.crusaders.modules.rejoin.RejoinManager.getInstance().clearRejoinData(player);
+      RejoinManager.getInstance().clearRejoinData(player);
     }
 
     match = gamemode.createMatch(this);

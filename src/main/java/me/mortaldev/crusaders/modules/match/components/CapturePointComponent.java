@@ -7,6 +7,9 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 import me.mortaldev.crusaders.Main;
 import me.mortaldev.crusaders.configs.components.CapturePointComponentConfig;
+import me.mortaldev.crusaders.modules.holos.HoloAPI;
+import me.mortaldev.crusaders.modules.holos.Hologram;
+import me.mortaldev.crusaders.modules.holos.HologramManager;
 import me.mortaldev.crusaders.modules.match.core.AbstractMatchComponent;
 import me.mortaldev.crusaders.modules.match.core.MatchContext;
 import org.bukkit.*;
@@ -28,6 +31,7 @@ public class CapturePointComponent<T extends Enum<T>, C extends MatchContext>
   private final CapturePointComponentConfig config;
   private final Map<String, CapturePoint<T, C>> capturePoints = new ConcurrentHashMap<>();
   private BukkitTask updateTask;
+  private final HashMap<CapturePoint<T, C>, Hologram> holograms = new HashMap<>();
 
   // Team data providers
   private Function<T, Color> teamColorProvider;
@@ -44,6 +48,14 @@ public class CapturePointComponent<T extends Enum<T>, C extends MatchContext>
   public CapturePointComponent(Class<T> teamClass, CapturePointComponentConfig config) {
     this.teamClass = teamClass;
     this.config = config;
+  }
+
+  public HashMap<CapturePoint<T, C>, Hologram> getHolograms() {
+    return holograms;
+  }
+
+  public Hologram getHologramByPoint(CapturePoint<T, C> point) {
+    return holograms.get(point);
   }
 
   @Override
@@ -83,11 +95,22 @@ public class CapturePointComponent<T extends Enum<T>, C extends MatchContext>
     // Cleanup all capture points
     for (CapturePoint<T, C> point : capturePoints.values()) {
       point.cleanup();
+      Hologram remove = holograms.remove(point);
+      if (remove != null) {
+        HoloAPI.despawn(remove);
+      }
     }
   }
 
   @Override
   public void cleanup(C context) {
+    for (CapturePoint<T, C> point : capturePoints.values()) {
+      point.cleanup();
+      Hologram remove = holograms.remove(point);
+      if (remove != null) {
+        HoloAPI.despawn(remove);
+      }
+    }
     capturePoints.clear();
   }
 
@@ -119,6 +142,15 @@ public class CapturePointComponent<T extends Enum<T>, C extends MatchContext>
     point.setClearCallback(clearCallback);
 
     capturePoints.put(id, point);
+    Location holoCenter = center.clone().toCenterLocation().add(0, 5, 0);
+    Hologram hologram =
+        HoloAPI.create(center.getWorld().getName() + "_capture_point_" + point.getId())
+            .at(holoCenter)
+            .addImage(point.getBuffNameFormatted() + "_perk_neutral")
+            .scale(1.5f)
+            .build();
+    HologramManager.getInstance().spawn(hologram);
+    holograms.put(point, hologram);
     Main.debugLog(
         "Registered capture point '"
             + id

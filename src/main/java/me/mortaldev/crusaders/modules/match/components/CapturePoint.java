@@ -746,10 +746,15 @@ public class CapturePoint<T extends Enum<T>, C extends MatchContext> {
     }
   }
 
+
+
   // ========== Getters and Setters ==========
 
   public String getBuffName() {
     return StringUtils.capitalizeFirstLetter(getBuff().getType().getKey().value().toLowerCase().replace("_", " "));
+  }
+  public String getBuffNameFormatted() {
+    return getBuff().getType().getKey().value().toLowerCase();
   }
 
   public String getId() {

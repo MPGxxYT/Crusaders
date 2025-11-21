@@ -49,6 +49,36 @@ public class CrusaderCommand extends BaseCommand {
     GUIManager.getInstance().openGUI(new LobbiesMenu(new MenuData()), player);
   }
 
+
+
+  @Subcommand("startMatch")
+  @CommandCompletion("@nothing")
+  @Description("Force starts your match when in the lobby.")
+  public void startMatch(Player player) {
+    Lobby lobby = LobbyManager.getInstance().getLobbyByPlayer(player);
+    if (lobby == null) {
+      return;
+    }
+    if (lobby.getMatch() != null) {
+      return;
+    }
+    lobby.startMatch();
+  }
+
+  @Subcommand("nextPhase")
+  @CommandCompletion("@nothing")
+  @Description("Ends the current phase and starts the next phase of your current lobby.")
+  public void nextPhase(Player player) {
+    Lobby lobby = LobbyManager.getInstance().getLobbyByPlayer(player);
+    if (lobby == null) {
+      return;
+    }
+    if (lobby.getMatch() == null) {
+      return;
+    }
+    lobby.getMatch().nextPhase();
+  }
+
   @Subcommand("forceLobby")
   @Syntax("<map>")
   @CommandCompletion("@maps @nothing")

@@ -187,14 +187,14 @@ public class CTFMatch extends Match<CTFContext> {
 
   /** Loads flag and spawn locations from the lobby map template. */
   private void loadLocationsFromTemplate() {
-    // Load flag locations
-    Location redFlagLoc =
-        lobby.getMap().getTemplate().getPointWithWorld("redFlag", lobby.getWorld()).getLocation();
-    Location blueFlagLoc =
-        lobby.getMap().getTemplate().getPointWithWorld("blueFlag", lobby.getWorld()).getLocation();
-
-    flagComponent.setFlagLocation(CTFTeam.RED, redFlagLoc);
-    flagComponent.setFlagLocation(CTFTeam.BLUE, blueFlagLoc);
+    // Load flag locations !! DEPRECATED HANDLED INTERNALLY
+//    Location redFlagLoc =
+//        lobby.getMap().getTemplate().getPointWithWorld("redFlag", lobby.getWorld()).getLocation();
+//    Location blueFlagLoc =
+//        lobby.getMap().getTemplate().getPointWithWorld("blueFlag", lobby.getWorld()).getLocation();
+//
+//    flagComponent.setFlagLocation(CTFTeam.RED, redFlagLoc);
+//    flagComponent.setFlagLocation(CTFTeam.BLUE, blueFlagLoc);
 
     // Load spawn locations
     Location redSpawnLoc =
