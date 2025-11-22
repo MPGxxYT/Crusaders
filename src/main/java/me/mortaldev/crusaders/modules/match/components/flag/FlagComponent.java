@@ -7,6 +7,7 @@ import me.mortaldev.crusaders.modules.lobby.Lobby;
 import me.mortaldev.crusaders.modules.match.components.TeamComponent;
 import me.mortaldev.crusaders.modules.match.core.AbstractMatchComponent;
 import me.mortaldev.crusaders.modules.match.core.MatchContext;
+import me.mortaldev.crusaders.modules.spectator.SpectatorManager;
 import me.mortaldev.crusaders.modules.template.Template;
 import me.mortaldev.crusaders.modules.template.TemplatePoint;
 import org.bukkit.*;
@@ -174,6 +175,14 @@ public class FlagComponent<
     if (pickupCallback != null) {
       pickupCallback.onFlagPickedUp(team, player);
     }
+  }
+
+  public Location getLastSafeLocation(Player player) {
+    FlagCarrier flagCarrier = carriers.get(player.getUniqueId());
+    if (flagCarrier == null) {
+      return player.getLocation();
+    }
+    return flagCarrier.getLastSafeLocation();
   }
 
   /**
@@ -449,6 +458,11 @@ public class FlagComponent<
               for (Player player : world.getPlayers()) {
                 FlagCarrier carrier = carriers.get(player.getUniqueId());
 
+                // Prevent spectators from returning flag
+                if (SpectatorManager.getInstance().isSpectating(player)) {
+                  continue;
+                }
+
                 // Handle players who stopped sneaking or moved away
                 if (!player.isOnline()
                     || !player.isSneaking()
@@ -479,7 +493,8 @@ public class FlagComponent<
                       team.getColor(),
                       animator,
                       () -> {
-                        // Only return if flag is still dropped (prevents return if picked up during sneak)
+                        // Only return if flag is still dropped (prevents return if picked up during
+                        // sneak)
                         if (flag.isDropped()) {
                           returnFlag(team, true, context);
                         }

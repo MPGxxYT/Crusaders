@@ -2,8 +2,10 @@ package me.mortaldev.crusaders.modules.profile;
 
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonProperty;
-import java.util.function.Consumer;
 import me.mortaldev.crudapi.CRUD;
+import me.mortaldev.crusaders.modules.Gamemode;
+import me.mortaldev.crusaders.modules.profile.stats.StatHolder;
+import me.mortaldev.crusaders.modules.profile.stats.StatType;
 
 public class Profile implements CRUD.Identifiable {
   private final String uuid;
@@ -24,7 +26,7 @@ public class Profile implements CRUD.Identifiable {
   public static Profile create(String uuid) {
     Profile profile = new Profile(uuid, new StatsContainer());
     profile.setClassesID("speedster");
-    profile.setUltimateID("zues_wrath");
+    profile.setUltimateID("zeus_wrath");
     profile.setLevel(0);
     profile.setExperienceProgress(0);
     profile.setCoins(0);
@@ -95,8 +97,16 @@ public class Profile implements CRUD.Identifiable {
     return stats;
   }
 
-  public void editStats(Consumer<StatsContainer> stats) {
-    stats.accept(this.stats);
+  public StatHolder getStats(Gamemode gamemode) {
+    return stats.get(gamemode);
+  }
+
+  public void addStat(Gamemode gamemode, StatType type, Number amount) {
+    stats.add(gamemode, type, amount);
+  }
+
+  public void incrementStat(Gamemode gamemode, StatType type) {
+    stats.increment(gamemode, type);
   }
 
   @Override

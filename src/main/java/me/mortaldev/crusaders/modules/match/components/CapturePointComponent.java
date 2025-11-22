@@ -142,12 +142,12 @@ public class CapturePointComponent<T extends Enum<T>, C extends MatchContext>
     point.setClearCallback(clearCallback);
 
     capturePoints.put(id, point);
-    Location holoCenter = center.clone().toCenterLocation().add(0, 5, 0);
+    Location holoCenter = center.clone().toCenterLocation().add(0, 1+7, 0);
     Hologram hologram =
         HoloAPI.create(center.getWorld().getName() + "_capture_point_" + point.getId())
             .at(holoCenter)
             .addImage(point.getBuffNameFormatted() + "_perk_neutral")
-            .scale(1.5f)
+            .scale(3f)
             .build();
     HologramManager.getInstance().spawn(hologram);
     holograms.put(point, hologram);

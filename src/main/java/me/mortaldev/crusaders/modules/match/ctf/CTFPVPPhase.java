@@ -14,6 +14,7 @@ import me.mortaldev.crusaders.modules.holos.HologramRow;
 import me.mortaldev.crusaders.modules.match.SpectatorCameraManager;
 import me.mortaldev.crusaders.modules.match.components.*;
 import me.mortaldev.crusaders.modules.match.components.flag.FlagComponent;
+import me.mortaldev.crusaders.modules.profile.stats.StatType;
 import me.mortaldev.crusaders.modules.match.core.MatchPhase;
 import me.mortaldev.crusaders.modules.sidebar.ISidebarContext;
 import me.mortaldev.crusaders.modules.sidebar.Placeholder;
@@ -466,13 +467,21 @@ public class CTFPVPPhase implements MatchPhase<CTFContext>, ISidebarContext {
     placeholderData.updateData(Placeholder.UPDATING_MESSAGE, "&7" + timeRemaining + " second(s)");
     sidebarGroup.updateAll(Placeholder.UPDATING_MESSAGE, "&7" + timeRemaining + " second(s)");
 
+    // Get match stats component
+    MatchStatsComponent<CTFContext> statsComp = context.getMatchStatsComponent();
+
     // Update all players
     for (Player player : context.getLobby().getPlayers()) {
+      // Get player's K/D/A
+      int kills = statsComp != null ? statsComp.getInt(player, StatType.KILLS) : 0;
+      int deaths = statsComp != null ? statsComp.getInt(player, StatType.DEATHS) : 0;
+      int assists = statsComp != null ? statsComp.getInt(player, StatType.ASSISTS) : 0;
 
-      // Tab footer
+      // Tab footer with K/D/A
       player.sendPlayerListFooter(
           TextUtil.format(
               "&8&m                    &r\n"
+                  + "&fK: &a" + kills + "  &fD: &c" + deaths + "  &fA: &e" + assists + "\n"
                   + colorCode
                   + "&lGame Time: "
                   + timeDisplay

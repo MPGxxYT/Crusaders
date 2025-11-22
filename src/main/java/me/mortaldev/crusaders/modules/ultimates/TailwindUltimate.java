@@ -55,8 +55,52 @@ public class TailwindUltimate extends Ultimate {
     }
 
     for (Player playerIteration : players) {
-      PotionEffect potionEffect = new PotionEffect(PotionEffectType.SPEED, 2 * 20, 4, false, false);
+      // Save existing speed effect to restore after Tailwind expires
+      PotionEffect existingSpeed = playerIteration.getPotionEffect(PotionEffectType.SPEED);
+
+      int duration = 2 * 20;
+      PotionEffect potionEffect = new PotionEffect(PotionEffectType.SPEED, duration, 4, false, false);
       playerIteration.addPotionEffect(potionEffect);
+
+      // Schedule restoration of original speed effect after Tailwind expires
+      if (existingSpeed != null) {
+        // Determine the base amplifier (without capture point stacking)
+        // If the effect has a finite duration (<= 60s), it's likely a capture point buff stacked on a base
+        // The base is amplifier - 1 with infinite duration
+        // If it's already infinite, it's the base passive itself
+        final int baseAmplifier;
+        if (existingSpeed.getDuration() <= 20 * 60 && existingSpeed.getAmplifier() > 0) {
+          // This is a stacked effect (capture point on top of passive)
+          // Restore just the base passive, capture point will re-apply
+          baseAmplifier = existingSpeed.getAmplifier() - 1;
+        } else {
+          // This is the base effect (infinite duration or no stacking)
+          baseAmplifier = existingSpeed.getAmplifier();
+        }
+
+        Bukkit.getScheduler().runTaskLater(Main.getInstance(), () -> {
+          if (!playerIteration.isOnline() || !playerIteration.getWorld().equals(lobbyWorld)) {
+            return;
+          }
+
+          // Only restore if the current effect is gone or has low duration remaining
+          // (meaning Tailwind expired and wasn't refreshed by another source)
+          PotionEffect currentSpeed = playerIteration.getPotionEffect(PotionEffectType.SPEED);
+          if (currentSpeed == null || (currentSpeed.getDuration() < 20 && currentSpeed.getAmplifier() == 4)) {
+            // Restore the base passive with infinite duration
+            // The capture point system will re-apply its buff on the next cycle
+            PotionEffect restoredEffect = new PotionEffect(
+                PotionEffectType.SPEED,
+                Integer.MAX_VALUE,
+                baseAmplifier,
+                false,
+                false,
+                true
+            );
+            playerIteration.addPotionEffect(restoredEffect);
+          }
+        }, duration + 1);
+      }
 
       // Play individual whoosh sound
       playerIteration.playSound(playerIteration.getLocation(), Sound.ENTITY_PLAYER_ATTACK_SWEEP, 0.7f, 1.5f);

@@ -14,11 +14,13 @@ import me.mortaldev.crusaders.modules.classes.trait.Passive;
 import me.mortaldev.crusaders.modules.lobby.Lobby;
 import me.mortaldev.crusaders.modules.lobby.LobbyManager;
 import me.mortaldev.crusaders.modules.lobby.LobbyStatus;
+import me.mortaldev.crusaders.modules.Gamemode;
 import me.mortaldev.crusaders.modules.match.components.*;
 import me.mortaldev.crusaders.modules.match.components.flag.FlagComponent;
 import me.mortaldev.crusaders.modules.match.core.Match;
 import me.mortaldev.crusaders.modules.profile.Profile;
 import me.mortaldev.crusaders.modules.profile.ProfileManager;
+import me.mortaldev.crusaders.modules.profile.stats.StatType;
 import me.mortaldev.crusaders.modules.template.Template;
 import me.mortaldev.crusaders.modules.ultimates.UltimateManager;
 import me.mortaldev.crusaders.utils.InventoryOrganizer;
@@ -52,6 +54,7 @@ public class CTFMatch extends Match<CTFContext> {
   private UltimateComponent<CTFContext> ultimateComponent;
   private CapturePointComponent<CTFTeam, CTFContext> capturePointComponent;
   private DamageComponent<CTFContext> damageComponent;
+  private MatchStatsComponent<CTFContext> matchStatsComponent;
 
   private final CTFConfig config;
 
@@ -81,7 +84,11 @@ public class CTFMatch extends Match<CTFContext> {
 
   /** Initializes all components with their respective configurations. */
   private void initializeComponents() {
-    // 1. Damage Tracker Component
+    // 1. Match Stats Component
+    matchStatsComponent = new MatchStatsComponent<>(Gamemode.CTF);
+    addComponent(matchStatsComponent);
+
+    // 2. Damage Tracker Component
     damageComponent = new DamageComponent<>();
     addComponent(damageComponent);
 
@@ -269,6 +276,10 @@ public class CTFMatch extends Match<CTFContext> {
 
       // Track that this class is now equipped for this player
       equippedClasses.put(player.getUniqueId(), classes);
+
+      // Track class for stats
+      matchStatsComponent.setPlayerClass(player, classes.getId());
+
       Main.debugLog("Equipped " + classes.getName() + " for " + player.getName());
     } catch (Exception e) {
       Main.severe("Error equipping class for player " + player.getName());
@@ -432,6 +443,9 @@ public class CTFMatch extends Match<CTFContext> {
     hideScoringZone(attackingTeam);
     flagComponent.returnFlag(defendingTeam, false, context);
 
+    // Record flag capture stat
+    matchStatsComponent.recordFlagCapture(carrier);
+
     // Play epic capture animation at the capture location
     Location captureLocation = carrier.getLocation();
     FlagCaptureAnimation captureAnimation =
@@ -481,6 +495,9 @@ public class CTFMatch extends Match<CTFContext> {
   private void onFlagPickedUp(CTFTeam team, Player player) {
     lobby.broadcast(player.getLocation(), Sound.ENTITY_ENDER_DRAGON_FLAP, 0.75f, 0.8f);
 
+    // Record flag taken stat
+    matchStatsComponent.recordFlagTaken(player);
+
     // Show scoring zone for the player's team when they pick up enemy flag
     CTFTeam playerTeam = teamComponent.getPlayerTeam(player);
     if (playerTeam != null && playerTeam != team) {
@@ -516,26 +533,44 @@ public class CTFMatch extends Match<CTFContext> {
       return; // Prevent duplicate draw announcements
     }
     outcomeAnnounced = true;
+
+    // Record games played for all players (no win/loss on draw)
+    for (Player player : lobby.getPlayers()) {
+      matchStatsComponent.increment(player, StatType.GAMES_PLAYED);
+    }
+
     runEndGameRoutine(() -> lobby.broadcast(config.getMessageGameDraw()));
   }
 
-  private void onTeamWin(CTFTeam team) {
+  private void onTeamWin(CTFTeam winningTeam) {
     if (outcomeAnnounced) {
       return; // Prevent duplicate win announcements
     }
     outcomeAnnounced = true;
-    Main.debugLog("Team " + team.name() + " won the match!");
+    Main.debugLog("Team " + winningTeam.name() + " won the match!");
+
+    // Record wins and losses for all players
+    for (CTFTeam team : CTFTeam.values()) {
+      for (Player player : teamComponent.getTeamPlayers(team)) {
+        if (team == winningTeam) {
+          matchStatsComponent.recordWin(player);
+        } else {
+          matchStatsComponent.recordLoss(player);
+        }
+      }
+    }
+
     String message =
         config
             .getMessageTeamWin()
-            .replace("{team_color}", team.getColorCode())
-            .replace("{team}", team.getDisplayName());
+            .replace("{team_color}", winningTeam.getColorCode())
+            .replace("{team}", winningTeam.getDisplayName());
     ScoringComponentConfig scoringConfig = ScoringComponentConfig.getInstance();
     runEndGameRoutine(
         () -> {
           lobby.broadcast(message);
           getTeamComponent()
-              .getTeamPlayers(team)
+              .getTeamPlayers(winningTeam)
               .forEach(
                   player -> {
                     player.sendMessage(
@@ -763,8 +798,11 @@ public class CTFMatch extends Match<CTFContext> {
   private void onPlayerDeath(Player player, CTFTeam team) {
     Optional<Player> flagHolder = flagComponent.getFlagHolder(team);
     if (flagHolder.isPresent() && flagHolder.get() == player) {
+
       flagComponent.dropFlag(player);
+
     }
+
   }
 
   private void onUltimatePickup(Player player, Location location) {
@@ -810,6 +848,10 @@ public class CTFMatch extends Match<CTFContext> {
 
   public CapturePointComponent<CTFTeam, CTFContext> getCapturePointComponent() {
     return capturePointComponent;
+  }
+
+  public MatchStatsComponent<CTFContext> getMatchStatsComponent() {
+    return matchStatsComponent;
   }
 
   // ========== IMatch Overrides ==========

@@ -46,6 +46,7 @@ import me.mortaldev.crusaders.modules.classes.Classes;
 import me.mortaldev.crusaders.modules.classes.ClassesManager;
 import me.mortaldev.crusaders.modules.classes.trait.ConfiguredTrait;
 import me.mortaldev.crusaders.modules.classes.trait.Listen;
+import me.mortaldev.crusaders.modules.classes.trait.Trait;
 import me.mortaldev.crusaders.modules.classes.trait.TraitRegistry;
 import me.mortaldev.crusaders.modules.lobby.LobbyManager;
 import me.mortaldev.crusaders.modules.maps.Map;
@@ -365,6 +366,7 @@ public final class Main extends JavaPlugin {
     commandManager.registerCommand(new CustomEnchantCommand());
     commandManager.registerCommand(new SpectateCommand());
     commandManager.registerCommand(new HoloCommand());
+    commandManager.registerCommand(new StatsCommand());
 
     getLogger().info(LABEL + " Enabled");
   }
@@ -403,9 +405,9 @@ public final class Main extends JavaPlugin {
 
     for (String type : listenerTypes) {
       try {
-        me.mortaldev.crusaders.modules.classes.trait.Trait trait =
-            me.mortaldev.crusaders.modules.classes.trait.TraitRegistry.get(type);
-        if (trait instanceof me.mortaldev.crusaders.modules.classes.trait.Listen) {
+        Trait trait =
+            TraitRegistry.get(type);
+        if (trait instanceof Listen) {
           getServer().getPluginManager().registerEvents((Listener) trait, this);
           log(" -> Registered listener: " + trait.getClass().getSimpleName());
           count++;

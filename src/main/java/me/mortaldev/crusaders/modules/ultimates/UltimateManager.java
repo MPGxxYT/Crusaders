@@ -79,7 +79,7 @@ public class UltimateManager {
                   UltimateManager.getInstance().getByID(profile.getUltimateID());
               if (ultimateOptional.isEmpty()) {
                 Main.warn(
-                    "ultDiamond button error - profile has invalid ultimate id or ultimate does not exist");
+                    "ultDiamond button error - profile has invalid ultimate id or ultimate does not exist: " + profile.getUltimateID());
                 return;
               }
               ultimateOptional.get().execute(event);

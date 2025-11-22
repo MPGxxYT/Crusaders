@@ -273,8 +273,9 @@ public class CTFListener implements Listener {
     DamageComponent<CTFContext> damageComponent = match.getDamageComponent();
     damageComponent.recordDamage(victim, attacker, event.getFinalDamage());
 
-    // Track damage for kill/assist system
-    // TODO: Implement DamageTracker component if needed
+    // Record damage stats
+    MatchStatsComponent<CTFContext> statsComponent = match.getMatchStatsComponent();
+    statsComponent.recordDamage(attacker, victim, event.getFinalDamage());
   }
 
   // ========== Player Death ==========
@@ -319,6 +320,11 @@ public class CTFListener implements Listener {
     Player assist = match.getDamageComponent().getAssist(player);
     CTFTeam killerTeam = match.getTeamComponent().getPlayerTeam(killer);
     CTFTeam victimTeam = match.getTeamComponent().getPlayerTeam(player);
+
+    // Record stats
+    MatchStatsComponent<CTFContext> statsComponent = match.getMatchStatsComponent();
+    statsComponent.recordKill(killer, player);
+    statsComponent.recordAssist(assist);
 
     // Build and send death message
     String deathMessage;

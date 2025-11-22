@@ -45,6 +45,11 @@ public class SpectateCommand extends BaseCommand {
       spectator.sendMessage(TextUtil.format("&cThat player is not online."));
       return;
     }
+    Lobby specLobby = LobbyManager.getInstance().getLobbyByPlayer(spectator);
+    if (specLobby != null) {
+      spectator.sendMessage(TextUtil.format("&cYou cannot spectate a match you are already a part of."));
+      return;
+    }
 
     Player targetPlayer = offlinePlayer.getPlayer();
     Lobby lobby = LobbyManager.getInstance().getLobbyByPlayer(targetPlayer);

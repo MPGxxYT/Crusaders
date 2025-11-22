@@ -699,9 +699,18 @@ public class CapturePoint<T extends Enum<T>, C extends MatchContext> {
       int baseAmplifier = 0;
 
       if (existingEffect != null && existingEffect.getDuration() > duration) {
+        // Infinite or very long duration effect (like class passive) - stack on top
         baseAmplifier = existingEffect.getAmplifier() + 1;
       } else if (existingEffect != null && existingEffect.getDuration() <= duration) {
         if (existingEffect.getDuration() > 20 * 30) {
+          // Effect has > 30 seconds remaining, no need to refresh yet
+          continue;
+        }
+        // Check if this is a temporary boost (very short duration, high amplifier)
+        // Don't refresh temporary effects like ultimates - let them expire naturally
+        if (existingEffect.getDuration() < 20 * 10 && existingEffect.getAmplifier() > buff.getAmplifier() + 1) {
+          // This looks like a temporary boost (e.g., Tailwind ultimate)
+          // Skip refreshing - let it expire and the player will get their base effect back
           continue;
         }
         baseAmplifier = existingEffect.getAmplifier();

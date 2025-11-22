@@ -10,17 +10,39 @@ import me.mortaldev.crusaders.listeners.ItemsAdderListener;
 import me.mortaldev.crusaders.menus.PlayMenu;
 import me.mortaldev.crusaders.modules.lobby.Lobby;
 import me.mortaldev.crusaders.modules.lobby.LobbyManager;
+import me.mortaldev.crusaders.modules.match.components.UltimateComponent;
 import me.mortaldev.crusaders.modules.match.components.flag.FlagAnimator;
 import me.mortaldev.crusaders.modules.match.components.flag.FlagCarrier;
 import me.mortaldev.crusaders.modules.match.components.flag.FlagObject;
+import me.mortaldev.crusaders.modules.match.core.IMatchComponent;
+import me.mortaldev.crusaders.modules.match.core.Match;
 import me.mortaldev.crusaders.modules.match.ctf.CTFTeam;
 import me.mortaldev.menuapi.GUIManager;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 
+import java.util.Optional;
+
 @CommandAlias("test")
 @CommandPermission("crusaders.admin")
 public class TestCommand extends BaseCommand {
+
+  @Subcommand("forceUltimate")
+  public void spawnUltimate(Player player) {
+    Lobby lobby = LobbyManager.getInstance().getLobbyByPlayer(player);
+    if (lobby == null) {
+      return;
+    }
+    Match<?> match = lobby.getMatch();
+    if (match == null) {
+      return;
+    }
+    Optional<UltimateComponent<?>> ultimateComponent = match.getContext().getComponent("ultimate");
+    if (ultimateComponent.isEmpty()) {
+      return;
+    }
+    ultimateComponent.get().spawnUltimate();
+  }
 
   @Subcommand("flag")
   public void flag(Player player) {

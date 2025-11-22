@@ -41,4 +41,8 @@ public class CTFContext extends MatchContext {
   public CapturePointComponent<CTFTeam, CTFContext> getCapturePointComponent() {
     return this.<CapturePointComponent<CTFTeam, CTFContext>>getComponent("capturepoint").orElse(null);
   }
+
+  public MatchStatsComponent<CTFContext> getMatchStatsComponent() {
+    return this.<MatchStatsComponent<CTFContext>>getComponent("match_stats").orElse(null);
+  }
 }

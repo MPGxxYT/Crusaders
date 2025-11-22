@@ -2,11 +2,12 @@ package me.mortaldev.crusaders.modules.match;
 
 import java.util.HashSet;
 import java.util.Set;
+
 import me.mortaldev.crusaders.modules.lobby.Lobby;
 import me.mortaldev.crusaders.modules.lobby.LobbyManager;
+import me.mortaldev.crusaders.modules.match.components.MatchStatsComponent;
+import me.mortaldev.crusaders.modules.match.components.flag.FlagComponent;
 import me.mortaldev.crusaders.modules.match.core.Match;
-import me.mortaldev.crusaders.modules.match.ctf.CTFMatch;
-import me.mortaldev.crusaders.modules.match.ctf.CTFPVPPhase;
 import org.bukkit.Material;
 import org.bukkit.Tag;
 import org.bukkit.block.Block;
@@ -73,6 +74,11 @@ public class MatchListener implements Listener {
     // Delegate to Match, which will delegate to BuildingComponent if present
     if (!match.handleBlockPlace(player, event.getBlock())) {
       event.setCancelled(true);
+    } else {
+      // Record block place stat
+      match.getContext()
+          .<MatchStatsComponent<?>>getComponent("match_stats")
+          .ifPresent(stats -> stats.recordBlockPlace(player));
     }
   }
 
@@ -95,6 +101,11 @@ public class MatchListener implements Listener {
     // Delegate to Match, which will delegate to BuildingComponent if present
     if (!match.handleBlockBreak(player, block)) {
       event.setCancelled(true);
+    } else {
+      // Record block break stat
+      match.getContext()
+          .<MatchStatsComponent<?>>getComponent("match_stats")
+          .ifPresent(stats -> stats.recordBlockBreak(player));
     }
   }
 
@@ -107,11 +118,10 @@ public class MatchListener implements Listener {
     }
 
     Match<?> match = lobby.getMatch();
-    // Check if this is a CTF match with an active PVP phase
-    if (match instanceof CTFMatch ctfMatch
-        && ctfMatch.getCurrentPhase() instanceof CTFPVPPhase pvpPhase) {
-      ctfMatch.getFlagComponent().dropFlag(player);
-    }
+    match
+        .getContext()
+        .<FlagComponent<?, ?>>getComponent("flag")
+        .ifPresent(flagComponent -> flagComponent.dropFlag(player));
   }
 
   @EventHandler
@@ -123,10 +133,9 @@ public class MatchListener implements Listener {
     }
 
     Match<?> match = lobby.getMatch();
-    // Check if this is a CTF match with an active PVP phase
-    if (match instanceof CTFMatch ctfMatch
-        && ctfMatch.getCurrentPhase() instanceof CTFPVPPhase pvpPhase) {
-      ctfMatch.getFlagComponent().dropFlag(player);
-    }
+    match
+        .getContext()
+        .<FlagComponent<?, ?>>getComponent("flag")
+        .ifPresent(flagComponent -> flagComponent.dropFlag(player));
   }
 }

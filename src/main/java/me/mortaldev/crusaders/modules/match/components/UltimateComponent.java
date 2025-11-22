@@ -13,6 +13,8 @@ import me.mortaldev.crusaders.modules.template.Template;
 import me.mortaldev.crusaders.modules.template.TemplatePoint;
 import me.mortaldev.crusaders.utils.TextUtil;
 import org.bukkit.*;
+import org.bukkit.block.Block;
+import org.bukkit.entity.Item;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.scheduler.BukkitRunnable;
@@ -34,11 +36,14 @@ public class UltimateComponent<C extends MatchContext> extends AbstractMatchComp
   private UUID ultimateHolder;
   private BukkitTask ultimateHolderTask;
   private BukkitTask ultimateTask;
+  private BukkitTask safeLocationTracker;
+  private BukkitTask droppedItemParticleTask;
   private UltimateAnimation currentAnimation;
   private Match<C> match;
   private final UltimateComponentConfig ultimateConfig;
   private UltimatePickupCallback ultimatePickupCallback;
   private UltimateSpawnCallback ultimateSpawnCallback;
+  private Location lastSafeLocation;
 
   // ========== Initial Functions ==========
 
@@ -95,6 +100,10 @@ public class UltimateComponent<C extends MatchContext> extends AbstractMatchComp
       currentAnimation.cancel();
       currentAnimation = null;
     }
+    if (droppedItemParticleTask != null) {
+      droppedItemParticleTask.cancel();
+      droppedItemParticleTask = null;
+    }
     match = null;
   }
 
@@ -128,6 +137,8 @@ public class UltimateComponent<C extends MatchContext> extends AbstractMatchComp
         Main.warn("Cannot spawn ultimate - ultSpawn location is null");
         return;
       }
+
+      ultimateTask.cancel();
 
       // Get the ultimate item
       ItemStack itemStack = getUltimateItemStack();
@@ -194,18 +205,138 @@ public class UltimateComponent<C extends MatchContext> extends AbstractMatchComp
       return;
     }
     Optional<Player> ultimateHolderAsPlayer = getUltimateHolderAsPlayer();
+    Location safeLocation = lastSafeLocation;
     clearUltimateHolder();
     if (ultimateHolderAsPlayer.isEmpty()) {
       return;
     }
     Player player = ultimateHolderAsPlayer.get();
-    Location location = player.getLocation();
+    // Use last safe location if available, otherwise fall back to player location
+    Location dropLocation = safeLocation != null ? safeLocation : player.getLocation();
     ItemStack ultimateItemStack = getUltimateItemStack();
     if (ultimateItemStack == null) {
       Main.warn("Failed to drop ultimate - item stack is null");
       return;
     }
-    player.getWorld().dropItem(location, ultimateItemStack);
+
+    // Cancel any existing dropped item particle task
+    if (droppedItemParticleTask != null) {
+      droppedItemParticleTask.cancel();
+      droppedItemParticleTask = null;
+    }
+
+    Item droppedItem = player.getWorld().dropItem(dropLocation, ultimateItemStack, item -> {
+      item.setGlowing(true);
+      item.setWillAge(false);
+    });
+
+    // Start particle effects after 10 seconds
+    startDroppedItemParticles(droppedItem);
+  }
+
+  private void startDroppedItemParticles(Item item) {
+    droppedItemParticleTask = new BukkitRunnable() {
+      private int ticksElapsed = 0;
+      private final int delayTicks = 20 * 1; // 10 seconds
+
+      @Override
+      public void run() {
+        if (item == null || !item.isValid()) {
+          this.cancel();
+          droppedItemParticleTask = null;
+          return;
+        }
+
+        ticksElapsed++;
+
+        // Only show particles after 10 seconds
+        if (ticksElapsed < delayTicks) {
+          return;
+        }
+
+        World world = item.getWorld();
+        Location itemLocation = item.getLocation();
+
+        // Ambient humming sounds (matches spawn animation)
+        if (ticksElapsed % 20 == 0) {
+          world.playSound(itemLocation, Sound.BLOCK_CONDUIT_AMBIENT_SHORT, 0.5F, 0.5F);
+          world.playSound(itemLocation, Sound.BLOCK_BEACON_AMBIENT, 0.5F, 0.5F);
+        }
+
+        // Subtle END_ROD particles floating upward (matches ultimate theme)
+        if (ticksElapsed % 5 == 0) {
+          world.spawnParticle(
+              Particle.END_ROD,
+              itemLocation.clone().add(0, 0.3, 0),
+              1,
+              0.2,
+              0.1,
+              0.2,
+              0.02
+          );
+        }
+
+        // Occasional blue/white dust particles in a small ring
+        if (ticksElapsed % 20 == 0) {
+          for (int i = 0; i < 8; i++) {
+            double angle = (i / 8.0) * 2 * Math.PI;
+            double x = 0.5 * Math.cos(angle);
+            double z = 0.5 * Math.sin(angle);
+            world.spawnParticle(
+                Particle.DUST,
+                itemLocation.clone().add(x, 0.2, z),
+                1,
+                0, 0, 0, 0,
+                new Particle.DustOptions(Color.fromRGB(0, 150, 255), 0.8f)
+            );
+          }
+        }
+      }
+    }.runTaskTimer(Main.getInstance(), 0L, 1L);
+  }
+
+  // ========== Safe Location Tracking ==========
+
+  private void startSafeLocationTracking(Player player) {
+    stopSafeLocationTracking();
+
+    safeLocationTracker = new BukkitRunnable() {
+      @Override
+      public void run() {
+        if (!player.isOnline()) {
+          this.cancel();
+          safeLocationTracker = null;
+          return;
+        }
+
+        Location loc = player.getLocation();
+        if (isSafeLocation(loc)) {
+          lastSafeLocation = loc.clone();
+        }
+      }
+    }.runTaskTimer(Main.getInstance(), 0L, 5L);
+  }
+
+  private void stopSafeLocationTracking() {
+    if (safeLocationTracker != null && !safeLocationTracker.isCancelled()) {
+      safeLocationTracker.cancel();
+    }
+    safeLocationTracker = null;
+    lastSafeLocation = null;
+  }
+
+  private boolean isSafeLocation(Location loc) {
+    if (loc == null || loc.getWorld() == null) {
+      return false;
+    }
+
+    Block blockBelow = loc.clone().subtract(0, 1, 0).getBlock();
+    Material blockType = blockBelow.getType();
+
+    return blockType.isSolid()
+        && blockType != Material.WATER
+        && blockType != Material.LAVA
+        && loc.getY() > 0;
   }
 
   public Optional<Player> getUltimateHolderAsPlayer() {
@@ -231,6 +362,8 @@ public class UltimateComponent<C extends MatchContext> extends AbstractMatchComp
       ultimateHolderTask.cancel();
       ultimateHolderTask = null;
     }
+
+    stopSafeLocationTracking();
   }
 
   public void setUltimateHolder(Player ultimateHolder) {
@@ -239,6 +372,15 @@ public class UltimateComponent<C extends MatchContext> extends AbstractMatchComp
     if (ultimateHolderTask != null) {
       ultimateHolderTask.cancel();
     }
+
+    // Cancel dropped item particles when someone picks up the ultimate
+    if (droppedItemParticleTask != null) {
+      droppedItemParticleTask.cancel();
+      droppedItemParticleTask = null;
+    }
+
+    // Start tracking safe locations for the holder
+    startSafeLocationTracking(ultimateHolder);
 
     ultimateHolderTask =
         new BukkitRunnable() {
