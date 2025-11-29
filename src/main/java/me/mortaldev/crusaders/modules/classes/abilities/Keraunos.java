@@ -7,6 +7,7 @@ import me.mortaldev.crusaders.configs.AbilitiesConfig;
 import me.mortaldev.crusaders.modules.classes.LoadoutItem;
 import me.mortaldev.crusaders.modules.classes.trait.Ability;
 import me.mortaldev.crusaders.modules.classes.trait.Listen;
+import me.mortaldev.crusaders.modules.gear.GearType;
 import me.mortaldev.crusaders.modules.lobby.Lobby;
 import me.mortaldev.crusaders.modules.lobby.LobbyManager;
 import me.mortaldev.crusaders.modules.match.components.TeamComponent;
@@ -85,7 +86,7 @@ public class Keraunos extends Ability implements Listen {
     createShockwave(player);
 
     // Set cooldown
-    player.setCooldown(Material.STONE_SWORD, AbilitiesConfig.getInstance().getKeraunosCooldown() * 20);
+    player.setCooldown(Material.STONE_SWORD, AbilitiesConfig.getInstance().getKeraunos().getCooldown() * 20);
   }
 
   @Override
@@ -334,8 +335,9 @@ public class Keraunos extends Ability implements Listen {
       casterTeam = teamComponent.getPlayerTeam(caster);
     }
 
+    double radius = AbilitiesConfig.getInstance().getKeraunos().getRadius();
     for (Entity entity :
-        center.getWorld().getNearbyEntities(center, AbilitiesConfig.getInstance().getKeraunosRadius(), 3, AbilitiesConfig.getInstance().getKeraunosRadius())) {
+        center.getWorld().getNearbyEntities(center, radius, 3, radius)) {
       if (!(entity instanceof Player target) || target.equals(caster)) {
         continue;
       }
@@ -346,7 +348,7 @@ public class Keraunos extends Ability implements Listen {
       }
 
       // Check for friendly fire - skip teammates
-      if (casterTeam != null && lobby != null && lobby.getMatch() instanceof CTFMatch ctfMatch) {
+      if (casterTeam != null && lobby.getMatch() instanceof CTFMatch ctfMatch) {
         TeamComponent<CTFTeam, CTFContext> teamComponent = ctfMatch.getTeamComponent();
         CTFTeam targetTeam = teamComponent.getPlayerTeam(target);
 
@@ -389,9 +391,9 @@ public class Keraunos extends Ability implements Listen {
         // Set horizontal knockback (override existing horizontal velocity)
         Vector knockback =
             new Vector(
-                direction.getX() * AbilitiesConfig.getInstance().getKeraunosHorizontalStrength(),
-                AbilitiesConfig.getInstance().getKeraunosVerticalStrength(),
-                direction.getZ() * AbilitiesConfig.getInstance().getKeraunosHorizontalStrength());
+                direction.getX() * AbilitiesConfig.getInstance().getKeraunos().getHorizontalStrength(),
+                AbilitiesConfig.getInstance().getKeraunos().getHorizontalStrength(),
+                direction.getZ() * AbilitiesConfig.getInstance().getKeraunos().getHorizontalStrength());
 
         // Set the knockback velocity (this should replace their current velocity)
         target.setVelocity(knockback);
@@ -422,6 +424,11 @@ public class Keraunos extends Ability implements Listen {
   }
 
   @Override
+  public GearType getGearType() {
+    return GearType.SWORD;
+  }
+
+  @Override
   public String getDefaultName() {
     return "Keraunos";
   }
@@ -439,7 +446,7 @@ public class Keraunos extends Ability implements Listen {
                 "&#D7D7D7&lK&#C7CECD&le&#B7C6C4&lr&#A7BDBA&la&#98B5B0&lu&#88ACA6&ln&#78A49D&lo&#689B93&ls")
             .setDescription(
                 "&e&lShockwave;;&7 Right-click to create a 3x3;;&7 ground eruption that knocks;;&7 enemies back.;;&8["
-                    + AbilitiesConfig.getInstance().getKeraunosCooldown()
+                    + AbilitiesConfig.getInstance().getKeraunos().getCooldown()
                     + "s Cooldown]");
     item.addTag(KERAUNOS_TAG);
     return item;

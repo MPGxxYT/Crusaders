@@ -33,9 +33,13 @@ import me.mortaldev.crusaders.commands.admin.TagCheckCommand;
 import me.mortaldev.crusaders.commands.admin.TestCommand;
 import me.mortaldev.crusaders.commands.message.MessageCommand;
 import me.mortaldev.crusaders.commands.message.ReplyCommand;
+import me.mortaldev.crusaders.commands.SkinsCommand;
+import me.mortaldev.crusaders.commands.DummyCommand;
 import me.mortaldev.crusaders.configs.*;
 import me.mortaldev.crusaders.configs.components.*;
+import me.mortaldev.crusaders.listeners.AttributeListener;
 import me.mortaldev.crusaders.listeners.ChatPromptListener;
+import me.mortaldev.crusaders.listeners.DummyEntityListener;
 import me.mortaldev.crusaders.listeners.ItemsAdderListener;
 import me.mortaldev.crusaders.listeners.LobbyListener;
 import me.mortaldev.crusaders.listeners.PerWorldController;
@@ -51,6 +55,7 @@ import me.mortaldev.crusaders.modules.classes.trait.TraitRegistry;
 import me.mortaldev.crusaders.modules.lobby.LobbyManager;
 import me.mortaldev.crusaders.modules.maps.Map;
 import me.mortaldev.crusaders.modules.maps.MapManager;
+import me.mortaldev.crusaders.modules.dummy.DummyEntityManager;
 import me.mortaldev.crusaders.modules.holos.Hologram;
 import me.mortaldev.crusaders.modules.holos.HologramListener;
 import me.mortaldev.crusaders.modules.holos.HologramManager;
@@ -279,6 +284,8 @@ public final class Main extends JavaPlugin {
     getServer().getPluginManager().registerEvents(new me.mortaldev.crusaders.modules.spectator.SpectatorListener(), this);
     getServer().getPluginManager().registerEvents(new ButtonManager.GlobalButtonListener(), this);
     getServer().getPluginManager().registerEvents(new HologramListener(), this);
+    getServer().getPluginManager().registerEvents(new AttributeListener(), this);
+    getServer().getPluginManager().registerEvents(new DummyEntityListener(), this);
 
     // Register trait event listeners (registry was initialized earlier)
     registerListeners();
@@ -334,6 +341,9 @@ public final class Main extends JavaPlugin {
                 .keyStream()
                 .map(NamespacedKey::value)
                 .toList());
+    completions.registerCompletion(
+        "dummies",
+        c -> DummyEntityManager.getInstance().getAllIds().stream().toList());
 
     commandManager
         .getCommandContexts()
@@ -367,6 +377,8 @@ public final class Main extends JavaPlugin {
     commandManager.registerCommand(new SpectateCommand());
     commandManager.registerCommand(new HoloCommand());
     commandManager.registerCommand(new StatsCommand());
+    commandManager.registerCommand(new SkinsCommand());
+    commandManager.registerCommand(new DummyCommand());
 
     getLogger().info(LABEL + " Enabled");
   }
@@ -381,6 +393,8 @@ public final class Main extends JavaPlugin {
     LobbyManager.getInstance().closeAllLobbies();
     // Despawn holograms but don't remove from manager (preserves persistent files)
     HologramManager.getInstance().despawnAll(false);
+    // Despawn all dummy entities
+    DummyEntityManager.getInstance().despawnAll();
   }
 
   /**

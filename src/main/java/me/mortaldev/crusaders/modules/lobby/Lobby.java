@@ -9,7 +9,6 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
-import dev.lone.itemsadder.api.CustomStack;
 import me.mortaldev.crudapi.CRUD;
 import me.mortaldev.crusaders.Main;
 import me.mortaldev.crusaders.configs.MainConfig;
@@ -34,7 +33,6 @@ import me.mortaldev.menuapi.GUIManager;
 import net.kyori.adventure.text.Component;
 import org.bukkit.*;
 import org.bukkit.entity.Player;
-import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
 
 public class Lobby implements CRUD.Identifiable, ISidebarContext {

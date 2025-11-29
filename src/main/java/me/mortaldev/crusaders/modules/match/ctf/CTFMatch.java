@@ -10,7 +10,13 @@ import me.mortaldev.crusaders.modules.classes.ClassesManager;
 import me.mortaldev.crusaders.modules.classes.DefaultClassesHolder;
 import me.mortaldev.crusaders.modules.classes.LoadoutItem;
 import me.mortaldev.crusaders.modules.classes.trait.Ability;
+import me.mortaldev.crusaders.modules.classes.trait.ConfiguredTrait;
 import me.mortaldev.crusaders.modules.classes.trait.Passive;
+import me.mortaldev.crusaders.modules.gear.AttributeSet;
+import me.mortaldev.crusaders.modules.gear.GearBuilder;
+import me.mortaldev.crusaders.modules.gear.GearSlot;
+import me.mortaldev.crusaders.modules.gear.ItemAttribute;
+import me.mortaldev.crusaders.modules.skins.PlayerSkinData;
 import me.mortaldev.crusaders.modules.lobby.Lobby;
 import me.mortaldev.crusaders.modules.lobby.LobbyManager;
 import me.mortaldev.crusaders.modules.lobby.LobbyStatus;
@@ -195,13 +201,15 @@ public class CTFMatch extends Match<CTFContext> {
   /** Loads flag and spawn locations from the lobby map template. */
   private void loadLocationsFromTemplate() {
     // Load flag locations !! DEPRECATED HANDLED INTERNALLY
-//    Location redFlagLoc =
-//        lobby.getMap().getTemplate().getPointWithWorld("redFlag", lobby.getWorld()).getLocation();
-//    Location blueFlagLoc =
-//        lobby.getMap().getTemplate().getPointWithWorld("blueFlag", lobby.getWorld()).getLocation();
-//
-//    flagComponent.setFlagLocation(CTFTeam.RED, redFlagLoc);
-//    flagComponent.setFlagLocation(CTFTeam.BLUE, blueFlagLoc);
+    //    Location redFlagLoc =
+    //        lobby.getMap().getTemplate().getPointWithWorld("redFlag",
+    // lobby.getWorld()).getLocation();
+    //    Location blueFlagLoc =
+    //        lobby.getMap().getTemplate().getPointWithWorld("blueFlag",
+    // lobby.getWorld()).getLocation();
+    //
+    //    flagComponent.setFlagLocation(CTFTeam.RED, redFlagLoc);
+    //    flagComponent.setFlagLocation(CTFTeam.BLUE, blueFlagLoc);
 
     // Load spawn locations
     Location redSpawnLoc =
@@ -274,6 +282,9 @@ public class CTFMatch extends Match<CTFContext> {
         player.getInventory().setItem(blocksSlot, teamBlocks);
       }
 
+      // 5. Apply global attributes to player
+      applyGlobalAttributes(player, classes);
+
       // Track that this class is now equipped for this player
       equippedClasses.put(player.getUniqueId(), classes);
 
@@ -298,6 +309,44 @@ public class CTFMatch extends Match<CTFContext> {
    */
   private void collectLoadoutItems(
       Player player, Classes classes, CTFTeam team, List<ItemStack> items) {
+    // Get player's skin data for custom gear
+    Profile profile = ProfileManager.getInstance().getByIDCreate(player.getUniqueId().toString());
+    PlayerSkinData skinData = profile != null ? profile.getSkinData() : null;
+
+    // Process gear slots (new attribute-based system)
+    for (GearSlot gearSlot : classes.getGear()) {
+      // Get player's equipped skin for this gear type, or use default
+      String skinId = null;
+      if (skinData != null) {
+        skinId = skinData.getEquippedSkin(gearSlot.getGearType());
+      }
+
+      // Build the item with skin and attributes
+      ItemStack itemStack = GearBuilder.build(gearSlot, skinId);
+      Material type = itemStack.getType();
+
+      if (gearSlot.getGearType().isArmor()) {
+        // Armor goes in armor slots, dyed to team color if applicable
+        if (Tag.ITEMS_DYEABLE.isTagged(type)) {
+          itemStack.editMeta(
+              meta -> {
+                if (meta instanceof LeatherArmorMeta armorMeta) {
+                  armorMeta.setColor(team.getColor());
+                }
+              });
+        }
+        player.getInventory().setItem(gearSlot.getGearType().getArmorSlot(), itemStack);
+      } else {
+        // Non-armor gear - place in specified inventory slot or add to items list
+        if (gearSlot.getInventorySlot() >= 0) {
+          player.getInventory().setItem(gearSlot.getInventorySlot(), itemStack);
+        } else {
+          items.add(itemStack);
+        }
+      }
+    }
+
+    // Process legacy loadout items (for backwards compatibility and misc items)
     for (LoadoutItem loadoutItem : classes.getLoadout()) {
       ItemStack itemStack = loadoutItem.getAdjustedStack();
       Material type = itemStack.getType();
@@ -323,7 +372,7 @@ public class CTFMatch extends Match<CTFContext> {
 
   /**
    * Collects ability items and applies their effects. Ability items are added to the list for
-   * proper organization.
+   * proper organization. Abilities with GearSlots don't add items here (they're handled in collectLoadoutItems).
    *
    * @param player The player to equip
    * @param classes The player's class
@@ -331,14 +380,24 @@ public class CTFMatch extends Match<CTFContext> {
    */
   private void collectAbilityItems(Player player, Classes classes, List<ItemStack> items) {
     Main.debugLog("Applying abilities for " + player.getName());
-    for (Ability ability : classes.getAbilities()) {
+
+    for (ConfiguredTrait configuredTrait : classes.getConfiguredAbilities()) {
+      Ability ability = (Ability) configuredTrait.getInstance();
       Main.debugLog("  Applying ability: " + ability.getClass().getSimpleName());
       ability.apply(getLobby(), player);
 
-      LoadoutItem loadoutItem = ability.getLoadoutItem();
-      if (loadoutItem != null) {
-        items.add(loadoutItem.getAdjustedStack());
+      // Check if this ability has an associated GearSlot
+      // If so, the item is already created in collectLoadoutItems via the gear list
+      GearSlot abilityGearSlot = classes.getGearSlotByAbility(configuredTrait.getType());
+
+      if (abilityGearSlot == null) {
+        // Only add item for abilities without GearSlots
+        LoadoutItem loadoutItem = ability.getLoadoutItem();
+        if (loadoutItem != null) {
+          items.add(loadoutItem.getAdjustedStack());
+        }
       }
+      // Note: Items for abilities with GearSlots are handled in collectLoadoutItems
     }
   }
 
@@ -352,6 +411,154 @@ public class CTFMatch extends Match<CTFContext> {
               Main.debugLog("  Applying passive: " + passive.getClass().getSimpleName());
               passive.apply(getLobby(), player);
             });
+  }
+
+  /**
+   * Applies global class attributes directly to the player.
+   * These are class-wide bonuses like base movement speed, jump strength, etc.
+   *
+   * @param player The player to apply attributes to
+   * @param classes The player's class
+   */
+  private void applyGlobalAttributes(Player player, Classes classes) {
+    AttributeSet globalAttrs = classes.getGlobalAttributes();
+    if (globalAttrs == null || globalAttrs.isEmpty()) {
+      return;
+    }
+
+    Main.debugLog("Applying global attributes for " + player.getName());
+
+    // MOVEMENT_SPEED
+    double movementSpeed = globalAttrs.get(ItemAttribute.MOVEMENT_SPEED);
+    if (movementSpeed > 0 && movementSpeed != 1.0) {
+      var attr = player.getAttribute(org.bukkit.attribute.Attribute.MOVEMENT_SPEED);
+      if (attr != null) {
+        double modifier = movementSpeed - 1.0;
+        attr.addModifier(new org.bukkit.attribute.AttributeModifier(
+            new NamespacedKey(Main.getInstance(), "global_movement_speed"),
+            modifier,
+            org.bukkit.attribute.AttributeModifier.Operation.MULTIPLY_SCALAR_1
+        ));
+      }
+    }
+
+    // JUMP_STRENGTH
+    double jumpStrength = globalAttrs.get(ItemAttribute.JUMP_STRENGTH);
+    if (jumpStrength > 0 && jumpStrength != 1.0) {
+      var attr = player.getAttribute(org.bukkit.attribute.Attribute.JUMP_STRENGTH);
+      if (attr != null) {
+        double modifier = jumpStrength - 1.0;
+        attr.addModifier(new org.bukkit.attribute.AttributeModifier(
+            new NamespacedKey(Main.getInstance(), "global_jump_strength"),
+            modifier,
+            org.bukkit.attribute.AttributeModifier.Operation.MULTIPLY_SCALAR_1
+        ));
+      }
+    }
+
+    // HEALTH_BONUS
+    double healthBonus = globalAttrs.get(ItemAttribute.HEALTH_BONUS);
+    if (healthBonus > 0) {
+      var attr = player.getAttribute(org.bukkit.attribute.Attribute.MAX_HEALTH);
+      if (attr != null) {
+        attr.addModifier(new org.bukkit.attribute.AttributeModifier(
+            new NamespacedKey(Main.getInstance(), "global_health_bonus"),
+            healthBonus,
+            org.bukkit.attribute.AttributeModifier.Operation.ADD_NUMBER
+        ));
+        // Heal to new max if increased
+        player.setHealth(Math.min(player.getHealth() + healthBonus, attr.getValue()));
+      }
+    }
+
+    // KNOCKBACK_RESISTANCE
+    double kbResist = globalAttrs.get(ItemAttribute.KNOCKBACK_RESISTANCE);
+    if (kbResist > 0) {
+      var attr = player.getAttribute(org.bukkit.attribute.Attribute.KNOCKBACK_RESISTANCE);
+      if (attr != null) {
+        attr.addModifier(new org.bukkit.attribute.AttributeModifier(
+            new NamespacedKey(Main.getInstance(), "global_knockback_resistance"),
+            kbResist,
+            org.bukkit.attribute.AttributeModifier.Operation.ADD_NUMBER
+        ));
+      }
+    }
+
+    // ATTACK_SPEED
+    double attackSpeed = globalAttrs.get(ItemAttribute.ATTACK_SPEED);
+    if (attackSpeed > 0 && attackSpeed != 1.0) {
+      var attr = player.getAttribute(org.bukkit.attribute.Attribute.ATTACK_SPEED);
+      if (attr != null) {
+        double modifier = attackSpeed - 1.0;
+        attr.addModifier(new org.bukkit.attribute.AttributeModifier(
+            new NamespacedKey(Main.getInstance(), "global_attack_speed"),
+            modifier,
+            org.bukkit.attribute.AttributeModifier.Operation.MULTIPLY_SCALAR_1
+        ));
+      }
+    }
+
+    // BLOCK_REACH
+    double blockReach = globalAttrs.get(ItemAttribute.BLOCK_REACH);
+    if (blockReach > 0) {
+      var attr = player.getAttribute(org.bukkit.attribute.Attribute.BLOCK_INTERACTION_RANGE);
+      if (attr != null) {
+        attr.addModifier(new org.bukkit.attribute.AttributeModifier(
+            new NamespacedKey(Main.getInstance(), "global_block_reach"),
+            blockReach,
+            org.bukkit.attribute.AttributeModifier.Operation.ADD_NUMBER
+        ));
+      }
+    }
+
+    // ENTITY_REACH
+    double entityReach = globalAttrs.get(ItemAttribute.ENTITY_REACH);
+    if (entityReach > 0) {
+      var attr = player.getAttribute(org.bukkit.attribute.Attribute.ENTITY_INTERACTION_RANGE);
+      if (attr != null) {
+        attr.addModifier(new org.bukkit.attribute.AttributeModifier(
+            new NamespacedKey(Main.getInstance(), "global_entity_reach"),
+            entityReach,
+            org.bukkit.attribute.AttributeModifier.Operation.ADD_NUMBER
+        ));
+      }
+    }
+  }
+
+  /**
+   * Removes global class attributes from the player.
+   * Should be called when class changes or match ends.
+   *
+   * @param player The player to remove attributes from
+   */
+  private void removeGlobalAttributes(Player player) {
+    String[] modifierNames = {
+        "global_movement_speed",
+        "global_jump_strength",
+        "global_health_bonus",
+        "global_knockback_resistance",
+        "global_attack_speed",
+        "global_block_reach",
+        "global_entity_reach"
+    };
+
+    org.bukkit.attribute.Attribute[] attributes = {
+        org.bukkit.attribute.Attribute.MOVEMENT_SPEED,
+        org.bukkit.attribute.Attribute.JUMP_STRENGTH,
+        org.bukkit.attribute.Attribute.MAX_HEALTH,
+        org.bukkit.attribute.Attribute.KNOCKBACK_RESISTANCE,
+        org.bukkit.attribute.Attribute.ATTACK_SPEED,
+        org.bukkit.attribute.Attribute.BLOCK_INTERACTION_RANGE,
+        org.bukkit.attribute.Attribute.ENTITY_INTERACTION_RANGE
+    };
+
+    for (int i = 0; i < attributes.length; i++) {
+      var attr = player.getAttribute(attributes[i]);
+      if (attr != null) {
+        NamespacedKey key = new NamespacedKey(Main.getInstance(), modifierNames[i]);
+        attr.removeModifier(key);
+      }
+    }
   }
 
   /**
@@ -788,6 +995,9 @@ public class CTFMatch extends Match<CTFContext> {
         passive.remove(lobby, player);
       }
 
+      // Remove global attributes
+      removeGlobalAttributes(player);
+
       Main.debugLog("Finished clearing for " + player.getName());
     } else {
       Main.debugLog(
@@ -800,9 +1010,7 @@ public class CTFMatch extends Match<CTFContext> {
     if (flagHolder.isPresent() && flagHolder.get() == player) {
 
       flagComponent.dropFlag(player);
-
     }
-
   }
 
   private void onUltimatePickup(Player player, Location location) {

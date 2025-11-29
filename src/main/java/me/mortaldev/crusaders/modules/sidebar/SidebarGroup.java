@@ -29,11 +29,22 @@ public class SidebarGroup {
    * @param player The player to create the sidebar for.
    */
   public void addPlayer(Player player) {
+    // Remove existing sidebar if player already has one
+    if (playerSidebars.containsKey(player)) {
+      removePlayer(player);
+    }
+
     PlaceholderData placeholderData = context.getInitialPlaceholderData(player);
+
+    // Objective names must be 16 chars or less
+    String objectiveId = String.valueOf(player.getUniqueId().hashCode()).replace("-", "");
+    if (objectiveId.length() > 16) {
+      objectiveId = objectiveId.substring(0, 16);
+    }
 
     Sidebar sidebar =
         new Sidebar(
-            context.getContextId() + "_" + player.getName(),
+            objectiveId,
             context.getSidebarTitle(),
             context.getSidebarLines(),
             new PlaceholderData().copy(placeholderData));

@@ -53,7 +53,7 @@ public class Medkit extends Ability implements Listen {
   public void apply(Lobby lobby, Player player) {
     lobbyCharges
         .computeIfAbsent(lobby, k -> new ConcurrentHashMap<>())
-        .put(player.getUniqueId(), AbilitiesConfig.getInstance().getMedkitTotalCharges());
+        .put(player.getUniqueId(), AbilitiesConfig.getInstance().getMedkit().getTotalCharges());
   }
 
   @Override
@@ -91,7 +91,7 @@ public class Medkit extends Ability implements Listen {
             .setDescription(
                 "&8&o[1s Cooldown];;;;&cHeals 3❤&f on &3first use.;;&fThen &cheals 2❤&f on &3last 2 uses&f.;;;;&eShift-click&7 to heal self.;;&eClick teammate&7 to heal them.");
     loadoutItem.addTag(MEDKIT_TAG);
-    loadoutItem.getItemStack().setAmount(AbilitiesConfig.getInstance().getMedkitTotalCharges());
+    loadoutItem.getItemStack().setAmount(AbilitiesConfig.getInstance().getMedkit().getTotalCharges());
     return loadoutItem;
   }
 
@@ -162,7 +162,7 @@ public class Medkit extends Ability implements Listen {
   }
 
   private void performTargetHeal(Player caster, double healAmount, ItemStack medkitItem) {
-    var rayTrace = caster.rayTraceEntities(AbilitiesConfig.getInstance().getMedkitTargetRange());
+    var rayTrace = caster.rayTraceEntities(AbilitiesConfig.getInstance().getMedkit().getTargetRange());
     if (rayTrace != null && rayTrace.getHitEntity() instanceof Player target) {
 
       if (target.equals(caster)) {
@@ -260,7 +260,7 @@ public class Medkit extends Ability implements Listen {
     // Apply the 1-second visual and functional cooldown
     caster.setCooldown(
         getLoadoutItem().getItemStack().getType(),
-        AbilitiesConfig.getInstance().getMedkitCooldown());
+        AbilitiesConfig.getInstance().getMedkit().getCooldown());
 
     Lobby lobby = LobbyManager.getInstance().getLobbyByPlayer(caster);
     if (lobby == null) {

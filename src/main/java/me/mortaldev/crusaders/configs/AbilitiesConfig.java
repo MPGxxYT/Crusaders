@@ -1,29 +1,25 @@
 package me.mortaldev.crusaders.configs;
 
 import me.mortaldev.AbstractConfig;
-import me.mortaldev.ConfigValidator;
-import me.mortaldev.ConfigValue;
 import me.mortaldev.crusaders.Main;
+import me.mortaldev.crusaders.configs.containers.abilities.KeraunosContainer;
+import me.mortaldev.crusaders.configs.containers.abilities.MedkitContainer;
+import me.mortaldev.crusaders.configs.containers.abilities.WraithWaterContainer;
 import org.bukkit.plugin.java.JavaPlugin;
 
 public class AbilitiesConfig extends AbstractConfig {
 
-  // MEDKIT
-  private ConfigValue<Integer> medkitTargetRange = new ConfigValue<>("medkit.target-range", Integer.class, 10).setValidator(ConfigValidator.min(0));
-  private ConfigValue<Integer> medkitCooldown = new ConfigValue<>("medkit.cooldown", Integer.class, 20).setValidator(ConfigValidator.min(0));
-  private ConfigValue<Integer> medkitTotalCharges = new ConfigValue<>("medkit.total-charges", Integer.class, 3).setValidator(ConfigValidator.min(0));
+  // ========== Config Containers ==========
+  @ConfigContainer("medkit")
+  private MedkitContainer medkit;
 
-  // WRAITH WATER
-  private ConfigValue<Integer> wraithWaterDuration = new ConfigValue<>("wraith-water.duration", Integer.class, 7).setValidator(ConfigValidator.min(0));
+  @ConfigContainer("wraith-water")
+  private WraithWaterContainer wraithWater;
 
-  // KERAUNOS
-  private ConfigValue<Integer> keraunosCooldown = new ConfigValue<>("keraunos.cooldown", Integer.class, 10).setValidator(ConfigValidator.min(0));
-  private ConfigValue<Double> keraunosRadius = new ConfigValue<>("keraunos.radius", Double.class, 3.0).setValidator(ConfigValidator.min(0.0));
-  private ConfigValue<Double> keraunosHorizontalStrength = new ConfigValue<>("keraunos.horizontal-strength", Double.class, 0.8).setValidator(ConfigValidator.min(0.0));
-  private ConfigValue<Double> keraunosVerticalStrength = new ConfigValue<>("keraunos.vertical-strength", Double.class, 1.0).setValidator(ConfigValidator.min(0.0));
+  @ConfigContainer("keraunos")
+  private KeraunosContainer keraunos;
 
-
-
+  // Singleton
   private static class Singleton {
     private static final AbilitiesConfig INSTANCE = new AbilitiesConfig();
   }
@@ -49,59 +45,61 @@ public class AbilitiesConfig extends AbstractConfig {
     return Main.getInstance();
   }
 
-  public void loadMedkit() {
-    medkitTargetRange = getConfigValue(medkitTargetRange);
-    medkitCooldown = getConfigValue(medkitCooldown);
-    medkitTotalCharges = getConfigValue(medkitTotalCharges);
-  }
-
-  public void loadKeraunos() {
-    keraunosCooldown = getConfigValue(keraunosCooldown);
-    keraunosRadius = getConfigValue(keraunosRadius);
-    keraunosHorizontalStrength = getConfigValue(keraunosHorizontalStrength);
-    keraunosVerticalStrength = getConfigValue(keraunosVerticalStrength);
-  }
-
-  public void loadWraithWater() {
-    wraithWaterDuration = getConfigValue(wraithWaterDuration);
-  }
-
   @Override
   public void loadData() {
-    loadMedkit();
-    loadWraithWater();
-    loadKeraunos();
+    // Automatically load all @ConfigContainer annotated fields
+    loadAllContainers();
   }
 
+  // ========== Container Getters ==========
+
+  public MedkitContainer getMedkit() {
+    return medkit;
+  }
+
+  public WraithWaterContainer getWraithWater() {
+    return wraithWater;
+  }
+
+  public KeraunosContainer getKeraunos() {
+    return keraunos;
+  }
+
+  // ========== Legacy Getters (for backwards compatibility) ==========
+  // These delegate to the containers but maintain the old API
+
+  // Keraunos
   public int getKeraunosCooldown() {
-    return keraunosCooldown.getValue();
+    return keraunos.getCooldown();
   }
 
   public double getKeraunosRadius() {
-    return keraunosRadius.getValue();
+    return keraunos.getRadius();
   }
 
   public double getKeraunosHorizontalStrength() {
-    return keraunosHorizontalStrength.getValue();
+    return keraunos.getHorizontalStrength();
   }
 
   public double getKeraunosVerticalStrength() {
-    return keraunosVerticalStrength.getValue();
+    return keraunos.getVerticalStrength();
   }
 
+  // Medkit
   public int getMedkitTargetRange() {
-    return medkitTargetRange.getValue();
+    return medkit.getTargetRange();
   }
 
   public int getMedkitCooldown() {
-    return medkitCooldown.getValue();
+    return medkit.getCooldown();
   }
 
   public int getMedkitTotalCharges() {
-    return medkitTotalCharges.getValue();
+    return medkit.getTotalCharges();
   }
 
+  // Wraith Water
   public int getWraithWaterDuration() {
-    return wraithWaterDuration.getValue();
+    return wraithWater.getDuration();
   }
 }

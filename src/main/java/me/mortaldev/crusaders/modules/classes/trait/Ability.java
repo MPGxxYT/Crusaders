@@ -1,11 +1,23 @@
 package me.mortaldev.crusaders.modules.classes.trait;
 
 import me.mortaldev.crusaders.modules.classes.LoadoutItem;
+import me.mortaldev.crusaders.modules.gear.GearType;
 import me.mortaldev.crusaders.modules.lobby.Lobby;
 import org.bukkit.entity.Player;
 import org.bukkit.event.player.PlayerInteractEvent;
 
 public abstract class Ability extends Trait {
+
+  /**
+   * Returns the GearType this ability provides, or null if it doesn't provide gear.
+   * Abilities that return a GearType will have a GearSlot automatically created
+   * for attribute configuration.
+   *
+   * @return The GearType this ability provides, or null
+   */
+  public GearType getGearType() {
+    return null;
+  }
 
   public abstract void execute(PlayerInteractEvent event);
 

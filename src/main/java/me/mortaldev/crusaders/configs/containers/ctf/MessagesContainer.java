@@ -1,0 +1,79 @@
+package me.mortaldev.crusaders.configs.containers.ctf;
+
+import me.mortaldev.AbstractConfig;
+import me.mortaldev.ConfigValue;
+import me.mortaldev.ValueContainer;
+
+/**
+ * Container for message-related configuration values.
+ */
+public class MessagesContainer extends ValueContainer {
+  private ConfigValue<String> flagTaken;
+  private ConfigValue<String> flagReturned;
+  private ConfigValue<String> flagCaptured;
+  private ConfigValue<String> teamWin;
+  private ConfigValue<String> gameDraw;
+  private ConfigValue<String> timeWarning;
+
+  public MessagesContainer(AbstractConfig config, String pathPrefix) {
+    super(config, pathPrefix);
+  }
+
+  @Override
+  protected void load() {
+    flagTaken = loadValue(
+        "flag-taken",
+        String.class,
+        "{team_color}&l{player_name} &fhas taken the {opposing_team_color}&l{opposing_team} Flag"
+    );
+    flagReturned = loadValue(
+        "flag-returned",
+        String.class,
+        "{team_color}&l{team} Flag&f has been &2&lRETURNED&f."
+    );
+    flagCaptured = loadValue(
+        "flag-captured",
+        String.class,
+        "{team_color}&l{player_name} &fhas captured the {opposing_team_color}&l{opposing_team} Flag"
+    );
+    teamWin = loadValue(
+        "team-win",
+        String.class,
+        "&f&lGame Over! {team_color}{team} Team has won!"
+    );
+    gameDraw = loadValue(
+        "game-draw",
+        String.class,
+        "&f&lGame Over! &3It's a draw!"
+    );
+    timeWarning = loadValue(
+        "time-warning",
+        String.class,
+        "&e{time} remaining!"
+    );
+  }
+
+  public String getFlagTaken() {
+    return flagTaken.getValue();
+  }
+
+  public String getFlagReturned() {
+    return flagReturned.getValue();
+  }
+
+  public String getFlagCaptured() {
+    return flagCaptured.getValue();
+  }
+
+  public String getTeamWin() {
+    return teamWin.getValue();
+  }
+
+  public String getGameDraw() {
+    return gameDraw.getValue();
+  }
+
+  public String getTimeWarning() {
+    return timeWarning.getValue();
+  }
+}

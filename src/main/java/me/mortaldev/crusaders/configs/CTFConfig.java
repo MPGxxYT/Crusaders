@@ -1,9 +1,11 @@
 package me.mortaldev.crusaders.configs;
 
 import me.mortaldev.AbstractConfig;
-import me.mortaldev.ConfigValidator;
-import me.mortaldev.ConfigValue;
 import me.mortaldev.crusaders.Main;
+import me.mortaldev.crusaders.configs.containers.ctf.DebugContainer;
+import me.mortaldev.crusaders.configs.containers.ctf.GameContainer;
+import me.mortaldev.crusaders.configs.containers.ctf.MessagesContainer;
+import me.mortaldev.crusaders.configs.containers.ctf.VisualsContainer;
 import org.bukkit.plugin.java.JavaPlugin;
 
 /**
@@ -15,61 +17,18 @@ import org.bukkit.plugin.java.JavaPlugin;
  */
 public class CTFConfig extends AbstractConfig {
 
-  // ========== General Game Settings ==========
-  private ConfigValue<Integer> gameLength =
-      new ConfigValue<>("game.length", Integer.class, 900).setValidator(ConfigValidator.min(1));
-  private ConfigValue<Integer> minPlayers =
-      new ConfigValue<>("game.min-players", Integer.class, 2).setValidator(ConfigValidator.min(1));
-  private ConfigValue<Integer> maxPlayers =
-      new ConfigValue<>("game.max-players", Integer.class, 12).setValidator(ConfigValidator.min(1));
-  private ConfigValue<Integer> maxPlayersPerTeam =
-      new ConfigValue<>("game.max-players-per-team", Integer.class, 6)
-          .setValidator(ConfigValidator.min(1));
-  private ConfigValue<Boolean> enableFriendlyFire =
-      new ConfigValue<>("game.enable-friendly-fire", Boolean.class, false);
+  // ========== Config Containers ==========
+  @ConfigContainer("game")
+  private GameContainer game;
 
-  // ========== Visual & Audio ==========
-  private ConfigValue<Integer> visualsSpawnGlowRadius =
-      new ConfigValue<>("visuals.spawn-glow-radius", Integer.class, 1)
-          .setValidator(ConfigValidator.min(0));
-  private ConfigValue<Boolean> visualsParticleEffects =
-      new ConfigValue<>("visuals.particle-effects", Boolean.class, true);
-  private ConfigValue<Boolean> visualsSoundEffects =
-      new ConfigValue<>("visuals.sound-effects", Boolean.class, true);
+  @ConfigContainer("visuals")
+  private VisualsContainer visuals;
 
-  // ========== Messages ==========
-  private ConfigValue<String> messageFlagTaken =
-      new ConfigValue<>(
-          "messages.flag-taken",
-          String.class,
-          "{team_color}&l{player_name} &fhas taken the {opposing_team_color}&l{opposing_team} Flag");
-  private ConfigValue<String> messageFlagReturned =
-      new ConfigValue<>(
-          "messages.flag-returned",
-          String.class,
-          "{team_color}&l{team} Flag&f has been &2&lRETURNED&f.");
-  private ConfigValue<String> messageFlagCaptured =
-      new ConfigValue<>(
-          "messages.flag-captured",
-          String.class,
-          "{team_color}&l{player_name} &fhas captured the {opposing_team_color}&l{opposing_team} Flag");
-  private ConfigValue<String> messageTeamWin =
-      new ConfigValue<>(
-          "messages.team-win", String.class, "&f&lGame Over! {team_color}{team} Team has won!");
-  private ConfigValue<String> messageGameDraw =
-      new ConfigValue<>("messages.game-draw", String.class, "&f&lGame Over! &3It's a draw!");
-  private ConfigValue<String> messageTimeWarning =
-      new ConfigValue<>("messages.time-warning", String.class, "&e{time} remaining!");
+  @ConfigContainer("messages")
+  private MessagesContainer messages;
 
-  // ========== Debug ==========
-  private ConfigValue<Boolean> debugLogPhaseTransitions =
-      new ConfigValue<>("debug.log-phase-transitions", Boolean.class, true);
-  private ConfigValue<Boolean> debugLogFlagEvents =
-      new ConfigValue<>("debug.log-flag-events", Boolean.class, true);
-  private ConfigValue<Boolean> debugLogCaptureEvents =
-      new ConfigValue<>("debug.log-capture-events", Boolean.class, true);
-  private ConfigValue<Boolean> debugVerboseLogging =
-      new ConfigValue<>("debug.verbose-logging", Boolean.class, false);
+  @ConfigContainer("debug")
+  private DebugContainer debug;
 
   // Singleton
   private static class Singleton {
@@ -99,108 +58,104 @@ public class CTFConfig extends AbstractConfig {
 
   @Override
   public void loadData() {
-    // General game settings
-    gameLength = getConfigValue(gameLength);
-    minPlayers = getConfigValue(minPlayers);
-    maxPlayers = getConfigValue(maxPlayers);
-    maxPlayersPerTeam = getConfigValue(maxPlayersPerTeam);
-    enableFriendlyFire = getConfigValue(enableFriendlyFire);
-
-    // Visuals
-    visualsSpawnGlowRadius = getConfigValue(visualsSpawnGlowRadius);
-    visualsParticleEffects = getConfigValue(visualsParticleEffects);
-    visualsSoundEffects = getConfigValue(visualsSoundEffects);
-
-    // Messages
-    messageFlagTaken = getConfigValue(messageFlagTaken);
-    messageFlagReturned = getConfigValue(messageFlagReturned);
-    messageFlagCaptured = getConfigValue(messageFlagCaptured);
-    messageTeamWin = getConfigValue(messageTeamWin);
-    messageGameDraw = getConfigValue(messageGameDraw);
-    messageTimeWarning = getConfigValue(messageTimeWarning);
-
-    // Debug
-    debugLogPhaseTransitions = getConfigValue(debugLogPhaseTransitions);
-    debugLogFlagEvents = getConfigValue(debugLogFlagEvents);
-    debugLogCaptureEvents = getConfigValue(debugLogCaptureEvents);
-    debugVerboseLogging = getConfigValue(debugVerboseLogging);
+    // Automatically load all @ConfigContainer annotated fields
+    loadAllContainers();
   }
 
-  // ========== Getters ==========
+  // ========== Container Getters ==========
+
+  public GameContainer getGame() {
+    return game;
+  }
+
+  public VisualsContainer getVisuals() {
+    return visuals;
+  }
+
+  public MessagesContainer getMessages() {
+    return messages;
+  }
+
+  public DebugContainer getDebug() {
+    return debug;
+  }
+
+  // ========== Legacy Getters (for backwards compatibility) ==========
+  // These delegate to the containers but maintain the old API
 
   // General game settings
   public int getGameLength() {
-    return gameLength.getValue();
+    return game.getLength();
   }
 
   public int getMinPlayers() {
-    return minPlayers.getValue();
+    return game.getMinPlayers();
   }
 
   public int getMaxPlayers() {
-    return maxPlayers.getValue();
+    return game.getMaxPlayers();
   }
 
   public int getMaxPlayersPerTeam() {
-    return maxPlayersPerTeam.getValue();
+    return game.getMaxPlayersPerTeam();
   }
 
   public boolean isEnableFriendlyFire() {
-    return enableFriendlyFire.getValue();
+    return game.isEnableFriendlyFire();
   }
 
   // Visuals
   public int getVisualsSpawnGlowRadius() {
-    return visualsSpawnGlowRadius.getValue();
+    return visuals.getSpawnGlowRadius();
   }
 
   public boolean isVisualsParticleEffects() {
-    return visualsParticleEffects.getValue();
+    return visuals.isParticleEffects();
   }
 
   public boolean isVisualsSoundEffects() {
-    return visualsSoundEffects.getValue();
+    return visuals.isSoundEffects();
   }
 
   // Messages
   public String getMessageFlagTaken() {
-    return messageFlagTaken.getValue();
+    return messages.getFlagTaken();
   }
 
   public String getMessageFlagReturned() {
-    return messageFlagReturned.getValue();
+    return messages.getFlagReturned();
   }
 
   public String getMessageFlagCaptured() {
-    return messageFlagCaptured.getValue();
+    return messages.getFlagCaptured();
   }
 
   public String getMessageTeamWin() {
-    return messageTeamWin.getValue();
+    return messages.getTeamWin();
   }
 
   public String getMessageGameDraw() {
-    return messageGameDraw.getValue();
+    return messages.getGameDraw();
   }
 
   public String getMessageTimeWarning() {
-    return messageTimeWarning.getValue();
+    return messages.getTimeWarning();
   }
 
   // Debug
   public boolean isDebugLogPhaseTransitions() {
-    return debugLogPhaseTransitions.getValue();
+    return debug.isLogPhaseTransitions();
   }
 
   public boolean isDebugLogFlagEvents() {
-    return debugLogFlagEvents.getValue();
+    return debug.isLogFlagEvents();
   }
 
   public boolean isDebugLogCaptureEvents() {
-    return debugLogCaptureEvents.getValue();
+    return debug.isLogCaptureEvents();
   }
 
   public boolean isDebugVerboseLogging() {
-    return debugVerboseLogging.getValue();
+    return debug.isVerboseLogging();
   }
 }

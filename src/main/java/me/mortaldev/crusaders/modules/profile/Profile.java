@@ -6,10 +6,12 @@ import me.mortaldev.crudapi.CRUD;
 import me.mortaldev.crusaders.modules.Gamemode;
 import me.mortaldev.crusaders.modules.profile.stats.StatHolder;
 import me.mortaldev.crusaders.modules.profile.stats.StatType;
+import me.mortaldev.crusaders.modules.skins.PlayerSkinData;
 
 public class Profile implements CRUD.Identifiable {
   private final String uuid;
   private final StatsContainer stats;
+  private final PlayerSkinData skinData;
   private String classesID;
   private String ultimateID;
   private int level;
@@ -18,13 +20,17 @@ public class Profile implements CRUD.Identifiable {
   private long credits;
 
   @JsonCreator
-  public Profile(@JsonProperty("uuid") String uuid, @JsonProperty("stats") StatsContainer stats) {
+  public Profile(
+      @JsonProperty("uuid") String uuid,
+      @JsonProperty("stats") StatsContainer stats,
+      @JsonProperty("skinData") PlayerSkinData skinData) {
     this.uuid = uuid;
     this.stats = stats == null ? new StatsContainer() : stats;
+    this.skinData = skinData == null ? new PlayerSkinData() : skinData;
   }
 
   public static Profile create(String uuid) {
-    Profile profile = new Profile(uuid, new StatsContainer());
+    Profile profile = new Profile(uuid, new StatsContainer(), new PlayerSkinData());
     profile.setClassesID("speedster");
     profile.setUltimateID("zeus_wrath");
     profile.setLevel(0);
@@ -95,6 +101,10 @@ public class Profile implements CRUD.Identifiable {
 
   public StatsContainer getStats() {
     return stats;
+  }
+
+  public PlayerSkinData getSkinData() {
+    return skinData;
   }
 
   public StatHolder getStats(Gamemode gamemode) {

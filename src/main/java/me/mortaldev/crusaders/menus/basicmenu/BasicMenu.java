@@ -379,6 +379,42 @@ public abstract class BasicMenu<T> extends InventoryGUI {
   }
 
   /**
+   * Whether to skip the anvil GUI when clicking create and directly call onCreateButtonClick.
+   *
+   * <p><b>Default:</b> Returns false (shows anvil). Override and return true to skip anvil.
+   *
+   * <p><b>Example:</b>
+   *
+   * <pre>{@code
+   * @Override
+   * public boolean skipCreateAnvil() { return true; }
+   * }</pre>
+   */
+  public boolean skipCreateAnvil() {
+    return false;
+  }
+
+  /**
+   * Called when the create button is clicked and skipCreateAnvil() returns true.
+   * Use this for custom creation flows that don't need an ID input.
+   *
+   * <p><b>Default:</b> Does nothing. Override only if skipCreateAnvil() returns true.
+   *
+   * <p><b>Example:</b>
+   *
+   * <pre>{@code
+   * @Override
+   * public void onCreateButtonClick(InventoryClickEvent event, MenuData menuData) {
+   *   Player player = (Player) event.getWhoClicked();
+   *   GUIManager.getInstance().openGUI(new TypeSelectionMenu(menuData), player);
+   * }
+   * }</pre>
+   */
+  public void onCreateButtonClick(InventoryClickEvent event, MenuData menuData) {
+    // Override this when skipCreateAnvil() returns true
+  }
+
+  /**
    * Defines the action to be performed when a new data item is created via the Anvil GUI.
    *
    * <p><b>Default:</b> Does nothing. Override only if you enable create in your config.
@@ -769,6 +805,13 @@ public abstract class BasicMenu<T> extends InventoryGUI {
         .consumer(
             event -> {
               Player player = (Player) event.getWhoClicked();
+
+              // Check if we should skip the anvil
+              if (skipCreateAnvil()) {
+                onCreateButtonClick(event, menuData);
+                return;
+              }
+
               new AnvilGUI.Builder()
                   .plugin(Main.getInstance())
                   .title("Create")

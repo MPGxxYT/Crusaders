@@ -11,6 +11,7 @@ import me.mortaldev.crusaders.Main;
 import me.mortaldev.crusaders.modules.classes.LoadoutItem;
 import me.mortaldev.crusaders.modules.classes.trait.Ability;
 import me.mortaldev.crusaders.modules.classes.trait.Listen;
+import me.mortaldev.crusaders.modules.gear.GearType;
 import me.mortaldev.crusaders.modules.lobby.Lobby;
 import me.mortaldev.crusaders.modules.lobby.LobbyManager;
 import me.mortaldev.crusaders.utils.ItemStackHelper;
@@ -355,6 +356,11 @@ public class PyresBow extends Ability implements Listen {
     if (task != null) {
       task.cancel();
     }
+  }
+
+  @Override
+  public GearType getGearType() {
+    return GearType.BOW;
   }
 
   @Override

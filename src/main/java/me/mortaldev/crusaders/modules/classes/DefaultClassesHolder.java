@@ -2,6 +2,11 @@ package me.mortaldev.crusaders.modules.classes;
 
 import java.util.HashSet;
 import java.util.Set;
+
+import me.mortaldev.crusaders.menus.gear.GearTypeSelectMenu;
+import me.mortaldev.crusaders.modules.gear.GearBuilder;
+import me.mortaldev.crusaders.modules.gear.GearSlot;
+import me.mortaldev.crusaders.modules.gear.GearType;
 import org.bukkit.Material;
 import org.bukkit.inventory.ItemStack;
 
@@ -27,18 +32,38 @@ public class DefaultClassesHolder {
     classes.add(getMiner());
   }
 
+  public void addDefaultGear(Classes classes) {
+    Set<GearType> defaultGear =
+        Set.of(
+            GearType.PICKAXE,
+            GearType.SWORD,
+            GearType.HELMET,
+            GearType.CHESTPLATE,
+            GearType.LEGGINGS,
+            GearType.BOOTS);
+    defaultGear.forEach(gearType -> classes.addGearSlot(generateGearSlot(gearType, classes)));
+  }
+
+  private GearSlot generateGearSlot(GearType gearType, Classes classes) {
+    String classID = classes.getId();
+    String gearTypeID = gearType.getDisplayName().toLowerCase().replaceAll(" ", "_");
+//    String defaultSkinID =
+//        "skin_default_" + gearTypeID + "_" + classID; // example default_pickaxe_archer
+    String defaultSkinID =
+        "skin_default_" + gearTypeID; // default_pickaxe
+    String gearID = GearBuilder.generateUniqueId(gearType, classes);
+    GearSlot gearSlot = GearSlot.create(gearID, gearType);
+    gearSlot.setDefaultSkinId(defaultSkinID);
+    return gearSlot;
+  }
+
   public Classes getMiner() {
     Classes classes = Classes.create("miner");
     classes.setName("Miner");
     classes.setDescription("Break it faster than they can build.");
     classes.setIcon(Material.WOODEN_PICKAXE);
-    classes.addLoadoutItem(new LoadoutItem(new ItemStack(Material.IRON_PICKAXE)));
-    classes.addLoadoutItem(new LoadoutItem(new ItemStack(Material.STONE_SWORD)));
-    classes.addLoadoutItem(new LoadoutItem(new ItemStack(Material.IRON_HELMET)));
-    classes.addLoadoutItem(new LoadoutItem(new ItemStack(Material.LEATHER_CHESTPLATE)));
-    classes.addLoadoutItem(new LoadoutItem(new ItemStack(Material.LEATHER_LEGGINGS)));
-    classes.addLoadoutItem(new LoadoutItem(new ItemStack(Material.IRON_BOOTS)));
     classes.addPassive("scavenge");
+    addDefaultGear(classes);
     return classes;
   }
 
@@ -47,13 +72,8 @@ public class DefaultClassesHolder {
     classes.setName("Builder");
     classes.setDescription("Stick a wall in their face, that'll show em!");
     classes.setIcon(Material.BRICK);
-    classes.addLoadoutItem(new LoadoutItem(new ItemStack(Material.STONE_PICKAXE)));
-    classes.addLoadoutItem(new LoadoutItem(new ItemStack(Material.STONE_SWORD)));
-    classes.addLoadoutItem(new LoadoutItem(new ItemStack(Material.LEATHER_HELMET)));
-    classes.addLoadoutItem(new LoadoutItem(new ItemStack(Material.GOLDEN_CHESTPLATE)));
-    classes.addLoadoutItem(new LoadoutItem(new ItemStack(Material.LEATHER_LEGGINGS)));
-    classes.addLoadoutItem(new LoadoutItem(new ItemStack(Material.LEATHER_BOOTS)));
     classes.addAbility("garrison");
+    addDefaultGear(classes);
     return classes;
   }
 
@@ -62,13 +82,8 @@ public class DefaultClassesHolder {
     classes.setName("Swordsman");
     classes.setDescription("Only strong when you need to be.");
     classes.setIcon(Material.IRON_SWORD);
-    classes.addLoadoutItem(new LoadoutItem(new ItemStack(Material.WOODEN_PICKAXE)));
-    classes.addLoadoutItem(new LoadoutItem(new ItemStack(Material.IRON_SWORD)));
-    classes.addLoadoutItem(new LoadoutItem(new ItemStack(Material.LEATHER_HELMET)));
-    classes.addLoadoutItem(new LoadoutItem(new ItemStack(Material.CHAINMAIL_CHESTPLATE)));
-    classes.addLoadoutItem(new LoadoutItem(new ItemStack(Material.CHAINMAIL_LEGGINGS)));
-    classes.addLoadoutItem(new LoadoutItem(new ItemStack(Material.LEATHER_BOOTS)));
     classes.addPassive("unbroken");
+    addDefaultGear(classes);
     return classes;
   }
 
@@ -77,12 +92,8 @@ public class DefaultClassesHolder {
     classes.setName("Tank");
     classes.setDescription("Take all the hits then hit them harder!");
     classes.setIcon(Material.DIAMOND_CHESTPLATE);
-    classes.addLoadoutItem(new LoadoutItem(new ItemStack(Material.WOODEN_PICKAXE)));
-    classes.addLoadoutItem(new LoadoutItem(new ItemStack(Material.LEATHER_HELMET)));
-    classes.addLoadoutItem(new LoadoutItem(new ItemStack(Material.IRON_CHESTPLATE)));
-    classes.addLoadoutItem(new LoadoutItem(new ItemStack(Material.CHAINMAIL_LEGGINGS)));
-    classes.addLoadoutItem(new LoadoutItem(new ItemStack(Material.IRON_BOOTS)));
     classes.addAbility("keraunos");
+    addDefaultGear(classes);
     return classes;
   }
 
@@ -91,15 +102,10 @@ public class DefaultClassesHolder {
     classes.setName("Archer");
     classes.setDescription("Hit your enemies where they can't hit you.");
     classes.setIcon(Material.BOW);
-    classes.addLoadoutItem(new LoadoutItem(new ItemStack(Material.WOODEN_SWORD)));
-    classes.addLoadoutItem(new LoadoutItem(new ItemStack(Material.WOODEN_PICKAXE)));
-    classes.addLoadoutItem(new LoadoutItem(new ItemStack(Material.LEATHER_HELMET)));
-    classes.addLoadoutItem(new LoadoutItem(new ItemStack(Material.LEATHER_CHESTPLATE)));
-    classes.addLoadoutItem(new LoadoutItem(new ItemStack(Material.CHAINMAIL_LEGGINGS)));
-    classes.addLoadoutItem(new LoadoutItem(new ItemStack(Material.LEATHER_BOOTS)));
     classes.addLoadoutItem(new LoadoutItem(new ItemStack(Material.ARROW, 32)));
     classes.addPassive("soul_quiver");
     classes.addAbility("pyres_bow");
+    addDefaultGear(classes);
     return classes;
   }
 
@@ -108,29 +114,20 @@ public class DefaultClassesHolder {
     classes.setName("Medic");
     classes.setDescription("I'm scared of apples...");
     classes.setIcon(Material.APPLE);
-    classes.addLoadoutItem(new LoadoutItem(new ItemStack(Material.STONE_SWORD)));
-    classes.addLoadoutItem(new LoadoutItem(new ItemStack(Material.CHAINMAIL_HELMET)));
-    classes.addLoadoutItem(new LoadoutItem(new ItemStack(Material.LEATHER_CHESTPLATE)));
-    classes.addLoadoutItem(new LoadoutItem(new ItemStack(Material.LEATHER_LEGGINGS)));
-    classes.addLoadoutItem(new LoadoutItem(new ItemStack(Material.LEATHER_BOOTS)));
-    classes.addLoadoutItem(new LoadoutItem(new ItemStack(Material.WOODEN_PICKAXE)));
     classes.addAbility("medkit");
+    addDefaultGear(classes);
     return classes;
   }
 
   public Classes getSpeedster() {
-    Classes speedster = Classes.create("speedster");
-    speedster.setName("Speedster");
-    speedster.setDescription("The quickest kit for the impatient.");
-    speedster.setIcon(Material.FEATHER);
-    speedster.addLoadoutItem(new LoadoutItem(new ItemStack(Material.STONE_SWORD)));
-    speedster.addLoadoutItem(new LoadoutItem(new ItemStack(Material.LEATHER_CHESTPLATE)));
-    speedster.addLoadoutItem(new LoadoutItem(new ItemStack(Material.CHAINMAIL_LEGGINGS)));
-    speedster.addLoadoutItem(new LoadoutItem(new ItemStack(Material.CHAINMAIL_BOOTS)));
-    speedster.addLoadoutItem(new LoadoutItem(new ItemStack(Material.WOODEN_PICKAXE)));
-    speedster.addPassive("speed_two");
-    speedster.addAbility("wraith_water");
-    return speedster;
+    Classes classes = Classes.create("speedster");
+    classes.setName("Speedster");
+    classes.setDescription("The quickest kit for the impatient.");
+    classes.setIcon(Material.FEATHER);
+    classes.addPassive("speed_two");
+    classes.addAbility("wraith_water");
+    addDefaultGear(classes);
+    return classes;
   }
 
   public Set<Classes> getClasses() {
