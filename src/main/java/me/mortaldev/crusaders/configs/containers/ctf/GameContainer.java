@@ -21,11 +21,12 @@ public class GameContainer extends ValueContainer {
 
   @Override
   protected void load() {
-    length = loadValue("length", Integer.class, 900, ConfigValidator.min(1));
-    minPlayers = loadValue("min-players", Integer.class, 2, ConfigValidator.min(1));
-    maxPlayers = loadValue("max-players", Integer.class, 12, ConfigValidator.min(1));
-    maxPlayersPerTeam = loadValue("max-players-per-team", Integer.class, 6, ConfigValidator.min(1));
-    enableFriendlyFire = loadValue("enable-friendly-fire", Boolean.class, false);
+    setHeaderComment("General Game Settings");
+    length = loadValue("length", Integer.class, 900, ConfigValidator.min(1), "Total game time in SECONDS (15 minutes)");
+    minPlayers = loadValue("min-players", Integer.class, 2, ConfigValidator.min(1), "Minimum players to start");
+    maxPlayers = loadValue("max-players", Integer.class, 12, ConfigValidator.min(1), "Maximum players allowed");
+    maxPlayersPerTeam = loadValue("max-players-per-team", Integer.class, 6, ConfigValidator.min(1), "Maximum players per team");
+    enableFriendlyFire = loadValue("enable-friendly-fire", Boolean.class, false, "Can teammates damage each other?");
   }
 
   public int getLength() {

@@ -1,6 +1,7 @@
 package me.mortaldev.crusaders.modules.ultimates;
 
 import me.mortaldev.crusaders.Main;
+import me.mortaldev.crusaders.configs.UltimateConfig;
 import me.mortaldev.crusaders.modules.lobby.Lobby;
 import me.mortaldev.crusaders.modules.lobby.LobbyManager;
 import me.mortaldev.crusaders.modules.match.SpectatorCameraManager;
@@ -30,6 +31,19 @@ public class CurseOfBurdenUltimate extends Ultimate {
   }
 
   @Override
+  public String getDescription() {
+    return "Slow your enemies for " + getDuration() + " seconds";
+  }
+
+  private int getDuration() {
+    return UltimateConfig.getInstance().getCurseOfBurden().getDuration();
+  }
+
+  private int getAmplifier() {
+    return UltimateConfig.getInstance().getCurseOfBurden().getAmplifier() - 1;
+  }
+
+  @Override
   public void execute(PlayerInteractEvent event) {
     Player player = event.getPlayer();
     Lobby lobby = LobbyManager.getInstance().getLobbyByPlayer(player);
@@ -45,10 +59,11 @@ public class CurseOfBurdenUltimate extends Ultimate {
     SpectatorCameraManager spectatorManager = getSpectatorManager(lobby);
 
     // Filter enemy players to only include alive players in the lobby world
-    Set<Player> enemyPlayers = teamComponent.getEnemyPlayers(player).stream()
-        .filter(p -> p.getWorld().equals(lobbyWorld))
-        .filter(p -> spectatorManager == null || !spectatorManager.isSpectating(p))
-        .collect(Collectors.toSet());
+    Set<Player> enemyPlayers =
+        teamComponent.getEnemyPlayers(player).stream()
+            .filter(p -> p.getWorld().equals(lobbyWorld))
+            .filter(p -> spectatorManager == null || !spectatorManager.isSpectating(p))
+            .collect(Collectors.toSet());
 
     // Play activation sound to all players in game (getPlayers() already filters by world)
     for (Player lobbyPlayer : lobby.getPlayers()) {
@@ -56,7 +71,9 @@ public class CurseOfBurdenUltimate extends Ultimate {
     }
 
     for (Player enemyPlayer : enemyPlayers) {
-      PotionEffect potionEffect = new PotionEffect(PotionEffectType.SLOWNESS, 5*20, 2, false, false);
+      PotionEffect potionEffect =
+          new PotionEffect(
+              PotionEffectType.SLOWNESS, getDuration() * 20, getAmplifier(), false, false);
       enemyPlayer.addPotionEffect(potionEffect);
 
       // Play individual chain sound
@@ -64,18 +81,10 @@ public class CurseOfBurdenUltimate extends Ultimate {
 
       // Initial burst of dark particles
       Location loc = enemyPlayer.getLocation().add(0, 1, 0);
-      enemyPlayer.getWorld().spawnParticle(
-          Particle.SMOKE,
-          loc,
-          30,
-          0.4,
-          0.5,
-          0.4,
-          0.05
-      );
+      enemyPlayer.getWorld().spawnParticle(Particle.SMOKE, loc, 30, 0.4, 0.5, 0.4, 0.05);
 
       // Start chain/burden particle animation for duration
-      startBurdenAnimation(enemyPlayer, 5 * 20, lobbyWorld);
+      startBurdenAnimation(enemyPlayer, getDuration() * 20, lobbyWorld);
     }
   }
 
@@ -86,7 +95,9 @@ public class CurseOfBurdenUltimate extends Ultimate {
       @Override
       public void run() {
         // Cancel if player is offline, not in lobby world, or duration expired
-        if (ticksElapsed >= durationTicks || !player.isOnline() || !player.getWorld().equals(lobbyWorld)) {
+        if (ticksElapsed >= durationTicks
+            || !player.isOnline()
+            || !player.getWorld().equals(lobbyWorld)) {
           // Play deactivation sound only if player is still in lobby world
           if (player.isOnline() && player.getWorld().equals(lobbyWorld)) {
             player.playSound(player.getLocation(), Sound.ENTITY_IRON_GOLEM_DEATH, 0.4f, 1.5f);
@@ -97,27 +108,20 @@ public class CurseOfBurdenUltimate extends Ultimate {
 
         // Spawn dark particles at feet (chains on ground)
         Location loc = player.getLocation();
-        player.getWorld().spawnParticle(
-            Particle.SMOKE,
-            loc.clone().add(0, 0.1, 0),
-            4,
-            0.3,
-            0.1,
-            0.3,
-            0.01
-        );
+        player
+            .getWorld()
+            .spawnParticle(Particle.SMOKE, loc.clone().add(0, 0.1, 0), 4, 0.3, 0.1, 0.3, 0.01);
 
         ticksElapsed += 10;
       }
     }.runTaskTimer(Main.getInstance(), 0L, 10L); // Every 10 ticks
   }
 
-  /**
-   * Gets the SpectatorCameraManager from the current phase if available.
-   */
+  /** Gets the SpectatorCameraManager from the current phase if available. */
   private SpectatorCameraManager getSpectatorManager(Lobby lobby) {
     try {
-      if (lobby.getMatch() != null && lobby.getMatch().getCurrentPhase() instanceof CTFPVPPhase phase) {
+      if (lobby.getMatch() != null
+          && lobby.getMatch().getCurrentPhase() instanceof CTFPVPPhase phase) {
         return phase.getSpectatorCameraManager();
       }
     } catch (Exception e) {

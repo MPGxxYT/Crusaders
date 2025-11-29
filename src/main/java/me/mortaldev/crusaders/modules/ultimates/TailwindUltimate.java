@@ -1,6 +1,7 @@
 package me.mortaldev.crusaders.modules.ultimates;
 
 import me.mortaldev.crusaders.Main;
+import me.mortaldev.crusaders.configs.UltimateConfig;
 import me.mortaldev.crusaders.modules.lobby.Lobby;
 import me.mortaldev.crusaders.modules.lobby.LobbyManager;
 import me.mortaldev.crusaders.modules.match.SpectatorCameraManager;
@@ -26,6 +27,14 @@ public class TailwindUltimate extends Ultimate {
 
   public TailwindUltimate() {
     super("tailwind", "Tailwind", "Bring wind to the feet of your friendlies.", Material.FEATHER);
+  }
+
+  private int getDuration() {
+    return UltimateConfig.getInstance().getTailwind().getDuration();
+  }
+
+  private int getAmplifier() {
+    return UltimateConfig.getInstance().getTailwind().getAmplifier() - 1;
   }
 
   @Override
@@ -57,9 +66,7 @@ public class TailwindUltimate extends Ultimate {
     for (Player playerIteration : players) {
       // Save existing speed effect to restore after Tailwind expires
       PotionEffect existingSpeed = playerIteration.getPotionEffect(PotionEffectType.SPEED);
-
-      int duration = 2 * 20;
-      PotionEffect potionEffect = new PotionEffect(PotionEffectType.SPEED, duration, 4, false, false);
+      PotionEffect potionEffect = new PotionEffect(PotionEffectType.SPEED, getDuration(), getAmplifier(), false, false);
       playerIteration.addPotionEffect(potionEffect);
 
       // Schedule restoration of original speed effect after Tailwind expires
@@ -99,7 +106,7 @@ public class TailwindUltimate extends Ultimate {
             );
             playerIteration.addPotionEffect(restoredEffect);
           }
-        }, duration + 1);
+        }, getDuration() + 1);
       }
 
       // Play individual whoosh sound
@@ -118,7 +125,7 @@ public class TailwindUltimate extends Ultimate {
       );
 
       // Start wind trail animation
-      startWindTrail(playerIteration, 2 * 20, lobbyWorld);
+      startWindTrail(playerIteration, getDuration() * 20, lobbyWorld);
     }
   }
 

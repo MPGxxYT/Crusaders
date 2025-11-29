@@ -11,6 +11,24 @@ import org.bukkit.block.data.BlockData;
 
 public class Utils {
 
+  public static String toRoman(int number) {
+    if (number < 1 || number > 3999) {
+      throw new IllegalArgumentException("Number must be between 1 and 3999");
+    }
+
+    int[] VALUES = {1000, 900, 500, 400, 100, 90, 50, 40, 10, 9, 5, 4, 1};
+    String[] NUMERALS = {"M", "CM", "D", "CD", "C", "XC", "L", "XL", "X", "IX", "V", "IV", "I"};
+
+    StringBuilder result = new StringBuilder();
+    for (int i = 0; i < VALUES.length; i++) {
+      while (number >= VALUES[i]) {
+        result.append(NUMERALS[i]);
+        number -= VALUES[i];
+      }
+    }
+    return result.toString();
+  }
+
   /**
    * Sets blocks within a specified region, optionally expanding the region by a given thickness.
    * Only blocks matching the materials in {@code materialsToReplace} will be changed.

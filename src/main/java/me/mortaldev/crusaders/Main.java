@@ -96,6 +96,7 @@ public final class Main extends JavaPlugin {
           add(TeamComponentConfig.getInstance());
           add(UltimateComponentConfig.getInstance());
           add(PhaseConfig.getInstance());
+          add(UltimateConfig.getInstance());
         }
       };
   private static final String LABEL = "Crusaders";
@@ -281,7 +282,9 @@ public final class Main extends JavaPlugin {
     getServer().getPluginManager().registerEvents(new GlobalListener(), this);
     getServer().getPluginManager().registerEvents(new MatchListener(), this);
     getServer().getPluginManager().registerEvents(new CTFListener(), this);
-    getServer().getPluginManager().registerEvents(new me.mortaldev.crusaders.modules.spectator.SpectatorListener(), this);
+    getServer()
+        .getPluginManager()
+        .registerEvents(new me.mortaldev.crusaders.modules.spectator.SpectatorListener(), this);
     getServer().getPluginManager().registerEvents(new ButtonManager.GlobalButtonListener(), this);
     getServer().getPluginManager().registerEvents(new HologramListener(), this);
     getServer().getPluginManager().registerEvents(new AttributeListener(), this);
@@ -328,11 +331,9 @@ public final class Main extends JavaPlugin {
                 .map(Hologram::getId)
                 .collect(Collectors.toList()));
     completions.registerCompletion(
-        "billboards",
-        c -> Arrays.asList("FIXED", "VERTICAL", "HORIZONTAL", "CENTER"));
+        "billboards", c -> Arrays.asList("FIXED", "VERTICAL", "HORIZONTAL", "CENTER"));
     completions.registerCompletion(
-        "hologramTypes",
-        c -> Arrays.asList("text", "image", "button", "buttonimage", "row"));
+        "hologramTypes", c -> Arrays.asList("text", "image", "button", "buttonimage", "row"));
     completions.registerCompletion(
         "enchantment",
         c ->
@@ -342,8 +343,7 @@ public final class Main extends JavaPlugin {
                 .map(NamespacedKey::value)
                 .toList());
     completions.registerCompletion(
-        "dummies",
-        c -> DummyEntityManager.getInstance().getAllIds().stream().toList());
+        "dummies", c -> DummyEntityManager.getInstance().getAllIds().stream().toList());
 
     commandManager
         .getCommandContexts()
@@ -419,8 +419,7 @@ public final class Main extends JavaPlugin {
 
     for (String type : listenerTypes) {
       try {
-        Trait trait =
-            TraitRegistry.get(type);
+        Trait trait = TraitRegistry.get(type);
         if (trait instanceof Listen) {
           getServer().getPluginManager().registerEvents((Listener) trait, this);
           log(" -> Registered listener: " + trait.getClass().getSimpleName());

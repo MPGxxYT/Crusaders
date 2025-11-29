@@ -19,10 +19,11 @@ public class DebugContainer extends ValueContainer {
 
   @Override
   protected void load() {
-    logPhaseTransitions = loadValue("log-phase-transitions", Boolean.class, true);
-    logFlagEvents = loadValue("log-flag-events", Boolean.class, true);
-    logCaptureEvents = loadValue("log-capture-events", Boolean.class, true);
-    verboseLogging = loadValue("verbose-logging", Boolean.class, false);
+    setHeaderComment("Debug Settings");
+    logPhaseTransitions = loadValue("log-phase-transitions", Boolean.class, true, "Log when game phases change");
+    logFlagEvents = loadValue("log-flag-events", Boolean.class, true, "Log flag pickup/drop events");
+    logCaptureEvents = loadValue("log-capture-events", Boolean.class, true, "Log flag capture events");
+    verboseLogging = loadValue("verbose-logging", Boolean.class, false, "Enable verbose debug logging");
   }
 
   public boolean isLogPhaseTransitions() {

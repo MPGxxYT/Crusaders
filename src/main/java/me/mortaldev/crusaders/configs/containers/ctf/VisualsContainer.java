@@ -19,14 +19,10 @@ public class VisualsContainer extends ValueContainer {
 
   @Override
   protected void load() {
-    spawnGlowRadius = loadValue(
-        "spawn-glow-radius",
-        Integer.class,
-        1,
-        ConfigValidator.min(0)
-    );
-    particleEffects = loadValue("particle-effects", Boolean.class, true);
-    soundEffects = loadValue("sound-effects", Boolean.class, true);
+    setHeaderComment("Visual & Audio (General)");
+    spawnGlowRadius = loadValue("spawn-glow-radius", Integer.class, 1, ConfigValidator.min(0), "Radius of glowing spawn blocks");
+    particleEffects = loadValue("particle-effects", Boolean.class, true, "Enable particle effects");
+    soundEffects = loadValue("sound-effects", Boolean.class, true, "Enable sound effects");
   }
 
   public int getSpawnGlowRadius() {

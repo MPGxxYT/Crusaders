@@ -7,6 +7,7 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 import me.mortaldev.crusaders.Main;
+import me.mortaldev.crusaders.configs.UltimateConfig;
 import me.mortaldev.crusaders.modules.lobby.Lobby;
 import me.mortaldev.crusaders.modules.lobby.LobbyManager;
 import me.mortaldev.crusaders.modules.match.SpectatorCameraManager;
@@ -21,8 +22,6 @@ import org.bukkit.Sound;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
 import org.bukkit.event.player.PlayerInteractEvent;
-import org.bukkit.potion.PotionEffect;
-import org.bukkit.potion.PotionEffectType;
 import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.scheduler.BukkitTask;
 
@@ -37,6 +36,11 @@ public class GuardiansBlessingUltimate extends Ultimate {
         "Guardian's Blessing",
         "Supply your team with 2 extra hearts.",
         Material.GOLDEN_APPLE);
+  }
+
+  @Override
+  public String getDescription() {
+    return "Supply your team with " + getAbsorptionHearts() + " extra hearts.";
   }
 
   @Override
@@ -66,9 +70,8 @@ public class GuardiansBlessingUltimate extends Ultimate {
     }
 
     for (Player playerIteration : players) {
-      PotionEffect potionEffect =
-          new PotionEffect(PotionEffectType.ABSORPTION, -1, 0, false, false);
-      playerIteration.addPotionEffect(potionEffect);
+      double absorptionHealth = getAbsorptionHearts() * 2.0;
+      playerIteration.setAbsorptionAmount(absorptionHealth);
 
       // Play individual blessing sound
       playerIteration.playSound(playerIteration.getLocation(), Sound.BLOCK_ENCHANTMENT_TABLE_USE, 0.8f, 1.8f);
@@ -114,10 +117,10 @@ public class GuardiansBlessingUltimate extends Ultimate {
 
       @Override
       public void run() {
-        // Stop if player is offline, not in lobby world, or doesn't have absorption effect
+        // Stop if player is offline, not in lobby world, or doesn't have absorption hearts
         if (!player.isOnline()
             || !player.getWorld().equals(lobbyWorld)
-            || !player.hasPotionEffect(PotionEffectType.ABSORPTION)) {
+            || player.getAbsorptionAmount() <= 0) {
           activeAnimations.remove(playerId);
           this.cancel(); // Cancel the task
           return;
@@ -154,6 +157,10 @@ public class GuardiansBlessingUltimate extends Ultimate {
 
     // Track the task
     activeAnimations.put(playerId, task);
+  }
+
+  private static int getAbsorptionHearts() {
+    return UltimateConfig.getInstance().getGuardiansBlessing().getAbsorptionHearts();
   }
 
   /**

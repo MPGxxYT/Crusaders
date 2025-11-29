@@ -1,5 +1,6 @@
 package me.mortaldev.crusaders.modules.ultimates;
 
+import me.mortaldev.crusaders.configs.UltimateConfig;
 import me.mortaldev.crusaders.modules.lobby.Lobby;
 import me.mortaldev.crusaders.modules.lobby.LobbyManager;
 import me.mortaldev.crusaders.modules.match.SpectatorCameraManager;
@@ -22,8 +23,17 @@ public class ZeusWrathUltimate extends Ultimate {
     super(
         "zeus_wrath",
         "Zeus' Wrath",
-        "Strikes lightning at all enemy players for 2.5",
+        "Strikes lightning at all enemy players.",
         Material.BLAZE_ROD);
+  }
+
+  private double getDamage(){
+    return UltimateConfig.getInstance().getZeusWrath().getDamage();
+  }
+
+  @Override
+  public String getDescription() {
+    return "Strikes lightning at all enemy players for " + getDamage() + " hearts.";
   }
 
   @Override
@@ -112,7 +122,7 @@ public class ZeusWrathUltimate extends Ultimate {
                       Sound.ENTITY_LIGHTNING_BOLT_IMPACT,
                       1,
                       1);
-              enemy.damage(2.5 * 2);
+              enemy.damage(getDamage() * 2);
             });
   }
 

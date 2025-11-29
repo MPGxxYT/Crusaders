@@ -1,5 +1,6 @@
 package me.mortaldev.crusaders.modules.ultimates;
 
+import me.mortaldev.crusaders.configs.UltimateConfig;
 import me.mortaldev.crusaders.modules.lobby.Lobby;
 import me.mortaldev.crusaders.modules.lobby.LobbyManager;
 import me.mortaldev.crusaders.modules.match.SpectatorCameraManager;
@@ -8,6 +9,8 @@ import me.mortaldev.crusaders.modules.match.core.IMatchComponent;
 import me.mortaldev.crusaders.modules.match.ctf.CTFMatch;
 import me.mortaldev.crusaders.modules.match.ctf.CTFPVPPhase;
 import me.mortaldev.crusaders.utils.TextUtil;
+import me.mortaldev.crusaders.utils.Utils;
+import org.apache.commons.lang3.math.NumberUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.Particle;
@@ -19,6 +22,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 
+import java.text.NumberFormat;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -29,8 +33,17 @@ public class BerserkerUltimate extends Ultimate {
     super(
         "berserker",
         "Berserker",
-        "Gives your team Strength 1 for 3 seconds!",
+        "Gives your team Strength I for 3 seconds!",
         Material.NETHERITE_AXE);
+  }
+
+  @Override
+  public String getDescription() {
+    return "Gives your team Strength "
+        + Utils.toRoman(getAmplifier())
+        + " for "
+        + getDuration()
+        + " seconds!";
   }
 
   @Override
@@ -59,28 +72,28 @@ public class BerserkerUltimate extends Ultimate {
             Particle.ANGRY_VILLAGER, player.getLocation().add(0, 1, 0), 10, 0.5, 0.5, 0.5, 0);
 
     PotionEffect potionEffect =
-        new PotionEffect(PotionEffectType.STRENGTH, 3 * 20, 0, false, false);
+        new PotionEffect(
+            PotionEffectType.STRENGTH, getDuration() * 20, getAmplifier(), false, false);
 
     // Filter team players to only include alive players in the lobby world
-    Set<Player> teamPlayers = teamComponent.getTeamPlayers(player).stream()
-        .filter(p -> p.getWorld().equals(lobbyWorld))
-        .filter(p -> spectatorManager == null || !spectatorManager.isSpectating(p))
-        .collect(Collectors.toSet());
+    Set<Player> teamPlayers =
+        teamComponent.getTeamPlayers(player).stream()
+            .filter(p -> p.getWorld().equals(lobbyWorld))
+            .filter(p -> spectatorManager == null || !spectatorManager.isSpectating(p))
+            .collect(Collectors.toSet());
 
     // Apply effect to all teammates with activation animations
-    teamPlayers
-        .forEach(
-            teammate -> {
-              teammate.addPotionEffect(potionEffect);
-              teammate.playSound(
-                  teammate.getLocation(), Sound.ENTITY_ENDER_DRAGON_GROWL, 0.5f, 1.5f);
-              teammate
-                  .getWorld()
-                  .spawnParticle(
-                      Particle.CRIT, teammate.getLocation().add(0, 1, 0), 15, 0.3, 0.5, 0.3, 0);
-            });
+    teamPlayers.forEach(
+        teammate -> {
+          teammate.addPotionEffect(potionEffect);
+          teammate.playSound(teammate.getLocation(), Sound.ENTITY_ENDER_DRAGON_GROWL, 0.5f, 1.5f);
+          teammate
+              .getWorld()
+              .spawnParticle(
+                  Particle.CRIT, teammate.getLocation().add(0, 1, 0), 15, 0.3, 0.5, 0.3, 0);
+        });
 
-    // Schedule active effect particles (during the 3 seconds)
+    // Schedule active effect particles
     JavaPlugin plugin = JavaPlugin.getProvidingPlugin(BerserkerUltimate.class);
     int[] taskId = new int[1];
     taskId[0] =
@@ -92,14 +105,14 @@ public class BerserkerUltimate extends Ultimate {
 
                   @Override
                   public void run() {
-                    if (ticks >= 60) { // 3 seconds = 60 ticks
+                    if (ticks >= getDuration() * 20) {
                       Bukkit.getScheduler().cancelTask(taskId[0]);
 
                       // Deactivation sound and animation - filter by world and spectator status
-                      teamComponent
-                          .getTeamPlayers(player).stream()
+                      teamComponent.getTeamPlayers(player).stream()
                           .filter(p -> p.getWorld().equals(lobbyWorld))
-                          .filter(p -> spectatorManager == null || !spectatorManager.isSpectating(p))
+                          .filter(
+                              p -> spectatorManager == null || !spectatorManager.isSpectating(p))
                           .forEach(
                               teammate -> {
                                 teammate.playSound(
@@ -124,10 +137,10 @@ public class BerserkerUltimate extends Ultimate {
 
                     // Active effect particles every 10 ticks - filter by world and spectator status
                     if (ticks % 10 == 0) {
-                      teamComponent
-                          .getTeamPlayers(player).stream()
+                      teamComponent.getTeamPlayers(player).stream()
                           .filter(p -> p.getWorld().equals(lobbyWorld))
-                          .filter(p -> spectatorManager == null || !spectatorManager.isSpectating(p))
+                          .filter(
+                              p -> spectatorManager == null || !spectatorManager.isSpectating(p))
                           .forEach(
                               teammate -> {
                                 teammate
@@ -152,7 +165,11 @@ public class BerserkerUltimate extends Ultimate {
                                         0);
                                 teammate.sendActionBar(
                                     TextUtil.format(
-                                        "&c&lBerserker has activated! &7&o(Strength I for 3s)"));
+                                        "&c&lBerserker has activated! &7&o(Strength "
+                                            + Utils.toRoman(getAmplifier())
+                                            + " for "
+                                            + getDuration()
+                                            + "s)"));
                               });
                     }
 
@@ -163,12 +180,19 @@ public class BerserkerUltimate extends Ultimate {
                 1L);
   }
 
-  /**
-   * Gets the SpectatorCameraManager from the current phase if available.
-   */
+  private static int getDuration() {
+    return UltimateConfig.getInstance().getBerserker().getDuration();
+  }
+
+  private static int getAmplifier() {
+    return UltimateConfig.getInstance().getBerserker().getAmplifier() - 1;
+  }
+
+  /** Gets the SpectatorCameraManager from the current phase if available. */
   private SpectatorCameraManager getSpectatorManager(Lobby lobby) {
     try {
-      if (lobby.getMatch() != null && lobby.getMatch().getCurrentPhase() instanceof CTFPVPPhase phase) {
+      if (lobby.getMatch() != null
+          && lobby.getMatch().getCurrentPhase() instanceof CTFPVPPhase phase) {
         return phase.getSpectatorCameraManager();
       }
     } catch (Exception e) {

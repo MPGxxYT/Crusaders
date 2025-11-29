@@ -58,6 +58,18 @@ public class CTFConfig extends AbstractConfig {
 
   @Override
   public void loadData() {
+    // Set file header
+    setFileHeader(
+        "====================================================================\n" +
+        "                   CTF (Capture The Flag) - Shared Configuration\n" +
+        "====================================================================\n" +
+        "This file contains ONLY shared game settings that don't belong to\n" +
+        "specific components. Component-specific settings are in:\n" +
+        "  - resources/components/*.yml\n" +
+        "  - resources/phases.yml\n" +
+        "===================================================================="
+    );
+
     // Automatically load all @ConfigContainer annotated fields
     loadAllContainers();
   }
