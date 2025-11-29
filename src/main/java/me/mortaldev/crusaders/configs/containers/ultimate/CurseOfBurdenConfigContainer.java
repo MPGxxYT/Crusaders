@@ -3,9 +3,9 @@ package me.mortaldev.crusaders.configs.containers.ultimate;
 import me.mortaldev.AbstractConfig;
 import me.mortaldev.ConfigValidator;
 import me.mortaldev.ConfigValue;
-import me.mortaldev.ValueContainer;
+import me.mortaldev.ConfigValueContainer;
 
-public class CurseOfBurdenContainer extends ValueContainer {
+public class CurseOfBurdenConfigContainer extends ConfigValueContainer {
 
   private ConfigValue<Integer> duration;
   private ConfigValue<Integer> amplifier;
@@ -15,7 +15,7 @@ public class CurseOfBurdenContainer extends ValueContainer {
    * @param config     the parent configuration
    * @param pathPrefix the path prefix for all values in this container (e.g., "debug", "messages")
    */
-  public CurseOfBurdenContainer(AbstractConfig config, String pathPrefix) {
+  public CurseOfBurdenConfigContainer(AbstractConfig config, String pathPrefix) {
     super(config, pathPrefix);
   }
 

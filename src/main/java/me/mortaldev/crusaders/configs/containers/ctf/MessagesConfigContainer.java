@@ -2,12 +2,12 @@ package me.mortaldev.crusaders.configs.containers.ctf;
 
 import me.mortaldev.AbstractConfig;
 import me.mortaldev.ConfigValue;
-import me.mortaldev.ValueContainer;
+import me.mortaldev.ConfigValueContainer;
 
 /**
  * Container for message-related configuration values.
  */
-public class MessagesContainer extends ValueContainer {
+public class MessagesConfigContainer extends ConfigValueContainer {
   private ConfigValue<String> flagTaken;
   private ConfigValue<String> flagReturned;
   private ConfigValue<String> flagCaptured;
@@ -15,7 +15,7 @@ public class MessagesContainer extends ValueContainer {
   private ConfigValue<String> gameDraw;
   private ConfigValue<String> timeWarning;
 
-  public MessagesContainer(AbstractConfig config, String pathPrefix) {
+  public MessagesConfigContainer(AbstractConfig config, String pathPrefix) {
     super(config, pathPrefix);
   }
 

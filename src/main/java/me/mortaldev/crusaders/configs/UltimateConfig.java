@@ -2,12 +2,12 @@ package me.mortaldev.crusaders.configs;
 
 import me.mortaldev.AbstractConfig;
 import me.mortaldev.crusaders.Main;
-import me.mortaldev.crusaders.configs.containers.ultimate.AntiGravityContainer;
-import me.mortaldev.crusaders.configs.containers.ultimate.BerserkerContainer;
-import me.mortaldev.crusaders.configs.containers.ultimate.CurseOfBurdenContainer;
-import me.mortaldev.crusaders.configs.containers.ultimate.GuardiansBlessingContainer;
-import me.mortaldev.crusaders.configs.containers.ultimate.TailwindContainer;
-import me.mortaldev.crusaders.configs.containers.ultimate.ZeusWrathContainer;
+import me.mortaldev.crusaders.configs.containers.ultimate.AntiGravityConfigContainer;
+import me.mortaldev.crusaders.configs.containers.ultimate.BerserkerConfigContainer;
+import me.mortaldev.crusaders.configs.containers.ultimate.CurseOfBurdenConfigContainer;
+import me.mortaldev.crusaders.configs.containers.ultimate.GuardiansBlessingConfigContainer;
+import me.mortaldev.crusaders.configs.containers.ultimate.TailwindConfigContainer;
+import me.mortaldev.crusaders.configs.containers.ultimate.ZeusWrathConfigContainer;
 import org.bukkit.plugin.java.JavaPlugin;
 
 public class UltimateConfig extends AbstractConfig {
@@ -23,22 +23,22 @@ public class UltimateConfig extends AbstractConfig {
   private UltimateConfig() {}
 
   @ConfigContainer("anti-grav")
-  private AntiGravityContainer antiGravity;
+  private AntiGravityConfigContainer antiGravity;
 
   @ConfigContainer("berserker")
-  private BerserkerContainer berserker;
+  private BerserkerConfigContainer berserker;
 
   @ConfigContainer("curse-of-burden")
-  private CurseOfBurdenContainer curseOfBurden;
+  private CurseOfBurdenConfigContainer curseOfBurden;
 
   @ConfigContainer("guardians-blessing")
-  private GuardiansBlessingContainer guardiansBlessing;
+  private GuardiansBlessingConfigContainer guardiansBlessing;
 
   @ConfigContainer("tailwind")
-  private TailwindContainer tailwind;
+  private TailwindConfigContainer tailwind;
 
   @ConfigContainer("zeus-wrath")
-  private ZeusWrathContainer zeusWrath;
+  private ZeusWrathConfigContainer zeusWrath;
 
   @Override
   public void log(String message) {
@@ -68,27 +68,27 @@ public class UltimateConfig extends AbstractConfig {
     loadAllContainers();
   }
 
-  public AntiGravityContainer getAntiGravity() {
+  public AntiGravityConfigContainer getAntiGravity() {
     return antiGravity;
   }
 
-  public BerserkerContainer getBerserker() {
+  public BerserkerConfigContainer getBerserker() {
     return berserker;
   }
 
-  public CurseOfBurdenContainer getCurseOfBurden() {
+  public CurseOfBurdenConfigContainer getCurseOfBurden() {
     return curseOfBurden;
   }
 
-  public ZeusWrathContainer getZeusWrath() {
+  public ZeusWrathConfigContainer getZeusWrath() {
     return zeusWrath;
   }
 
-  public TailwindContainer getTailwind() {
+  public TailwindConfigContainer getTailwind() {
     return tailwind;
   }
 
-  public GuardiansBlessingContainer getGuardiansBlessing() {
+  public GuardiansBlessingConfigContainer getGuardiansBlessing() {
     return guardiansBlessing;
   }
 }

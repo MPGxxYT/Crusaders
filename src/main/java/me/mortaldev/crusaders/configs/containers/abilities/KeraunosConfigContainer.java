@@ -3,18 +3,18 @@ package me.mortaldev.crusaders.configs.containers.abilities;
 import me.mortaldev.AbstractConfig;
 import me.mortaldev.ConfigValidator;
 import me.mortaldev.ConfigValue;
-import me.mortaldev.ValueContainer;
+import me.mortaldev.ConfigValueContainer;
 
 /**
  * Container for Keraunos ability configuration values.
  */
-public class KeraunosContainer extends ValueContainer {
+public class KeraunosConfigContainer extends ConfigValueContainer {
   private ConfigValue<Integer> cooldown;
   private ConfigValue<Double> radius;
   private ConfigValue<Double> horizontalStrength;
   private ConfigValue<Double> verticalStrength;
 
-  public KeraunosContainer(AbstractConfig config, String pathPrefix) {
+  public KeraunosConfigContainer(AbstractConfig config, String pathPrefix) {
     super(config, pathPrefix);
   }
 

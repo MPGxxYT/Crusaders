@@ -2,10 +2,10 @@ package me.mortaldev.crusaders.configs;
 
 import me.mortaldev.AbstractConfig;
 import me.mortaldev.crusaders.Main;
-import me.mortaldev.crusaders.configs.containers.ctf.DebugContainer;
-import me.mortaldev.crusaders.configs.containers.ctf.GameContainer;
-import me.mortaldev.crusaders.configs.containers.ctf.MessagesContainer;
-import me.mortaldev.crusaders.configs.containers.ctf.VisualsContainer;
+import me.mortaldev.crusaders.configs.containers.ctf.DebugConfigContainer;
+import me.mortaldev.crusaders.configs.containers.ctf.GameConfigContainer;
+import me.mortaldev.crusaders.configs.containers.ctf.MessagesConfigContainer;
+import me.mortaldev.crusaders.configs.containers.ctf.VisualsConfigContainer;
 import org.bukkit.plugin.java.JavaPlugin;
 
 /**
@@ -19,16 +19,16 @@ public class CTFConfig extends AbstractConfig {
 
   // ========== Config Containers ==========
   @ConfigContainer("game")
-  private GameContainer game;
+  private GameConfigContainer game;
 
   @ConfigContainer("visuals")
-  private VisualsContainer visuals;
+  private VisualsConfigContainer visuals;
 
   @ConfigContainer("messages")
-  private MessagesContainer messages;
+  private MessagesConfigContainer messages;
 
   @ConfigContainer("debug")
-  private DebugContainer debug;
+  private DebugConfigContainer debug;
 
   // Singleton
   private static class Singleton {
@@ -76,19 +76,19 @@ public class CTFConfig extends AbstractConfig {
 
   // ========== Container Getters ==========
 
-  public GameContainer getGame() {
+  public GameConfigContainer getGame() {
     return game;
   }
 
-  public VisualsContainer getVisuals() {
+  public VisualsConfigContainer getVisuals() {
     return visuals;
   }
 
-  public MessagesContainer getMessages() {
+  public MessagesConfigContainer getMessages() {
     return messages;
   }
 
-  public DebugContainer getDebug() {
+  public DebugConfigContainer getDebug() {
     return debug;
   }
 

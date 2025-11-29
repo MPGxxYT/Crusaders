@@ -2,22 +2,22 @@ package me.mortaldev.crusaders.configs;
 
 import me.mortaldev.AbstractConfig;
 import me.mortaldev.crusaders.Main;
-import me.mortaldev.crusaders.configs.containers.abilities.KeraunosContainer;
-import me.mortaldev.crusaders.configs.containers.abilities.MedkitContainer;
-import me.mortaldev.crusaders.configs.containers.abilities.WraithWaterContainer;
+import me.mortaldev.crusaders.configs.containers.abilities.KeraunosConfigContainer;
+import me.mortaldev.crusaders.configs.containers.abilities.MedkitConfigContainer;
+import me.mortaldev.crusaders.configs.containers.abilities.WraithWaterConfigContainer;
 import org.bukkit.plugin.java.JavaPlugin;
 
 public class AbilitiesConfig extends AbstractConfig {
 
   // ========== Config Containers ==========
   @ConfigContainer("medkit")
-  private MedkitContainer medkit;
+  private MedkitConfigContainer medkit;
 
   @ConfigContainer("wraith-water")
-  private WraithWaterContainer wraithWater;
+  private WraithWaterConfigContainer wraithWater;
 
   @ConfigContainer("keraunos")
-  private KeraunosContainer keraunos;
+  private KeraunosConfigContainer keraunos;
 
   // Singleton
   private static class Singleton {
@@ -53,15 +53,15 @@ public class AbilitiesConfig extends AbstractConfig {
 
   // ========== Container Getters ==========
 
-  public MedkitContainer getMedkit() {
+  public MedkitConfigContainer getMedkit() {
     return medkit;
   }
 
-  public WraithWaterContainer getWraithWater() {
+  public WraithWaterConfigContainer getWraithWater() {
     return wraithWater;
   }
 
-  public KeraunosContainer getKeraunos() {
+  public KeraunosConfigContainer getKeraunos() {
     return keraunos;
   }
 

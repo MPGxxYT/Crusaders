@@ -3,17 +3,17 @@ package me.mortaldev.crusaders.configs.containers.ctf;
 import me.mortaldev.AbstractConfig;
 import me.mortaldev.ConfigValidator;
 import me.mortaldev.ConfigValue;
-import me.mortaldev.ValueContainer;
+import me.mortaldev.ConfigValueContainer;
 
 /**
  * Container for visual and audio-related configuration values.
  */
-public class VisualsContainer extends ValueContainer {
+public class VisualsConfigContainer extends ConfigValueContainer {
   private ConfigValue<Integer> spawnGlowRadius;
   private ConfigValue<Boolean> particleEffects;
   private ConfigValue<Boolean> soundEffects;
 
-  public VisualsContainer(AbstractConfig config, String pathPrefix) {
+  public VisualsConfigContainer(AbstractConfig config, String pathPrefix) {
     super(config, pathPrefix);
   }
 

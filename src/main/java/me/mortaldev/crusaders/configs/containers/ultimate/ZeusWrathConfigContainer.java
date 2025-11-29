@@ -3,9 +3,9 @@ package me.mortaldev.crusaders.configs.containers.ultimate;
 import me.mortaldev.AbstractConfig;
 import me.mortaldev.ConfigValidator;
 import me.mortaldev.ConfigValue;
-import me.mortaldev.ValueContainer;
+import me.mortaldev.ConfigValueContainer;
 
-public class ZeusWrathContainer extends ValueContainer {
+public class ZeusWrathConfigContainer extends ConfigValueContainer {
 
   private ConfigValue<Double> damage;
 
@@ -15,7 +15,7 @@ public class ZeusWrathContainer extends ValueContainer {
    * @param config     the parent configuration
    * @param pathPrefix the path prefix for all values in this container (e.g., "debug", "messages")
    */
-  public ZeusWrathContainer(AbstractConfig config, String pathPrefix) {
+  public ZeusWrathConfigContainer(AbstractConfig config, String pathPrefix) {
     super(config, pathPrefix);
   }
 

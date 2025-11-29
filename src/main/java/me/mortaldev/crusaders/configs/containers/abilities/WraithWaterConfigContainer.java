@@ -3,15 +3,15 @@ package me.mortaldev.crusaders.configs.containers.abilities;
 import me.mortaldev.AbstractConfig;
 import me.mortaldev.ConfigValidator;
 import me.mortaldev.ConfigValue;
-import me.mortaldev.ValueContainer;
+import me.mortaldev.ConfigValueContainer;
 
 /**
  * Container for Wraith Water ability configuration values.
  */
-public class WraithWaterContainer extends ValueContainer {
+public class WraithWaterConfigContainer extends ConfigValueContainer {
   private ConfigValue<Integer> duration;
 
-  public WraithWaterContainer(AbstractConfig config, String pathPrefix) {
+  public WraithWaterConfigContainer(AbstractConfig config, String pathPrefix) {
     super(config, pathPrefix);
   }
 

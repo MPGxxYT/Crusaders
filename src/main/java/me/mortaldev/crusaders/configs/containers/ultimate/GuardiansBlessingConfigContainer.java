@@ -3,9 +3,9 @@ package me.mortaldev.crusaders.configs.containers.ultimate;
 import me.mortaldev.AbstractConfig;
 import me.mortaldev.ConfigValidator;
 import me.mortaldev.ConfigValue;
-import me.mortaldev.ValueContainer;
+import me.mortaldev.ConfigValueContainer;
 
-public class GuardiansBlessingContainer extends ValueContainer {
+public class GuardiansBlessingConfigContainer extends ConfigValueContainer {
 
   private ConfigValue<Integer> absorptionHearts;
 
@@ -15,7 +15,7 @@ public class GuardiansBlessingContainer extends ValueContainer {
    * @param config     the parent configuration
    * @param pathPrefix the path prefix for all values in this container (e.g., "debug", "messages")
    */
-  public GuardiansBlessingContainer(AbstractConfig config, String pathPrefix) {
+  public GuardiansBlessingConfigContainer(AbstractConfig config, String pathPrefix) {
     super(config, pathPrefix);
   }
 

@@ -2,18 +2,18 @@ package me.mortaldev.crusaders.configs.containers.ctf;
 
 import me.mortaldev.AbstractConfig;
 import me.mortaldev.ConfigValue;
-import me.mortaldev.ValueContainer;
+import me.mortaldev.ConfigValueContainer;
 
 /**
  * Container for debug-related configuration values.
  */
-public class DebugContainer extends ValueContainer {
+public class DebugConfigContainer extends ConfigValueContainer {
   private ConfigValue<Boolean> logPhaseTransitions;
   private ConfigValue<Boolean> logFlagEvents;
   private ConfigValue<Boolean> logCaptureEvents;
   private ConfigValue<Boolean> verboseLogging;
 
-  public DebugContainer(AbstractConfig config, String pathPrefix) {
+  public DebugConfigContainer(AbstractConfig config, String pathPrefix) {
     super(config, pathPrefix);
   }
 

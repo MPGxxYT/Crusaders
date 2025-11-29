@@ -3,17 +3,17 @@ package me.mortaldev.crusaders.configs.containers.abilities;
 import me.mortaldev.AbstractConfig;
 import me.mortaldev.ConfigValidator;
 import me.mortaldev.ConfigValue;
-import me.mortaldev.ValueContainer;
+import me.mortaldev.ConfigValueContainer;
 
 /**
  * Container for Medkit ability configuration values.
  */
-public class MedkitContainer extends ValueContainer {
+public class MedkitConfigContainer extends ConfigValueContainer {
   private ConfigValue<Integer> targetRange;
   private ConfigValue<Integer> cooldown;
   private ConfigValue<Integer> totalCharges;
 
-  public MedkitContainer(AbstractConfig config, String pathPrefix) {
+  public MedkitConfigContainer(AbstractConfig config, String pathPrefix) {
     super(config, pathPrefix);
   }
 

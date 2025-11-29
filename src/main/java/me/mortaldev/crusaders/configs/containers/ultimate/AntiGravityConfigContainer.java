@@ -3,11 +3,10 @@ package me.mortaldev.crusaders.configs.containers.ultimate;
 import me.mortaldev.AbstractConfig;
 import me.mortaldev.ConfigValidator;
 import me.mortaldev.ConfigValue;
-import me.mortaldev.ValueContainer;
+import me.mortaldev.ConfigValueContainer;
 
-public class BerserkerContainer extends ValueContainer {
+public class AntiGravityConfigContainer extends ConfigValueContainer {
 
-  private ConfigValue<Integer> amplifier;
   private ConfigValue<Integer> duration;
 
   /**
@@ -16,22 +15,17 @@ public class BerserkerContainer extends ValueContainer {
    * @param config the parent configuration
    * @param pathPrefix the path prefix for all values in this container (e.g., "debug", "messages")
    */
-  public BerserkerContainer(AbstractConfig config, String pathPrefix) {
+  public AntiGravityConfigContainer(AbstractConfig config, String pathPrefix) {
     super(config, pathPrefix);
   }
 
   @Override
   protected void load() {
-    setHeaderComment("Berserker Ultimate Settings");
-    amplifier = loadValue("amplifier", Integer.class, 1, ConfigValidator.min(1), "Strength effect amplifier (1 = Strength I, 2 = Strength II, etc.)");
+    setHeaderComment("Anti-Gravity Ultimate Settings");
     duration = loadValue("duration", Integer.class, 3, ConfigValidator.min(0), "Duration in seconds");
   }
 
-  public int getAmplifier() {
-    return amplifier.getValue();
-  }
-
-  public int getDuration() {
+  public Integer getDuration() {
     return duration.getValue();
   }
 }

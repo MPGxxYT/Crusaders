@@ -3,19 +3,19 @@ package me.mortaldev.crusaders.configs.containers.ctf;
 import me.mortaldev.AbstractConfig;
 import me.mortaldev.ConfigValidator;
 import me.mortaldev.ConfigValue;
-import me.mortaldev.ValueContainer;
+import me.mortaldev.ConfigValueContainer;
 
 /**
  * Container for general game settings.
  */
-public class GameContainer extends ValueContainer {
+public class GameConfigContainer extends ConfigValueContainer {
   private ConfigValue<Integer> length;
   private ConfigValue<Integer> minPlayers;
   private ConfigValue<Integer> maxPlayers;
   private ConfigValue<Integer> maxPlayersPerTeam;
   private ConfigValue<Boolean> enableFriendlyFire;
 
-  public GameContainer(AbstractConfig config, String pathPrefix) {
+  public GameConfigContainer(AbstractConfig config, String pathPrefix) {
     super(config, pathPrefix);
   }
 

@@ -3,9 +3,9 @@ package me.mortaldev.crusaders.configs.containers.ultimate;
 import me.mortaldev.AbstractConfig;
 import me.mortaldev.ConfigValidator;
 import me.mortaldev.ConfigValue;
-import me.mortaldev.ValueContainer;
+import me.mortaldev.ConfigValueContainer;
 
-public class TailwindContainer extends ValueContainer {
+public class TailwindConfigContainer extends ConfigValueContainer {
 
   private ConfigValue<Integer> amplifier;
   private ConfigValue<Integer> duration;
@@ -16,7 +16,7 @@ public class TailwindContainer extends ValueContainer {
    * @param config     the parent configuration
    * @param pathPrefix the path prefix for all values in this container (e.g., "debug", "messages")
    */
-  public TailwindContainer(AbstractConfig config, String pathPrefix) {
+  public TailwindConfigContainer(AbstractConfig config, String pathPrefix) {
     super(config, pathPrefix);
   }
 
