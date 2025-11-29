@@ -7,7 +7,6 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import me.mortaldev.AbstractConfig;
 import me.mortaldev.crusaders.Main;
-import me.mortaldev.crusaders.configs.AbilitiesConfig;
 import me.mortaldev.crusaders.configs.MainConfig;
 import me.mortaldev.crusaders.configs.SidebarConfig;
 import me.mortaldev.crusaders.menus.AdminMenu;

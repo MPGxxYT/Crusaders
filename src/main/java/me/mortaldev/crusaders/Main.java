@@ -24,6 +24,8 @@ import io.papermc.paper.registry.RegistryAccess;
 import io.papermc.paper.registry.RegistryKey;
 import me.mortaldev.AbstractConfig;
 import me.mortaldev.YAML;
+import me.mortaldev.config2.ConfigManager;
+import me.mortaldev.config2.ConfigRegistry;
 import me.mortaldev.crudapi.loading.CRUDRegistry;
 import me.mortaldev.crusaders.commands.*;
 import me.mortaldev.crusaders.commands.admin.BroadcastCommand;
@@ -81,11 +83,15 @@ import org.jetbrains.annotations.NotNull;
 
 public final class Main extends JavaPlugin {
 
+  static {
+    ConfigRegistry.register(AbilitiesConfigSchema.class);
+    ConfigRegistry.register(CTFConfigSchema.class);
+  }
+
   public static final HashSet<AbstractConfig> CONFIGS_TO_LOAD =
       new HashSet<>() {
         {
           add(SidebarConfig.getInstance());
-          add(AbilitiesConfig.getInstance());
           add(MainConfig.getInstance());
           add(CTFConfig.getInstance());
           add(BuildingComponentConfig.getInstance());
@@ -239,6 +245,8 @@ public final class Main extends JavaPlugin {
 
     // CONFIGS
     loadConfigs();
+    ConfigManager.init(this);
+    ConfigManager.getInstance().loadAll();
 
     // Managers (Loading data)
 

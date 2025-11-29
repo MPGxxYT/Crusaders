@@ -18,8 +18,10 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+
+import me.mortaldev.config2.ConfigManager;
+import me.mortaldev.config2.ConfigSection;
 import me.mortaldev.crusaders.Main;
-import me.mortaldev.crusaders.configs.AbilitiesConfig;
 import me.mortaldev.crusaders.modules.classes.LoadoutItem;
 import me.mortaldev.crusaders.modules.classes.trait.Ability;
 import me.mortaldev.crusaders.modules.classes.trait.Listen;
@@ -34,14 +36,11 @@ import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerItemConsumeEvent;
-import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.PotionMeta;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
-import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.scheduler.BukkitTask;
-import org.jetbrains.annotations.NotNull;
 
 public class WraithWater extends Ability implements Listen {
 
@@ -52,6 +51,14 @@ public class WraithWater extends Ability implements Listen {
 
   private WraithWater() {
     setupPacketListener();
+  }
+
+  private ConfigSection getConfig() {
+    return ConfigManager.getInstance().getSection("abilities", "wraith-water");
+  }
+
+  private int getDuration() {
+    return getConfig().getInt("duration");
   }
 
   @Override
@@ -352,7 +359,7 @@ public class WraithWater extends Ability implements Listen {
     makeInvisible(player);
 
     // Schedule task to make player visible after duration
-    int duration = AbilitiesConfig.getInstance().getWraithWaterDuration(); // Default: 7 seconds
+    int duration = getDuration(); // Default: 7 seconds
     BukkitTask task =
         Bukkit.getScheduler()
             .runTaskLater(Main.getInstance(), () -> makeVisible(player), duration * 20L);

@@ -3,8 +3,10 @@ package me.mortaldev.crusaders.modules.classes.abilities;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+
+import me.mortaldev.config2.ConfigManager;
+import me.mortaldev.config2.ConfigSection;
 import me.mortaldev.crusaders.Main;
-import me.mortaldev.crusaders.configs.AbilitiesConfig;
 import me.mortaldev.crusaders.modules.classes.LoadoutItem;
 import me.mortaldev.crusaders.modules.classes.trait.Ability;
 import me.mortaldev.crusaders.modules.classes.trait.Listen;
@@ -49,11 +51,27 @@ public class Medkit extends Ability implements Listen {
   private static final ConcurrentHashMap<Lobby, Map<UUID, Integer>> lobbyCharges =
       new ConcurrentHashMap<>();
 
+  public ConfigSection getConfig() {
+    return ConfigManager.getInstance().getSection("abilities", "medkit");
+  }
+
+  public int getTotalCharges() {
+    return getConfig().getInt("total-charges");
+  }
+
+  public int getCooldown() {
+    return getConfig().getInt("cooldown");
+  }
+
+  public int getTargetRange() {
+    return getConfig().getInt("target-range");
+  }
+
   @Override
   public void apply(Lobby lobby, Player player) {
     lobbyCharges
         .computeIfAbsent(lobby, k -> new ConcurrentHashMap<>())
-        .put(player.getUniqueId(), AbilitiesConfig.getInstance().getMedkit().getTotalCharges());
+        .put(player.getUniqueId(), getTotalCharges());
   }
 
   @Override
@@ -91,7 +109,7 @@ public class Medkit extends Ability implements Listen {
             .setDescription(
                 "&8&o[1s Cooldown];;;;&cHeals 3❤&f on &3first use.;;&fThen &cheals 2❤&f on &3last 2 uses&f.;;;;&eShift-click&7 to heal self.;;&eClick teammate&7 to heal them.");
     loadoutItem.addTag(MEDKIT_TAG);
-    loadoutItem.getItemStack().setAmount(AbilitiesConfig.getInstance().getMedkit().getTotalCharges());
+    loadoutItem.getItemStack().setAmount(getTotalCharges());
     return loadoutItem;
   }
 
@@ -162,7 +180,7 @@ public class Medkit extends Ability implements Listen {
   }
 
   private void performTargetHeal(Player caster, double healAmount, ItemStack medkitItem) {
-    var rayTrace = caster.rayTraceEntities(AbilitiesConfig.getInstance().getMedkit().getTargetRange());
+    var rayTrace = caster.rayTraceEntities(getTargetRange());
     if (rayTrace != null && rayTrace.getHitEntity() instanceof Player target) {
 
       if (target.equals(caster)) {
@@ -258,9 +276,7 @@ public class Medkit extends Ability implements Listen {
   /** Manages charge depletion, item durability, and cooldowns. */
   private void useCharge(Player caster, ItemStack medkitItem) {
     // Apply the 1-second visual and functional cooldown
-    caster.setCooldown(
-        getLoadoutItem().getItemStack().getType(),
-        AbilitiesConfig.getInstance().getMedkit().getCooldown());
+    caster.setCooldown(getLoadoutItem().getItemStack().getType(), getCooldown());
 
     Lobby lobby = LobbyManager.getInstance().getLobbyByPlayer(caster);
     if (lobby == null) {
