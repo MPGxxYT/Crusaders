@@ -7,6 +7,7 @@ import me.mortaldev.config2.Config;
 import me.mortaldev.config2.ConfigManager;
 import me.mortaldev.config2.ConfigSection;
 import me.mortaldev.crusaders.Main;
+import me.mortaldev.crusaders.configs.Abilities;
 import me.mortaldev.crusaders.modules.classes.LoadoutItem;
 import me.mortaldev.crusaders.modules.classes.trait.Ability;
 import me.mortaldev.crusaders.modules.classes.trait.Listen;
@@ -65,27 +66,6 @@ public class Keraunos extends Ability implements Listen {
   };
   private static final Random random = new Random();
 
-
-  private static ConfigSection getConfig() {
-    return ConfigManager.getInstance().getSection("abilities", "keraunos");
-  }
-
-  private int getCooldown() {
-    return getConfig().getInt("cooldown");
-  }
-
-  private double getRadius() {
-    return getConfig().getDouble("radius");
-  }
-
-  private double getHorizontalStrength() {
-    return getConfig().getDouble("horizontal-strength");
-  }
-
-  private double getVerticalStrength() {
-    return getConfig().getDouble("vertical-strength");
-  }
-
   @Override
   public void execute(PlayerInteractEvent event) {
     Player player = event.getPlayer();
@@ -111,7 +91,7 @@ public class Keraunos extends Ability implements Listen {
     createShockwave(player);
 
     // Set cooldown
-    player.setCooldown(Material.STONE_SWORD, getCooldown() * 20);
+    player.setCooldown(Material.STONE_SWORD, Abilities.Keraunos.cooldown() * 20);
   }
 
   @Override
@@ -361,7 +341,10 @@ public class Keraunos extends Ability implements Listen {
     }
 
     for (Entity entity :
-        center.getWorld().getNearbyEntities(center, getRadius(), 3, getRadius())) {
+        center
+            .getWorld()
+            .getNearbyEntities(
+                center, Abilities.Keraunos.radius(), 3, Abilities.Keraunos.radius())) {
       if (!(entity instanceof Player target) || target.equals(caster)) {
         continue;
       }
@@ -391,7 +374,8 @@ public class Keraunos extends Ability implements Listen {
       if (Math.abs(distance - ringRadius) <= tolerance) {
         // Check if already hit (shouldn't happen but let's verify)
         if (hitPlayers.contains(target.getUniqueId())) {
-          Main.debugLog("&cWARNING: " + target.getName() + " hit again despite being in hitPlayers!");
+          Main.debugLog(
+              "&cWARNING: " + target.getName() + " hit again despite being in hitPlayers!");
           continue;
         }
 
@@ -415,9 +399,9 @@ public class Keraunos extends Ability implements Listen {
         // Set horizontal knockback (override existing horizontal velocity)
         Vector knockback =
             new Vector(
-                direction.getX() * getHorizontalStrength(),
-                getVerticalStrength(),
-                direction.getZ() * getHorizontalStrength());
+                direction.getX() * Abilities.Keraunos.horizontalStrength(),
+                Abilities.Keraunos.verticalStrength(),
+                direction.getZ() * Abilities.Keraunos.horizontalStrength());
 
         // Set the knockback velocity (this should replace their current velocity)
         target.setVelocity(knockback);
@@ -470,7 +454,7 @@ public class Keraunos extends Ability implements Listen {
                 "&#D7D7D7&lK&#C7CECD&le&#B7C6C4&lr&#A7BDBA&la&#98B5B0&lu&#88ACA6&ln&#78A49D&lo&#689B93&ls")
             .setDescription(
                 "&e&lShockwave;;&7 Right-click to create a 3x3;;&7 ground eruption that knocks;;&7 enemies back.;;&8["
-                    + getCooldown()
+                    + Abilities.Keraunos.cooldown()
                     + "s Cooldown]");
     item.addTag(KERAUNOS_TAG);
     return item;

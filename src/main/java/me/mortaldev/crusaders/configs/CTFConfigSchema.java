@@ -1,8 +1,12 @@
 package me.mortaldev.crusaders.configs;
 
 import me.mortaldev.config2.ConfigSchema;
+import me.mortaldev.config2.GenerateWrapper;
+import me.mortaldev.config2.RegisterConfig;
 import me.mortaldev.config2.Validator;
 
+@RegisterConfig
+@GenerateWrapper
 public class CTFConfigSchema extends ConfigSchema {
 
   public CTFConfigSchema() {

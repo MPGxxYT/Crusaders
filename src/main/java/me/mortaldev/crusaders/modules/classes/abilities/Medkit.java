@@ -7,6 +7,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import me.mortaldev.config2.ConfigManager;
 import me.mortaldev.config2.ConfigSection;
 import me.mortaldev.crusaders.Main;
+import me.mortaldev.crusaders.configs.Abilities;
 import me.mortaldev.crusaders.modules.classes.LoadoutItem;
 import me.mortaldev.crusaders.modules.classes.trait.Ability;
 import me.mortaldev.crusaders.modules.classes.trait.Listen;
@@ -56,15 +57,15 @@ public class Medkit extends Ability implements Listen {
   }
 
   public int getTotalCharges() {
-    return getConfig().getInt("total-charges");
+    return Abilities.Medkit.totalCharges();
   }
 
   public int getCooldown() {
-    return getConfig().getInt("cooldown");
+    return Abilities.Medkit.cooldown();
   }
 
   public int getTargetRange() {
-    return getConfig().getInt("target-range");
+    return Abilities.Medkit.targetRange();
   }
 
   @Override

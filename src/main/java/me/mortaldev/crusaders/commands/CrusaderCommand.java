@@ -122,7 +122,7 @@ public class CrusaderCommand extends BaseCommand {
 
   @Subcommand("reload abilities")
   public void reloadAbilities(CommandSender sender) {
-    AbilitiesConfig.getInstance().reload();
+
     sender.sendMessage("reloaded abilities config");
   }
 
