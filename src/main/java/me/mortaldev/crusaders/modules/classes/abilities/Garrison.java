@@ -1,6 +1,7 @@
 package me.mortaldev.crusaders.modules.classes.abilities;
 
 import me.mortaldev.crusaders.Main;
+import me.mortaldev.crusaders.configs.wrappers.AbilitiesWrapper;
 import me.mortaldev.crusaders.modules.classes.LoadoutItem;
 import me.mortaldev.crusaders.modules.classes.trait.Ability;
 import me.mortaldev.crusaders.modules.classes.trait.Listen;
@@ -25,9 +26,6 @@ import java.util.Optional;
 import java.util.Set;
 
 public class Garrison extends Ability implements Listen {
-
-  public static final int AMOUNT = 1;
-  private static final int WALL_SIZE = 3; // 3x3
 
   private static class Singleton {
     private static final Garrison INSTANCE = new Garrison();
@@ -108,7 +106,7 @@ public class Garrison extends Ability implements Listen {
     Set<Block> blocks = new HashSet<>();
 
     // Place 3x3 wall starting at the bottom center
-    for (int height = 0; height < WALL_SIZE; height++) {
+    for (int height = 0; height < AbilitiesWrapper.Garrison.wallSize(); height++) {
       for (int width = -1; width <= 1; width++) {
         Location blockLocation = getWallBlockLocation(location.clone(), direction, width, height);
         Block block = blockLocation.getBlock();
@@ -197,9 +195,9 @@ public class Garrison extends Ability implements Listen {
         ItemStackHelper.builder(Material.BRICKS)
             .name(
                 "&#903925&lG&#97422E&la&#9F4C36&lr&#A6553F&lr&#AE5E47&li&#B56750&ls&#BD7158&lo&#C47A61&ln")
-            .addLore("&7 - Deploys a 3x3 wall at it's location.")
+            .addLore("&7 - Deploys a " + AbilitiesWrapper.Garrison.wallSize() + "x" + AbilitiesWrapper.Garrison.wallSize() + " wall at it's location.")
             .build();
-    stack.setAmount(AMOUNT);
+    stack.setAmount(AbilitiesWrapper.Garrison.amount());
     return new LoadoutItem(stack);
   }
 
@@ -210,6 +208,6 @@ public class Garrison extends Ability implements Listen {
 
   @Override
   public String getDefaultDescription() {
-    return "Deploys a 3x3 wall at it's location.";
+    return "Deploys a " + AbilitiesWrapper.Garrison.wallSize() + "x" + AbilitiesWrapper.Garrison.wallSize() + " wall at it's location.";
   }
 }

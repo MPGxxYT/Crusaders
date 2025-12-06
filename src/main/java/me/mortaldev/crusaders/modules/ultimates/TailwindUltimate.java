@@ -1,7 +1,7 @@
 package me.mortaldev.crusaders.modules.ultimates;
 
 import me.mortaldev.crusaders.Main;
-import me.mortaldev.crusaders.configs.UltimateConfig;
+import me.mortaldev.crusaders.configs.wrappers.UltimatesWrapper;
 import me.mortaldev.crusaders.modules.lobby.Lobby;
 import me.mortaldev.crusaders.modules.lobby.LobbyManager;
 import me.mortaldev.crusaders.modules.match.SpectatorCameraManager;
@@ -30,11 +30,11 @@ public class TailwindUltimate extends Ultimate {
   }
 
   private int getDuration() {
-    return UltimateConfig.getInstance().getTailwind().getDuration();
+    return UltimatesWrapper.Tailwind.duration();
   }
 
   private int getAmplifier() {
-    return UltimateConfig.getInstance().getTailwind().getAmplifier() - 1;
+    return UltimatesWrapper.Tailwind.amplifier() - 1;
   }
 
   @Override

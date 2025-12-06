@@ -75,27 +75,25 @@ import org.jetbrains.annotations.NotNull;
 public final class Main extends JavaPlugin {
 
   static {
+    // Main Stuff
     ConfigRegistry.register(AbilitiesConfigSchema.class);
+    ConfigRegistry.register(PassivesConfigSchema.class);
+    ConfigRegistry.register(UltimatesConfigSchema.class);
     ConfigRegistry.register(CTFConfigSchema.class);
+    ConfigRegistry.register(MainConfigSchema.class);
+    ConfigRegistry.register(PhaseConfigSchema.class);
+    ConfigRegistry.register(SidebarConfigSchema.class);
+
+    // Components
+    ConfigRegistry.register(BuildingComponentConfigSchema.class);
+    ConfigRegistry.register(CapturePointComponentConfigSchema.class);
+    ConfigRegistry.register(FlagComponentConfigSchema.class);
+    ConfigRegistry.register(ScoringComponentConfigSchema.class);
+    ConfigRegistry.register(SpawnComponentConfigSchema.class);
+    ConfigRegistry.register(TeamComponentConfigSchema.class);
+    ConfigRegistry.register(UltimateComponentSchema.class);
   }
 
-  public static final HashSet<AbstractConfig> CONFIGS_TO_LOAD =
-      new HashSet<>() {
-        {
-          add(SidebarConfig.getInstance());
-          add(MainConfig.getInstance());
-          add(CTFConfig.getInstance());
-          add(BuildingComponentConfig.getInstance());
-          add(CapturePointComponentConfig.getInstance());
-          add(FlagComponentConfig.getInstance());
-          add(ScoringComponentConfig.getInstance());
-          add(SpawnComponentConfig.getInstance());
-          add(TeamComponentConfig.getInstance());
-          add(UltimateComponentConfig.getInstance());
-          add(PhaseConfig.getInstance());
-          add(UltimateConfig.getInstance());
-        }
-      };
   private static final String LABEL = "Crusaders";
   private static final HashSet<String> dependencies =
       new HashSet<>() {
@@ -235,9 +233,8 @@ public final class Main extends JavaPlugin {
     //    }
 
     // CONFIGS
-    loadConfigs();
     ConfigManager.init(this);
-    ConfigManager.getInstance().loadAll();
+    loadConfigs();
 
     // Managers (Loading data)
 
@@ -303,6 +300,8 @@ public final class Main extends JavaPlugin {
     // COMMANDS
     CommandCompletions<BukkitCommandCompletionContext> completions =
         commandManager.getCommandCompletions();
+    completions.registerCompletion(
+        "configs", c -> ConfigManager.getInstance().getConfigNames().stream().toList());
     completions.registerCompletion(
         "maps",
         c ->
@@ -383,7 +382,7 @@ public final class Main extends JavaPlugin {
   }
 
   private void loadConfigs() {
-    CONFIGS_TO_LOAD.forEach(AbstractConfig::load);
+    ConfigManager.getInstance().loadAll();
   }
 
   @Override

@@ -3,6 +3,7 @@ package me.mortaldev.crusaders.modules.classes.passives;
 import java.util.*;
 
 import me.mortaldev.crusaders.Main;
+import me.mortaldev.crusaders.configs.wrappers.PassivesWrapper;
 import me.mortaldev.crusaders.modules.classes.trait.Listen;
 import me.mortaldev.crusaders.modules.classes.trait.Passive;
 import me.mortaldev.crusaders.modules.lobby.Lobby;
@@ -34,7 +35,6 @@ public class Unbroken extends Passive implements Listen {
   private final transient Map<UUID, BukkitTask> particleTasks = new HashMap<>();
 
   private final transient Enchantment enchantment = Enchantment.SHARPNESS; // Sharpness
-  private static final int ENCHANTMENT_LEVEL = 1;
 
   private Unbroken() {}
 
@@ -49,7 +49,7 @@ public class Unbroken extends Passive implements Listen {
 
   @Override
   public String getDefaultDescription() {
-    return "Grants Sharpness 1 when your Health is less than 50%.";
+    return "Grants Sharpness " + PassivesWrapper.Unbroken.enchantmentLevel() + " when your Health is less than " + (int)(PassivesWrapper.Unbroken.healthThreshold() * 100) + "%.";
   }
 
   @Override
@@ -100,7 +100,7 @@ public class Unbroken extends Passive implements Listen {
     double maxHealth = player.getAttribute(Attribute.MAX_HEALTH).getValue();
     UUID playerId = player.getUniqueId();
 
-    boolean conditionMet = health <= (maxHealth / 2.0);
+    boolean conditionMet = health <= (maxHealth * PassivesWrapper.Unbroken.healthThreshold());
     boolean wasActive = buffActivePlayers.contains(playerId);
 
     if (conditionMet && !wasActive) {
@@ -130,11 +130,11 @@ public class Unbroken extends Passive implements Listen {
 
       if (Tag.ITEMS_SWORDS.isTagged(item.getType())) {
         if (addEnchant) {
-          if (item.getEnchantmentLevel(enchantment) < ENCHANTMENT_LEVEL) {
-            item.addUnsafeEnchantment(enchantment, ENCHANTMENT_LEVEL);
+          if (item.getEnchantmentLevel(enchantment) < PassivesWrapper.Unbroken.enchantmentLevel()) {
+            item.addUnsafeEnchantment(enchantment, PassivesWrapper.Unbroken.enchantmentLevel());
           }
         } else {
-          if (item.getEnchantmentLevel(enchantment) == ENCHANTMENT_LEVEL) {
+          if (item.getEnchantmentLevel(enchantment) == PassivesWrapper.Unbroken.enchantmentLevel()) {
             item.removeEnchantment(enchantment);
           }
         }
@@ -175,8 +175,7 @@ public class Unbroken extends Passive implements Listen {
                   player.getWorld().spawnParticle(Particle.CRIT, loc, 3, 0.3, 0.3, 0.3, 0.02);
                 },
                 0L,
-                20L // Every second
-                );
+                PassivesWrapper.Unbroken.particleInterval());
 
     particleTasks.put(playerId, task);
   }

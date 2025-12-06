@@ -6,9 +6,8 @@ import java.util.Optional;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import me.mortaldev.AbstractConfig;
+import me.mortaldev.config2.ConfigManager;
 import me.mortaldev.crusaders.Main;
-import me.mortaldev.crusaders.configs.MainConfig;
-import me.mortaldev.crusaders.configs.SidebarConfig;
 import me.mortaldev.crusaders.menus.AdminMenu;
 import me.mortaldev.crusaders.menus.basicmenu.MenuData;
 import me.mortaldev.crusaders.menus.classes.ClassesManageMenu;
@@ -47,8 +46,6 @@ public class CrusaderCommand extends BaseCommand {
   public void lobbies(Player player) {
     GUIManager.getInstance().openGUI(new LobbiesMenu(new MenuData()), player);
   }
-
-
 
   @Subcommand("startMatch")
   @CommandCompletion("@nothing")
@@ -97,33 +94,24 @@ public class CrusaderCommand extends BaseCommand {
   }
 
   @Subcommand("reload")
-  public void reload(CommandSender sender) {
-    Main.CONFIGS_TO_LOAD.forEach(AbstractConfig::reload);
-    sender.sendMessage("Reloaded all configs");
+  @CommandCompletion("@configs @nothing")
+  public void reload(CommandSender sender, String config) {
+    if (config == null || config.isBlank()) {
+      ConfigManager.getInstance().reloadAll();
+      sender.sendMessage("Reloaded all configs");
+    }
+    try {
+      ConfigManager.getInstance().reload(config);
+      sender.sendMessage("Reloaded config: " + config);
+    } catch (Exception ignore) {
+      sender.sendMessage("Failed to reload config: " + config);
+    }
   }
 
   @Subcommand("debug")
   public void debug(CommandSender sender) {
     boolean b = Main.toggleDebug();
     sender.sendMessage("Debug " + (b ? "enabled" : "disabled"));
-  }
-
-  @Subcommand("reload main")
-  public void reloadMain(CommandSender sender) {
-    MainConfig.getInstance().reload();
-    sender.sendMessage("reloaded main config");
-  }
-
-  @Subcommand("reload sidebar")
-  public void reloadSidebar(CommandSender sender) {
-    SidebarConfig.getInstance().reload();
-    sender.sendMessage("reloaded sidebar config");
-  }
-
-  @Subcommand("reload abilities")
-  public void reloadAbilities(CommandSender sender) {
-
-    sender.sendMessage("reloaded abilities config");
   }
 
   @Subcommand("clear entities")

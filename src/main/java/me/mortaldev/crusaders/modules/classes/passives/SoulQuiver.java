@@ -4,6 +4,7 @@ import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
 import me.mortaldev.crusaders.Main;
+import me.mortaldev.crusaders.configs.wrappers.PassivesWrapper;
 import me.mortaldev.crusaders.modules.classes.LoadoutItem;
 import me.mortaldev.crusaders.modules.classes.trait.Listen;
 import me.mortaldev.crusaders.modules.classes.trait.Passive;
@@ -99,12 +100,16 @@ public class SoulQuiver extends Passive implements Listen {
     // Give arrow to assist if they have the passive and aren't the killer
     if (assist != null && activePlayers.contains(assist.getUniqueId()) && !assist.equals(killer)) {
       Main.log("SoulQuiver: Giving arrow to assist " + assist.getName());
-      giveArrow(assist);
+      giveArrows(assist, PassivesWrapper.SoulQuiver.arrowsPerAssist());
     }
   }
 
   private void giveArrow(Player player) {
-    ItemStack arrow = new ItemStack(Material.ARROW, 1);
+    giveArrows(player, PassivesWrapper.SoulQuiver.arrowsPerKill());
+  }
+
+  private void giveArrows(Player player, int amount) {
+    ItemStack arrow = new ItemStack(Material.ARROW, amount);
     arrow = new LoadoutItem(arrow).getAdjustedStack();
     player.getInventory().addItem(arrow);
 
@@ -122,7 +127,7 @@ public class SoulQuiver extends Passive implements Listen {
     // Play sound effect - subtle soul/arrow sound
     player.playSound(player.getLocation(), Sound.BLOCK_SOUL_SAND_BREAK, 0.3f, 1.8f);
 
-    Main.debugLog("SoulQuiver: Gave arrow to " + player.getName());
+    Main.debugLog("SoulQuiver: Gave " + amount + " arrow(s) to " + player.getName());
   }
 
   @Override

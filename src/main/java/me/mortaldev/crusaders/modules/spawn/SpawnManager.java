@@ -3,16 +3,15 @@ package me.mortaldev.crusaders.modules.spawn;
 import com.comphenix.protocol.PacketType;
 import com.comphenix.protocol.ProtocolLibrary;
 import com.comphenix.protocol.ProtocolManager;
-import com.comphenix.protocol.events.PacketContainer;
 import com.comphenix.protocol.events.PacketAdapter;
 import com.comphenix.protocol.events.PacketEvent;
-import java.util.HashMap;
+
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import me.mortaldev.crusaders.Main;
-import me.mortaldev.crusaders.configs.SidebarConfig;
+import me.mortaldev.crusaders.configs.wrappers.SidebarWrapper;
 import me.mortaldev.crusaders.menus.PlayMenu;
 import me.mortaldev.crusaders.modules.buttons.Button;
 import me.mortaldev.crusaders.modules.buttons.ButtonManager;
@@ -472,12 +471,12 @@ public class SpawnManager implements ISidebarContext, Listener {
 
   @Override
   public List<String> getSidebarLines() {
-    return SidebarConfig.getInstance().getSpawnSidebarText();
+    return SidebarWrapper.SpawnSidebar.text();
   }
 
   @Override
   public String getSidebarTitle() {
-    return SidebarConfig.getInstance().getSpawnSidebarTitle();
+    return SidebarWrapper.SpawnSidebar.title();
   }
 
   @Override

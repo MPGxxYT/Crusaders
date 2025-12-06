@@ -7,7 +7,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import me.mortaldev.config2.ConfigManager;
 import me.mortaldev.config2.ConfigSection;
 import me.mortaldev.crusaders.Main;
-import me.mortaldev.crusaders.configs.Abilities;
+import me.mortaldev.crusaders.configs.wrappers.AbilitiesWrapper;
 import me.mortaldev.crusaders.modules.classes.LoadoutItem;
 import me.mortaldev.crusaders.modules.classes.trait.Ability;
 import me.mortaldev.crusaders.modules.classes.trait.Listen;
@@ -57,15 +57,15 @@ public class Medkit extends Ability implements Listen {
   }
 
   public int getTotalCharges() {
-    return Abilities.Medkit.totalCharges();
+    return AbilitiesWrapper.Medkit.totalCharges();
   }
 
   public int getCooldown() {
-    return Abilities.Medkit.cooldown();
+    return AbilitiesWrapper.Medkit.cooldown();
   }
 
   public int getTargetRange() {
-    return Abilities.Medkit.targetRange();
+    return AbilitiesWrapper.Medkit.targetRange();
   }
 
   @Override
@@ -99,16 +99,16 @@ public class Medkit extends Ability implements Listen {
 
   @Override
   public String getDefaultDescription() {
-    return "&fHeal yourself and your teammates. (3 charges)";
+    return "&fHeal yourself and your teammates. (" + getTotalCharges() + " charges)";
   }
 
   @Override
   public LoadoutItem getLoadoutItem() {
     LoadoutItem loadoutItem =
         new LoadoutItem(Material.RED_DYE)
-            .setDisplayName("&c&lMed&f&lkit &7(3 Uses)")
+            .setDisplayName("&c&lMed&f&lkit &7(" + getTotalCharges() + " Uses)")
             .setDescription(
-                "&8&o[1s Cooldown];;;;&cHeals 3❤&f on &3first use.;;&fThen &cheals 2❤&f on &3last 2 uses&f.;;;;&eShift-click&7 to heal self.;;&eClick teammate&7 to heal them.");
+                "&8&o[" + getCooldown() + "s Cooldown];;;;&cHeals " + AbilitiesWrapper.Medkit.firstHealAmount() + "❤&f on &3first use.;;&fThen &cheals " + AbilitiesWrapper.Medkit.subsequentHealAmount() + "❤&f on &3remaining uses&f.;;;;&eShift-click&7 to heal self.;;&eClick teammate&7 to heal them.");
     loadoutItem.addTag(MEDKIT_TAG);
     loadoutItem.getItemStack().setAmount(getTotalCharges());
     return loadoutItem;
@@ -163,10 +163,10 @@ public class Medkit extends Ability implements Listen {
     int chargesLeft = charges.get(caster.getUniqueId());
 
     double healAmount;
-    if (chargesLeft == 3) {
-      healAmount = 3.0; // First use
+    if (chargesLeft == getTotalCharges()) {
+      healAmount = AbilitiesWrapper.Medkit.firstHealAmount(); // First use
     } else {
-      healAmount = 2.0; // Second and third use
+      healAmount = AbilitiesWrapper.Medkit.subsequentHealAmount(); // Subsequent uses
     }
 
     // Mode 1: Self-heal on sneak-click
@@ -253,7 +253,7 @@ public class Medkit extends Ability implements Listen {
 
       @Override
       public void run() {
-        if (ticks > 20) { // Run for 1 second (20 ticks)
+        if (ticks > AbilitiesWrapper.Medkit.animationDuration()) { // Run for configured duration
           this.cancel();
           return;
         }

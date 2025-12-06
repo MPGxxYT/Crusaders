@@ -2,7 +2,7 @@ package me.mortaldev.crusaders.modules.match.components.flag;
 
 import java.util.*;
 import me.mortaldev.crusaders.Main;
-import me.mortaldev.crusaders.configs.components.FlagComponentConfig;
+import me.mortaldev.crusaders.configs.components.wrappers.FlagComponentWrapper;
 import me.mortaldev.crusaders.modules.lobby.Lobby;
 import me.mortaldev.crusaders.modules.match.components.TeamComponent;
 import me.mortaldev.crusaders.modules.match.core.AbstractMatchComponent;
@@ -28,9 +28,8 @@ public class FlagComponent<
         C extends MatchContext>
     extends AbstractMatchComponent<C> {
 
-  // Configuration
+  // FlagComponentWrapperuration
   private final Class<T> teamClass;
-  private final FlagComponentConfig config;
 
   // Core management
   private final Map<T, FlagObject<T>> flags;
@@ -51,12 +50,11 @@ public class FlagComponent<
   private FlagReturnCallback<T> returnCallback;
   private FlagPickupCallback<T> pickupCallback;
 
-  public FlagComponent(Class<T> teamClass, FlagComponentConfig config) {
+  public FlagComponent(Class<T> teamClass) {
     this.teamClass = teamClass;
-    this.config = config;
     this.flags = new EnumMap<>(teamClass);
     this.carriers = new HashMap<>();
-    this.animator = new FlagAnimator(config);
+    this.animator = new FlagAnimator();
   }
 
   @Override
@@ -82,7 +80,7 @@ public class FlagComponent<
     for (T team : teamClass.getEnumConstants()) {
       Location flagSpawn = getFlagSpawnLocation(team, context);
       if (flagSpawn != null) {
-        FlagObject<T> flag = new FlagObject<>(team, flagSpawn, world, config);
+        FlagObject<T> flag = new FlagObject<>(team, flagSpawn, world);
         flags.put(team, flag);
       } else {
         Main.warn("Cannot initialize flag for team " + team.name() + " - spawn location not found");
@@ -106,7 +104,7 @@ public class FlagComponent<
     startFlagIdleAnimation();
 
     // Start sneak-return check task if enabled
-    if (config.isEnableSneakReturn()) {
+    if (FlagComponentWrapper.Flags.enableSneakReturn()) {
       startFlagReturnCheckTask();
     }
   }
@@ -166,7 +164,7 @@ public class FlagComponent<
 
     // Get or create carrier
     FlagCarrier carrier =
-        carriers.computeIfAbsent(player.getUniqueId(), id -> new FlagCarrier(player, config));
+        carriers.computeIfAbsent(player.getUniqueId(), id -> new FlagCarrier(player));
 
     // Have flag handle pickup
     flag.pickup(carrier, animator);
@@ -219,9 +217,9 @@ public class FlagComponent<
     }
 
     // Start auto-return timer if enabled
-    if (config.isAutoReturnEnabled()) {
+    if (FlagComponentWrapper.Flags.autoReturnEnabled()) {
       flag.startAutoReturnTimer(
-          config.getAutoReturnTime(), animator, teamPlayers, () -> returnFlag(team, true, context));
+          FlagComponentWrapper.Flags.autoReturnTime(), animator, teamPlayers, () -> returnFlag(team, true, context));
     }
   }
 
@@ -256,9 +254,9 @@ public class FlagComponent<
     }
 
     // Start auto-return timer if enabled
-    if (config.isAutoReturnEnabled()) {
+    if (FlagComponentWrapper.Flags.autoReturnEnabled()) {
       flag.startAutoReturnTimer(
-          config.getAutoReturnTime(), animator, teamPlayers, () -> returnFlag(team, true, context));
+          FlagComponentWrapper.Flags.autoReturnTime(), animator, teamPlayers, () -> returnFlag(team, true, context));
     }
   }
 
@@ -384,7 +382,7 @@ public class FlagComponent<
       flagIdleAnimationTask.cancel();
     }
 
-    if (!config.isShowIdleAnimation()) {
+    if (!FlagComponentWrapper.Flags.showIdleAnimation()) {
       return;
     }
 
@@ -467,7 +465,7 @@ public class FlagComponent<
                 if (!player.isOnline()
                     || !player.isSneaking()
                     || player.getLocation().distance(flagLocation)
-                        > config.getSneakReturnRadius()) {
+                        > FlagComponentWrapper.Flags.sneakReturnRadius()) {
                   if (carrier != null && carrier.isSneaking()) {
                     carrier.cancelSneakProgress();
                   }
@@ -482,7 +480,7 @@ public class FlagComponent<
 
                 // Start or continue sneak progress
                 if (carrier == null) {
-                  carrier = new FlagCarrier(player, config);
+                  carrier = new FlagCarrier(player);
                   carriers.put(player.getUniqueId(), carrier);
                 }
 

@@ -253,7 +253,7 @@ public class WeaponAttributeMenu extends InventoryGUI {
     meta.removeAttributeModifier(attribute);
 
     // Add new modifier
-    NamespacedKey key = new NamespacedKey(Main.getInstance(), "test_" + attribute.name().toLowerCase());
+    NamespacedKey key = new NamespacedKey(Main.getInstance(), "test_" + attribute.key().value().toLowerCase());
     AttributeModifier modifier = new AttributeModifier(
         key,
         value,

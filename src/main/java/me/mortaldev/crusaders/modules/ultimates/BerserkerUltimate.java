@@ -1,16 +1,13 @@
 package me.mortaldev.crusaders.modules.ultimates;
 
-import me.mortaldev.crusaders.configs.UltimateConfig;
+import me.mortaldev.crusaders.configs.wrappers.UltimatesWrapper;
 import me.mortaldev.crusaders.modules.lobby.Lobby;
 import me.mortaldev.crusaders.modules.lobby.LobbyManager;
 import me.mortaldev.crusaders.modules.match.SpectatorCameraManager;
 import me.mortaldev.crusaders.modules.match.components.TeamComponent;
-import me.mortaldev.crusaders.modules.match.core.IMatchComponent;
-import me.mortaldev.crusaders.modules.match.ctf.CTFMatch;
 import me.mortaldev.crusaders.modules.match.ctf.CTFPVPPhase;
 import me.mortaldev.crusaders.utils.TextUtil;
 import me.mortaldev.crusaders.utils.Utils;
-import org.apache.commons.lang3.math.NumberUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.Particle;
@@ -22,7 +19,6 @@ import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 
-import java.text.NumberFormat;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -181,11 +177,11 @@ public class BerserkerUltimate extends Ultimate {
   }
 
   private static int getDuration() {
-    return UltimateConfig.getInstance().getBerserker().getDuration();
+    return UltimatesWrapper.Berserker.duration();
   }
 
   private static int getAmplifier() {
-    return UltimateConfig.getInstance().getBerserker().getAmplifier() - 1;
+    return UltimatesWrapper.Berserker.amplifier() - 1;
   }
 
   /** Gets the SpectatorCameraManager from the current phase if available. */

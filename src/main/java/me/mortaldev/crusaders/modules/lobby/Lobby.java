@@ -11,8 +11,8 @@ import java.util.stream.Collectors;
 
 import me.mortaldev.crudapi.CRUD;
 import me.mortaldev.crusaders.Main;
-import me.mortaldev.crusaders.configs.MainConfig;
-import me.mortaldev.crusaders.configs.SidebarConfig;
+import me.mortaldev.crusaders.configs.wrappers.MainWrapper;
+import me.mortaldev.crusaders.configs.wrappers.SidebarWrapper;
 import me.mortaldev.crusaders.menus.classes.ClassSelectionMenu;
 import me.mortaldev.crusaders.menus.ultimates.UltimateSelectionMenu;
 import me.mortaldev.crusaders.modules.Gamemode;
@@ -446,7 +446,7 @@ public class Lobby implements CRUD.Identifiable, ISidebarContext {
     }
 
     scheduler = Executors.newScheduledThreadPool(1);
-    AtomicInteger count = new AtomicInteger(MainConfig.getInstance().getLobbyCountdown());
+    AtomicInteger count = new AtomicInteger(MainWrapper.Lobby.countdown());
 
     // Initial announcement
     announceCountdown(count.get());
@@ -541,12 +541,12 @@ public class Lobby implements CRUD.Identifiable, ISidebarContext {
 
   @Override
   public List<String> getSidebarLines() {
-    return SidebarConfig.getInstance().getLobbySidebarText();
+    return SidebarWrapper.LobbySidebar.text();
   }
 
   @Override
   public String getSidebarTitle() {
-    return SidebarConfig.getInstance().getLobbySidebarTitle();
+    return SidebarWrapper.LobbySidebar.title();
   }
 
   @Override

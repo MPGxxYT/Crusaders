@@ -3,7 +3,7 @@ package me.mortaldev.crusaders.modules.match.components.flag;
 import java.util.Objects;
 import java.util.UUID;
 import me.mortaldev.crusaders.Main;
-import me.mortaldev.crusaders.configs.components.FlagComponentConfig;
+import me.mortaldev.crusaders.configs.components.wrappers.FlagComponentWrapper;
 import org.bukkit.Color;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -23,7 +23,6 @@ public class FlagCarrier {
 
   private final Player player;
   private final UUID playerId;
-  private final FlagComponentConfig config;
 
   // Safe location tracking
   private Location lastSafeLocation;
@@ -38,12 +37,10 @@ public class FlagCarrier {
    * Creates a new FlagCarrier for a player.
    *
    * @param player The player
-   * @param config The flag component configuration
    */
-  public FlagCarrier(Player player, FlagComponentConfig config) {
+  public FlagCarrier(Player player) {
     this.player = Objects.requireNonNull(player, "Player cannot be null");
     this.playerId = player.getUniqueId();
-    this.config = Objects.requireNonNull(config, "Config cannot be null");
     this.sneakTicks = 0;
   }
 
@@ -140,7 +137,8 @@ public class FlagCarrier {
     this.sneakTargetLocation = flagLocation;
     this.sneakTicks = 0;
 
-    int requiredTicks = config.getSneakReturnTime() * 20; // Convert seconds to ticks
+    int requiredTicks =
+        FlagComponentWrapper.Flags.sneakReturnTime() * 20; // Convert seconds to ticks
     int totalBars = 12; // Visual progress bars
 
     sneakTask =
@@ -151,7 +149,7 @@ public class FlagCarrier {
             if (!player.isOnline()
                 || !player.isSneaking()
                 || player.getLocation().distance(sneakTargetLocation)
-                    > config.getSneakReturnRadius()) {
+                    > FlagComponentWrapper.Flags.sneakReturnRadius()) {
               cancelSneakProgress();
               this.cancel();
               return;

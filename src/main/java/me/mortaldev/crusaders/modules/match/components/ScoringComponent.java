@@ -2,8 +2,8 @@ package me.mortaldev.crusaders.modules.match.components;
 
 import java.util.EnumMap;
 import java.util.Map;
-import me.mortaldev.crusaders.Main;
-import me.mortaldev.crusaders.configs.components.ScoringComponentConfig;
+
+import me.mortaldev.crusaders.configs.components.wrappers.ScoringComponentWrapper;
 import me.mortaldev.crusaders.modules.match.core.AbstractMatchComponent;
 import me.mortaldev.crusaders.modules.match.core.MatchContext;
 
@@ -16,16 +16,14 @@ import me.mortaldev.crusaders.modules.match.core.MatchContext;
 public class ScoringComponent<T extends Enum<T>, C extends MatchContext> extends AbstractMatchComponent<C> {
 
   private final Class<T> teamClass;
-  private final ScoringComponentConfig config;
   private final Map<T, Integer> scores;
 
   private WinCallback<T> winCallback;
   private DrawCallback drawCallback;
   private ScoreCallback<T> scoreCallback;
 
-  public ScoringComponent(Class<T> teamClass, ScoringComponentConfig config) {
+  public ScoringComponent(Class<T> teamClass) {
     this.teamClass = teamClass;
-    this.config = config;
     this.scores = new EnumMap<>(teamClass);
   }
 
@@ -67,7 +65,7 @@ public class ScoringComponent<T extends Enum<T>, C extends MatchContext> extends
    * @return true if the team won with this score
    */
   public boolean addScore(T team) {
-    return addScore(team, config.getPointsPerCapture());
+    return addScore(team, ScoringComponentWrapper.Scoring.pointsPerCapture());
   }
 
   /**
@@ -88,7 +86,7 @@ public class ScoringComponent<T extends Enum<T>, C extends MatchContext> extends
     }
 
     // Check for win
-    if (newScore >= config.getPointsToWin()) {
+    if (newScore >= ScoringComponentWrapper.Scoring.pointsToWin()) {
       if (winCallback != null) {
         winCallback.onWin(team);
       }

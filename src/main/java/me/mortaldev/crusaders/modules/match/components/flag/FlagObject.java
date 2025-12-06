@@ -6,7 +6,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.atomic.AtomicInteger;
 import me.mortaldev.crusaders.Main;
-import me.mortaldev.crusaders.configs.components.FlagComponentConfig;
+import me.mortaldev.crusaders.configs.components.wrappers.FlagComponentWrapper;
 import me.mortaldev.crusaders.modules.match.components.TeamComponent;
 import me.mortaldev.crusaders.utils.TextUtil;
 import org.bukkit.Bukkit;
@@ -33,7 +33,6 @@ import org.bukkit.scheduler.BukkitTask;
 public class FlagObject<T extends Enum<T> & FlagComponent.IFlagTeamData & TeamComponent.ITeamData> {
 
   private final T team;
-  private final FlagComponentConfig config;
   private final Location spawnLocation;
   private final World world;
 
@@ -62,14 +61,12 @@ public class FlagObject<T extends Enum<T> & FlagComponent.IFlagTeamData & TeamCo
    * @param team The team this flag belongs to
    * @param spawnLocation The spawn location (home base) for this flag
    * @param world The world the flag exists in
-   * @param config The flag component configuration
    */
-  public FlagObject(T team, Location spawnLocation, World world, FlagComponentConfig config) {
+  public FlagObject(T team, Location spawnLocation, World world) {
     this.team = Objects.requireNonNull(team, "Team cannot be null");
     this.spawnLocation =
         Objects.requireNonNull(spawnLocation, "Spawn location cannot be null").clone();
     this.world = Objects.requireNonNull(world, "World cannot be null");
-    this.config = Objects.requireNonNull(config, "Config cannot be null");
 
     this.currentLocation = this.spawnLocation.clone();
     this.status = FlagComponent.FlagStatus.SAFE;
@@ -317,7 +314,7 @@ public class FlagObject<T extends Enum<T> & FlagComponent.IFlagTeamData & TeamCo
             int secondsLeft = currentTicksLeft / 20;
 
             // Show ground circle if enough time remains
-            if (secondsLeft >= config.getPreventSneakReturnFinalSeconds()) {
+            if (secondsLeft >= FlagComponentWrapper.Flags.preventSneakReturnFinalSeconds()) {
               animator.showReturnGroundCircle(currentLocation, team.getColor(), teamPlayers);
             }
 
@@ -375,7 +372,7 @@ public class FlagObject<T extends Enum<T> & FlagComponent.IFlagTeamData & TeamCo
    */
   public boolean canSneakReturn() {
     int secondsRemaining = getAutoReturnSecondsRemaining();
-    return secondsRemaining == -1 || secondsRemaining >= config.getPreventSneakReturnFinalSeconds();
+    return secondsRemaining == -1 || secondsRemaining >= FlagComponentWrapper.Flags.preventSneakReturnFinalSeconds();
   }
 
   // ========== State Management ==========

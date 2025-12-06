@@ -2,8 +2,10 @@ package me.mortaldev.crusaders.modules.match.ctf;
 
 import java.util.*;
 import me.mortaldev.crusaders.Main;
-import me.mortaldev.crusaders.configs.CTFConfig;
-import me.mortaldev.crusaders.configs.components.*;
+import me.mortaldev.crusaders.configs.components.wrappers.BuildingComponentWrapper;
+import me.mortaldev.crusaders.configs.components.wrappers.CapturePointComponentWrapper;
+import me.mortaldev.crusaders.configs.components.wrappers.ScoringComponentWrapper;
+import me.mortaldev.crusaders.configs.wrappers.CTFWrapper;
 import me.mortaldev.crusaders.modules.animations.FlagCaptureAnimation;
 import me.mortaldev.crusaders.modules.classes.Classes;
 import me.mortaldev.crusaders.modules.classes.ClassesManager;
@@ -62,8 +64,6 @@ public class CTFMatch extends Match<CTFContext> {
   private DamageComponent<CTFContext> damageComponent;
   private MatchStatsComponent<CTFContext> matchStatsComponent;
 
-  private final CTFConfig config;
-
   // Track which class is currently equipped for each player
   private final Map<UUID, Classes> equippedClasses = new HashMap<>();
 
@@ -76,9 +76,6 @@ public class CTFMatch extends Match<CTFContext> {
 
   public CTFMatch(Lobby lobby) {
     super(lobby, new CTFContext(lobby));
-
-    // Load configuration
-    config = CTFConfig.getInstance();
 
     // Initialize and register all components
     initializeComponents();
@@ -99,9 +96,8 @@ public class CTFMatch extends Match<CTFContext> {
     addComponent(damageComponent);
 
     // 2. Team Component
-    TeamComponentConfig teamConfig = TeamComponentConfig.getInstance();
     teamComponent =
-        new TeamComponent<>(CTFTeam.class, teamConfig, config.getMaxPlayersPerTeam()) {
+        new TeamComponent<>(CTFTeam.class, CTFWrapper.Game.maxPlayersPerTeam()) {
           @Override
           protected Map<Player, CTFTeam> getPreferredTeams(Lobby lobby) {
             return lobby.getPreferredTeam();
@@ -110,8 +106,7 @@ public class CTFMatch extends Match<CTFContext> {
     addComponent(teamComponent);
 
     // 3. Flag Component
-    FlagComponentConfig flagConfig = FlagComponentConfig.getInstance();
-    flagComponent = new FlagComponent<>(CTFTeam.class, flagConfig);
+    flagComponent = new FlagComponent<>(CTFTeam.class);
     addComponent(flagComponent);
 
     // Set up flag callbacksonFlagCapture
@@ -121,8 +116,7 @@ public class CTFMatch extends Match<CTFContext> {
     flagComponent.setReturnCallback(this::onFlagReturned);
 
     // 4. Scoring Component
-    ScoringComponentConfig scoringConfig = ScoringComponentConfig.getInstance();
-    scoringComponent = new ScoringComponent<>(CTFTeam.class, scoringConfig);
+    scoringComponent = new ScoringComponent<>(CTFTeam.class);
     addComponent(scoringComponent);
 
     // Set up scoring callbacks
@@ -130,8 +124,7 @@ public class CTFMatch extends Match<CTFContext> {
     scoringComponent.setScoreCallback(this::onTeamScore);
 
     // 5. Spawn Component
-    SpawnComponentConfig spawnConfig = SpawnComponentConfig.getInstance();
-    spawnComponent = new SpawnComponent<>(CTFTeam.class, spawnConfig);
+    spawnComponent = new SpawnComponent<>(CTFTeam.class);
     addComponent(spawnComponent);
 
     // Set up spawn callbacks
@@ -139,13 +132,11 @@ public class CTFMatch extends Match<CTFContext> {
     spawnComponent.setDeathCallback(this::onPlayerDeath);
 
     // 6. Building Component
-    BuildingComponentConfig buildingConfig = BuildingComponentConfig.getInstance();
-    buildingComponent = new BuildingComponent<>(CTFTeam.class, buildingConfig);
+    buildingComponent = new BuildingComponent<>();
     addComponent(buildingComponent);
 
     // 7. Ultimate Component
-    UltimateComponentConfig ultimateConfig = UltimateComponentConfig.getInstance();
-    ultimateComponent = new UltimateComponent<>(ultimateConfig);
+    ultimateComponent = new UltimateComponent<>();
     addComponent(ultimateComponent);
 
     // Set up ultimate callbacks
@@ -154,8 +145,7 @@ public class CTFMatch extends Match<CTFContext> {
     lobby.getButtonManager().registerButton(UltimateManager.getInstance().getButton());
 
     // 8. Capture Point Component
-    CapturePointComponentConfig capturePointConfig = CapturePointComponentConfig.getInstance();
-    capturePointComponent = new CapturePointComponent<>(CTFTeam.class, capturePointConfig);
+    capturePointComponent = new CapturePointComponent<>(CTFTeam.class);
     addComponent(capturePointComponent);
 
     // Set up capture point callbacks
@@ -372,7 +362,8 @@ public class CTFMatch extends Match<CTFContext> {
 
   /**
    * Collects ability items and applies their effects. Ability items are added to the list for
-   * proper organization. Abilities with GearSlots don't add items here (they're handled in collectLoadoutItems).
+   * proper organization. Abilities with GearSlots don't add items here (they're handled in
+   * collectLoadoutItems).
    *
    * @param player The player to equip
    * @param classes The player's class
@@ -414,8 +405,8 @@ public class CTFMatch extends Match<CTFContext> {
   }
 
   /**
-   * Applies global class attributes directly to the player.
-   * These are class-wide bonuses like base movement speed, jump strength, etc.
+   * Applies global class attributes directly to the player. These are class-wide bonuses like base
+   * movement speed, jump strength, etc.
    *
    * @param player The player to apply attributes to
    * @param classes The player's class
@@ -434,11 +425,11 @@ public class CTFMatch extends Match<CTFContext> {
       var attr = player.getAttribute(org.bukkit.attribute.Attribute.MOVEMENT_SPEED);
       if (attr != null) {
         double modifier = movementSpeed - 1.0;
-        attr.addModifier(new org.bukkit.attribute.AttributeModifier(
-            new NamespacedKey(Main.getInstance(), "global_movement_speed"),
-            modifier,
-            org.bukkit.attribute.AttributeModifier.Operation.MULTIPLY_SCALAR_1
-        ));
+        attr.addModifier(
+            new org.bukkit.attribute.AttributeModifier(
+                new NamespacedKey(Main.getInstance(), "global_movement_speed"),
+                modifier,
+                org.bukkit.attribute.AttributeModifier.Operation.MULTIPLY_SCALAR_1));
       }
     }
 
@@ -448,11 +439,11 @@ public class CTFMatch extends Match<CTFContext> {
       var attr = player.getAttribute(org.bukkit.attribute.Attribute.JUMP_STRENGTH);
       if (attr != null) {
         double modifier = jumpStrength - 1.0;
-        attr.addModifier(new org.bukkit.attribute.AttributeModifier(
-            new NamespacedKey(Main.getInstance(), "global_jump_strength"),
-            modifier,
-            org.bukkit.attribute.AttributeModifier.Operation.MULTIPLY_SCALAR_1
-        ));
+        attr.addModifier(
+            new org.bukkit.attribute.AttributeModifier(
+                new NamespacedKey(Main.getInstance(), "global_jump_strength"),
+                modifier,
+                org.bukkit.attribute.AttributeModifier.Operation.MULTIPLY_SCALAR_1));
       }
     }
 
@@ -461,11 +452,11 @@ public class CTFMatch extends Match<CTFContext> {
     if (healthBonus > 0) {
       var attr = player.getAttribute(org.bukkit.attribute.Attribute.MAX_HEALTH);
       if (attr != null) {
-        attr.addModifier(new org.bukkit.attribute.AttributeModifier(
-            new NamespacedKey(Main.getInstance(), "global_health_bonus"),
-            healthBonus,
-            org.bukkit.attribute.AttributeModifier.Operation.ADD_NUMBER
-        ));
+        attr.addModifier(
+            new org.bukkit.attribute.AttributeModifier(
+                new NamespacedKey(Main.getInstance(), "global_health_bonus"),
+                healthBonus,
+                org.bukkit.attribute.AttributeModifier.Operation.ADD_NUMBER));
         // Heal to new max if increased
         player.setHealth(Math.min(player.getHealth() + healthBonus, attr.getValue()));
       }
@@ -476,11 +467,11 @@ public class CTFMatch extends Match<CTFContext> {
     if (kbResist > 0) {
       var attr = player.getAttribute(org.bukkit.attribute.Attribute.KNOCKBACK_RESISTANCE);
       if (attr != null) {
-        attr.addModifier(new org.bukkit.attribute.AttributeModifier(
-            new NamespacedKey(Main.getInstance(), "global_knockback_resistance"),
-            kbResist,
-            org.bukkit.attribute.AttributeModifier.Operation.ADD_NUMBER
-        ));
+        attr.addModifier(
+            new org.bukkit.attribute.AttributeModifier(
+                new NamespacedKey(Main.getInstance(), "global_knockback_resistance"),
+                kbResist,
+                org.bukkit.attribute.AttributeModifier.Operation.ADD_NUMBER));
       }
     }
 
@@ -490,11 +481,11 @@ public class CTFMatch extends Match<CTFContext> {
       var attr = player.getAttribute(org.bukkit.attribute.Attribute.ATTACK_SPEED);
       if (attr != null) {
         double modifier = attackSpeed - 1.0;
-        attr.addModifier(new org.bukkit.attribute.AttributeModifier(
-            new NamespacedKey(Main.getInstance(), "global_attack_speed"),
-            modifier,
-            org.bukkit.attribute.AttributeModifier.Operation.MULTIPLY_SCALAR_1
-        ));
+        attr.addModifier(
+            new org.bukkit.attribute.AttributeModifier(
+                new NamespacedKey(Main.getInstance(), "global_attack_speed"),
+                modifier,
+                org.bukkit.attribute.AttributeModifier.Operation.MULTIPLY_SCALAR_1));
       }
     }
 
@@ -503,11 +494,11 @@ public class CTFMatch extends Match<CTFContext> {
     if (blockReach > 0) {
       var attr = player.getAttribute(org.bukkit.attribute.Attribute.BLOCK_INTERACTION_RANGE);
       if (attr != null) {
-        attr.addModifier(new org.bukkit.attribute.AttributeModifier(
-            new NamespacedKey(Main.getInstance(), "global_block_reach"),
-            blockReach,
-            org.bukkit.attribute.AttributeModifier.Operation.ADD_NUMBER
-        ));
+        attr.addModifier(
+            new org.bukkit.attribute.AttributeModifier(
+                new NamespacedKey(Main.getInstance(), "global_block_reach"),
+                blockReach,
+                org.bukkit.attribute.AttributeModifier.Operation.ADD_NUMBER));
       }
     }
 
@@ -516,40 +507,40 @@ public class CTFMatch extends Match<CTFContext> {
     if (entityReach > 0) {
       var attr = player.getAttribute(org.bukkit.attribute.Attribute.ENTITY_INTERACTION_RANGE);
       if (attr != null) {
-        attr.addModifier(new org.bukkit.attribute.AttributeModifier(
-            new NamespacedKey(Main.getInstance(), "global_entity_reach"),
-            entityReach,
-            org.bukkit.attribute.AttributeModifier.Operation.ADD_NUMBER
-        ));
+        attr.addModifier(
+            new org.bukkit.attribute.AttributeModifier(
+                new NamespacedKey(Main.getInstance(), "global_entity_reach"),
+                entityReach,
+                org.bukkit.attribute.AttributeModifier.Operation.ADD_NUMBER));
       }
     }
   }
 
   /**
-   * Removes global class attributes from the player.
-   * Should be called when class changes or match ends.
+   * Removes global class attributes from the player. Should be called when class changes or match
+   * ends.
    *
    * @param player The player to remove attributes from
    */
   private void removeGlobalAttributes(Player player) {
     String[] modifierNames = {
-        "global_movement_speed",
-        "global_jump_strength",
-        "global_health_bonus",
-        "global_knockback_resistance",
-        "global_attack_speed",
-        "global_block_reach",
-        "global_entity_reach"
+      "global_movement_speed",
+      "global_jump_strength",
+      "global_health_bonus",
+      "global_knockback_resistance",
+      "global_attack_speed",
+      "global_block_reach",
+      "global_entity_reach"
     };
 
     org.bukkit.attribute.Attribute[] attributes = {
-        org.bukkit.attribute.Attribute.MOVEMENT_SPEED,
-        org.bukkit.attribute.Attribute.JUMP_STRENGTH,
-        org.bukkit.attribute.Attribute.MAX_HEALTH,
-        org.bukkit.attribute.Attribute.KNOCKBACK_RESISTANCE,
-        org.bukkit.attribute.Attribute.ATTACK_SPEED,
-        org.bukkit.attribute.Attribute.BLOCK_INTERACTION_RANGE,
-        org.bukkit.attribute.Attribute.ENTITY_INTERACTION_RANGE
+      org.bukkit.attribute.Attribute.MOVEMENT_SPEED,
+      org.bukkit.attribute.Attribute.JUMP_STRENGTH,
+      org.bukkit.attribute.Attribute.MAX_HEALTH,
+      org.bukkit.attribute.Attribute.KNOCKBACK_RESISTANCE,
+      org.bukkit.attribute.Attribute.ATTACK_SPEED,
+      org.bukkit.attribute.Attribute.BLOCK_INTERACTION_RANGE,
+      org.bukkit.attribute.Attribute.ENTITY_INTERACTION_RANGE
     };
 
     for (int i = 0; i < attributes.length; i++) {
@@ -573,14 +564,14 @@ public class CTFMatch extends Match<CTFContext> {
     System.out.println("itemStack = " + itemStack);
     if (DefaultClassesHolder.getInstance().getBuilder().getId().equalsIgnoreCase(classes.getId())) {
       System.out.println("classes = " + classes);
-      itemStack.setAmount(BuildingComponentConfig.getInstance().getBlocksPerPlayer());
+      itemStack.setAmount(BuildingComponentWrapper.Building.blocksPerPlayer());
       return itemStack;
     }
     if (!(currentPhase
         instanceof CTFBuildPhase)) { // Only gets blocks in build phase unless builder
       return new ItemStack(Material.AIR);
     }
-    itemStack.setAmount(BuildingComponentConfig.getInstance().getBlocksPerPlayer());
+    itemStack.setAmount(BuildingComponentWrapper.Building.blocksPerPlayer());
     return itemStack;
   }
 
@@ -661,8 +652,7 @@ public class CTFMatch extends Match<CTFContext> {
 
     // Broadcast capture message
     String message =
-        config
-            .getMessageFlagCaptured()
+        CTFWrapper.Messages.flagCaptured()
             .replace("{team_color}", attackingTeam.getColorCode())
             .replace("{player_name}", carrier.getName())
             .replace("{opposing_team_color}", defendingTeam.getColorCode())
@@ -722,8 +712,7 @@ public class CTFMatch extends Match<CTFContext> {
   private void onFlagReturned(CTFTeam team, boolean sendMessage) {
     if (sendMessage) {
       String message =
-          config
-              .getMessageFlagReturned()
+          CTFWrapper.Messages.flagReturned()
               .replace("{team_color}", team.getColorCode())
               .replace("{team}", team.getDisplayName());
       lobby.broadcast(message);
@@ -746,7 +735,7 @@ public class CTFMatch extends Match<CTFContext> {
       matchStatsComponent.increment(player, StatType.GAMES_PLAYED);
     }
 
-    runEndGameRoutine(() -> lobby.broadcast(config.getMessageGameDraw()));
+    runEndGameRoutine(() -> lobby.broadcast(CTFWrapper.Messages.gameDraw()));
   }
 
   private void onTeamWin(CTFTeam winningTeam) {
@@ -768,11 +757,9 @@ public class CTFMatch extends Match<CTFContext> {
     }
 
     String message =
-        config
-            .getMessageTeamWin()
+        CTFWrapper.Messages.teamWin()
             .replace("{team_color}", winningTeam.getColorCode())
             .replace("{team}", winningTeam.getDisplayName());
-    ScoringComponentConfig scoringConfig = ScoringComponentConfig.getInstance();
     runEndGameRoutine(
         () -> {
           lobby.broadcast(message);
@@ -782,9 +769,14 @@ public class CTFMatch extends Match<CTFContext> {
                   player -> {
                     player.sendMessage(
                         TextUtil.format(
-                            "&6+" + scoringConfig.getWinGameCoins() + " Coins for Winning"));
+                            "&6+"
+                                + ScoringComponentWrapper.Scoring.Rewards.WinGame.coins()
+                                + " Coins for Winning"));
                     player.sendMessage(
-                        TextUtil.format("&3+" + scoringConfig.getWinGameXp() + "XP for Winning"));
+                        TextUtil.format(
+                            "&3+"
+                                + ScoringComponentWrapper.Scoring.Rewards.WinGame.xp()
+                                + "XP for Winning"));
                   });
         });
   }
@@ -843,9 +835,8 @@ public class CTFMatch extends Match<CTFContext> {
     }
 
     // Protect capture points from template (before they're loaded into component)
-    CapturePointComponentConfig captureConfig = CapturePointComponentConfig.getInstance();
-    if (captureConfig.isEnabled()) {
-      List<Map<String, Object>> points = captureConfig.getPoints();
+    if (CapturePointComponentWrapper.CapturePoints.enabled()) {
+      List<Map<String, Object>> points = CapturePointComponentWrapper.CapturePoints.points();
       for (Map<String, Object> pointMap : points) {
         String name = (String) pointMap.get("name");
 
@@ -941,7 +932,6 @@ public class CTFMatch extends Match<CTFContext> {
     // This is called during shutdown for immediate reward distribution
     CTFTeam winningTeam = scoringComponent.getTeamWithHighestScore();
     if (winningTeam != null) {
-      ScoringComponentConfig scoringConfig = ScoringComponentConfig.getInstance();
       getTeamComponent()
           .getTeamPlayers(winningTeam)
           .forEach(
@@ -952,9 +942,9 @@ public class CTFMatch extends Match<CTFContext> {
                     "Would give "
                         + player.getName()
                         + " "
-                        + scoringConfig.getWinGameCoins()
+                        + ScoringComponentWrapper.Scoring.Rewards.WinGame.coins()
                         + " coins and "
-                        + scoringConfig.getWinGameXp()
+                        + ScoringComponentWrapper.Scoring.Rewards.WinGame.xp()
                         + " XP");
               });
     }

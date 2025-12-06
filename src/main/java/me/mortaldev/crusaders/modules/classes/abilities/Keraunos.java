@@ -3,11 +3,8 @@ package me.mortaldev.crusaders.modules.classes.abilities;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 
-import me.mortaldev.config2.Config;
-import me.mortaldev.config2.ConfigManager;
-import me.mortaldev.config2.ConfigSection;
 import me.mortaldev.crusaders.Main;
-import me.mortaldev.crusaders.configs.Abilities;
+import me.mortaldev.crusaders.configs.wrappers.AbilitiesWrapper;
 import me.mortaldev.crusaders.modules.classes.LoadoutItem;
 import me.mortaldev.crusaders.modules.classes.trait.Ability;
 import me.mortaldev.crusaders.modules.classes.trait.Listen;
@@ -21,7 +18,6 @@ import me.mortaldev.crusaders.modules.match.ctf.CTFTeam;
 import me.mortaldev.crusaders.utils.TextUtil;
 import org.bukkit.*;
 import org.bukkit.block.data.BlockData;
-import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.BlockDisplay;
 import org.bukkit.entity.Display;
 import org.bukkit.entity.Entity;
@@ -91,7 +87,7 @@ public class Keraunos extends Ability implements Listen {
     createShockwave(player);
 
     // Set cooldown
-    player.setCooldown(Material.STONE_SWORD, Abilities.Keraunos.cooldown() * 20);
+    player.setCooldown(Material.STONE_SWORD, AbilitiesWrapper.Keraunos.cooldown() * 20);
   }
 
   @Override
@@ -176,7 +172,7 @@ public class Keraunos extends Ability implements Listen {
     for (int ringIndex = 0; ringIndex < ringRadii.length; ringIndex++) {
       double radius = ringRadii[ringIndex];
       int blockCount = blocksPerRing[ringIndex];
-      int delay = ringIndex * 2; // Tighter timing - 2 ticks between rings (was 3)
+      int delay = ringIndex * AbilitiesWrapper.Keraunos.ringDelay(); // Configurable timing between rings
 
       for (int i = 0; i < blockCount; i++) {
         double angle = (i / (double) blockCount) * 2 * Math.PI;
@@ -218,7 +214,7 @@ public class Keraunos extends Ability implements Listen {
                 }
               }
             },
-            40L); // 2 seconds
+            AbilitiesWrapper.Keraunos.cleanupTime());
   }
 
   private BlockDisplay spawnRockyBlock(Location location) {
@@ -263,7 +259,7 @@ public class Keraunos extends Ability implements Listen {
 
     new BukkitRunnable() {
       int tick = 0;
-      final int duration = 10; // Quick up and down
+      final int duration = AbilitiesWrapper.Keraunos.animationDuration(); // Configurable animation duration
 
       @Override
       public void run() {
@@ -344,7 +340,10 @@ public class Keraunos extends Ability implements Listen {
         center
             .getWorld()
             .getNearbyEntities(
-                center, Abilities.Keraunos.radius(), 3, Abilities.Keraunos.radius())) {
+                center,
+                AbilitiesWrapper.Keraunos.radius(),
+                3,
+                AbilitiesWrapper.Keraunos.radius())) {
       if (!(entity instanceof Player target) || target.equals(caster)) {
         continue;
       }
@@ -399,15 +398,15 @@ public class Keraunos extends Ability implements Listen {
         // Set horizontal knockback (override existing horizontal velocity)
         Vector knockback =
             new Vector(
-                direction.getX() * Abilities.Keraunos.horizontalStrength(),
-                Abilities.Keraunos.verticalStrength(),
-                direction.getZ() * Abilities.Keraunos.horizontalStrength());
+                direction.getX() * AbilitiesWrapper.Keraunos.horizontalStrength(),
+                AbilitiesWrapper.Keraunos.verticalStrength(),
+                direction.getZ() * AbilitiesWrapper.Keraunos.horizontalStrength());
 
         // Set the knockback velocity (this should replace their current velocity)
         target.setVelocity(knockback);
 
         // Apply damage, then reapply velocity to ensure damage knockback doesn't interfere
-        target.damage(2.0, caster);
+        target.damage(AbilitiesWrapper.Keraunos.damage(), caster);
         target.setVelocity(knockback);
 
         Vector finalVelocity = target.getVelocity();
@@ -443,7 +442,7 @@ public class Keraunos extends Ability implements Listen {
 
   @Override
   public String getDefaultDescription() {
-    return "&fCreates a 3x3 ground eruption that knocks enemies back.";
+    return "&fCreates a " + (int)(AbilitiesWrapper.Keraunos.radius() * 2) + "x" + (int)(AbilitiesWrapper.Keraunos.radius() * 2) + " ground eruption that knocks enemies back.";
   }
 
   @Override
@@ -453,8 +452,8 @@ public class Keraunos extends Ability implements Listen {
             .setDisplayName(
                 "&#D7D7D7&lK&#C7CECD&le&#B7C6C4&lr&#A7BDBA&la&#98B5B0&lu&#88ACA6&ln&#78A49D&lo&#689B93&ls")
             .setDescription(
-                "&e&lShockwave;;&7 Right-click to create a 3x3;;&7 ground eruption that knocks;;&7 enemies back.;;&8["
-                    + Abilities.Keraunos.cooldown()
+                "&e&lShockwave;;&7 Right-click to create a " + (int)(AbilitiesWrapper.Keraunos.radius() * 2) + "x" + (int)(AbilitiesWrapper.Keraunos.radius() * 2) + ";;&7 ground eruption that knocks;;&7 enemies back.;;&8["
+                    + AbilitiesWrapper.Keraunos.cooldown()
                     + "s Cooldown]");
     item.addTag(KERAUNOS_TAG);
     return item;

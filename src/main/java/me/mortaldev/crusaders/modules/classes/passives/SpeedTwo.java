@@ -1,5 +1,6 @@
 package me.mortaldev.crusaders.modules.classes.passives;
 
+import me.mortaldev.crusaders.configs.wrappers.PassivesWrapper;
 import me.mortaldev.crusaders.modules.classes.trait.Passive;
 import me.mortaldev.crusaders.modules.lobby.Lobby;
 import org.bukkit.entity.Player;
@@ -9,8 +10,6 @@ import org.bukkit.potion.PotionEffectType;
 public class SpeedTwo extends Passive {
 
   private static final SpeedTwo instance = new SpeedTwo();
-  public static final PotionEffect SPEED_EFFECT =
-      new PotionEffect(PotionEffectType.SPEED, Integer.MAX_VALUE, 1, false, false);
 
   private SpeedTwo() {}
 
@@ -25,13 +24,30 @@ public class SpeedTwo extends Passive {
 
   @Override
   public String getDefaultDescription() {
-    return "&fSpeed II";
+    return "&fSpeed " + getRomanNumeral(PassivesWrapper.SpeedTwo.speedLevel() + 1);
+  }
+
+  private String getRomanNumeral(int num) {
+    return switch (num) {
+      case 1 -> "I";
+      case 2 -> "II";
+      case 3 -> "III";
+      case 4 -> "IV";
+      case 5 -> "V";
+      default -> String.valueOf(num);
+    };
   }
 
   @Override
   public void apply(Lobby lobby, Player player) {
     player.removePotionEffect(PotionEffectType.SPEED);
-    player.addPotionEffect(SPEED_EFFECT);
+    PotionEffect speedEffect = new PotionEffect(
+        PotionEffectType.SPEED,
+        Integer.MAX_VALUE,
+        PassivesWrapper.SpeedTwo.speedLevel(),
+        false,
+        false);
+    player.addPotionEffect(speedEffect);
   }
 
   @Override

@@ -1,6 +1,6 @@
 package me.mortaldev.crusaders.modules.ultimates;
 
-import me.mortaldev.crusaders.configs.UltimateConfig;
+import me.mortaldev.crusaders.configs.wrappers.UltimatesWrapper;
 import me.mortaldev.crusaders.modules.lobby.Lobby;
 import me.mortaldev.crusaders.modules.lobby.LobbyManager;
 import me.mortaldev.crusaders.modules.match.SpectatorCameraManager;
@@ -21,14 +21,11 @@ public class ZeusWrathUltimate extends Ultimate {
 
   protected ZeusWrathUltimate() {
     super(
-        "zeus_wrath",
-        "Zeus' Wrath",
-        "Strikes lightning at all enemy players.",
-        Material.BLAZE_ROD);
+        "zeus_wrath", "Zeus' Wrath", "Strikes lightning at all enemy players.", Material.BLAZE_ROD);
   }
 
-  private double getDamage(){
-    return UltimateConfig.getInstance().getZeusWrath().getDamage();
+  private double getDamage() {
+    return UltimatesWrapper.ZeusWrath.damage();
   }
 
   @Override
@@ -53,15 +50,7 @@ public class ZeusWrathUltimate extends Ultimate {
 
     // Activation particle burst around caster
     Location casterLoc = player.getLocation().add(0, 2, 0);
-    player.getWorld().spawnParticle(
-        Particle.ELECTRIC_SPARK,
-        casterLoc,
-        50,
-        0.5,
-        0.5,
-        0.5,
-        0.3
-    );
+    player.getWorld().spawnParticle(Particle.ELECTRIC_SPARK, casterLoc, 50, 0.5, 0.5, 0.5, 0.3);
 
     player
         .getWorld()
@@ -74,8 +63,7 @@ public class ZeusWrathUltimate extends Ultimate {
     }
 
     // Filter enemy players to only include alive players in the lobby world
-    teamComponent
-        .getEnemyPlayers(player).stream()
+    teamComponent.getEnemyPlayers(player).stream()
         .filter(p -> p.getWorld().equals(lobbyWorld))
         .filter(p -> spectatorManager == null || !spectatorManager.isSpectating(p))
         .collect(Collectors.toSet())
@@ -83,37 +71,27 @@ public class ZeusWrathUltimate extends Ultimate {
             enemy -> {
               // Pre-strike particle warning
               Location enemyLoc = enemy.getLocation().add(0, 3, 0);
-              enemy.getWorld().spawnParticle(
-                  Particle.ELECTRIC_SPARK,
-                  enemyLoc,
-                  30,
-                  0.3,
-                  2.0,
-                  0.3,
-                  0.1
-              );
+              enemy
+                  .getWorld()
+                  .spawnParticle(Particle.ELECTRIC_SPARK, enemyLoc, 30, 0.3, 2.0, 0.3, 0.1);
 
               enemy.getWorld().strikeLightningEffect(enemy.getLocation());
 
               // Impact particles
-              enemy.getWorld().spawnParticle(
-                  Particle.FLASH,
-                  enemy.getLocation().add(0, 1, 0),
-                  3,
-                  0.3,
-                  0.5,
-                  0.3,
-                  0
-              );
-              enemy.getWorld().spawnParticle(
-                  Particle.ELECTRIC_SPARK,
-                  enemy.getLocation().add(0, 0.5, 0),
-                  40,
-                  0.5,
-                  0.3,
-                  0.5,
-                  0.2
-              );
+              enemy
+                  .getWorld()
+                  .spawnParticle(
+                      Particle.FLASH, enemy.getLocation().add(0, 1, 0), 3, 0.3, 0.5, 0.3, 0);
+              enemy
+                  .getWorld()
+                  .spawnParticle(
+                      Particle.ELECTRIC_SPARK,
+                      enemy.getLocation().add(0, 0.5, 0),
+                      40,
+                      0.5,
+                      0.3,
+                      0.5,
+                      0.2);
 
               lobby
                   .getWorld()
@@ -126,12 +104,11 @@ public class ZeusWrathUltimate extends Ultimate {
             });
   }
 
-  /**
-   * Gets the SpectatorCameraManager from the current phase if available.
-   */
+  /** Gets the SpectatorCameraManager from the current phase if available. */
   private SpectatorCameraManager getSpectatorManager(Lobby lobby) {
     try {
-      if (lobby.getMatch() != null && lobby.getMatch().getCurrentPhase() instanceof CTFPVPPhase phase) {
+      if (lobby.getMatch() != null
+          && lobby.getMatch().getCurrentPhase() instanceof CTFPVPPhase phase) {
         return phase.getSpectatorCameraManager();
       }
     } catch (Exception e) {

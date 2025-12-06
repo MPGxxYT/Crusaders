@@ -4,7 +4,6 @@ import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 import me.mortaldev.crusaders.Main;
-import me.mortaldev.crusaders.configs.components.TeamComponentConfig;
 import me.mortaldev.crusaders.modules.lobby.Lobby;
 import me.mortaldev.crusaders.modules.match.core.AbstractMatchComponent;
 import me.mortaldev.crusaders.modules.match.core.MatchContext;
@@ -26,19 +25,13 @@ public class TeamComponent<T extends Enum<T> & TeamComponent.ITeamData, C extend
     extends AbstractMatchComponent<C> {
 
   private final Class<T> teamClass;
-  private final TeamComponentConfig config;
   private final int maxPlayersPerTeam;
   private final Map<UUID, T> playerTeams = new ConcurrentHashMap<>();
   private final Map<T, Set<UUID>> teamCache = new ConcurrentHashMap<>();
 
-  public TeamComponent(Class<T> teamClass, TeamComponentConfig config, int maxPlayersPerTeam) {
+  public TeamComponent(Class<T> teamClass, int maxPlayersPerTeam) {
     this.teamClass = teamClass;
-    this.config = config;
     this.maxPlayersPerTeam = maxPlayersPerTeam;
-  }
-
-  public TeamComponentConfig getConfig() {
-    return config;
   }
 
   @Override

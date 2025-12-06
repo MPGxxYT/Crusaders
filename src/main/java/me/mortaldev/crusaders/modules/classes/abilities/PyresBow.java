@@ -8,6 +8,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 import io.papermc.paper.datacomponent.DataComponentTypes;
 import me.mortaldev.crusaders.Main;
+import me.mortaldev.crusaders.configs.wrappers.AbilitiesWrapper;
 import me.mortaldev.crusaders.modules.classes.LoadoutItem;
 import me.mortaldev.crusaders.modules.classes.trait.Ability;
 import me.mortaldev.crusaders.modules.classes.trait.Listen;
@@ -145,8 +146,8 @@ public class PyresBow extends Ability implements Listen {
 
     Main.debugLog("PyresBow: " + player.getName() + " shot #" + shots);
 
-    // Every 3rd shot is a fire arrow
-    if (shots % 3 == 0) {
+    // Every Nth shot is a fire arrow
+    if (shots % AbilitiesWrapper.PyresBow.fireArrowInterval() == 0) {
       Main.log("PyresBow: FIRE ARROW activated for " + player.getName());
       arrow.setFireTicks(Integer.MAX_VALUE); // Make arrow on fire
       fireArrows.add(arrow.getUniqueId());
@@ -157,7 +158,7 @@ public class PyresBow extends Ability implements Listen {
 
       // Play fire arrow shot sound
       player.playSound(player.getLocation(), Sound.ITEM_FIRECHARGE_USE, 0.6f, 1.2f);
-    } else if (shots % 3 == 2) {
+    } else if (shots % AbilitiesWrapper.PyresBow.fireArrowInterval() == (AbilitiesWrapper.PyresBow.fireArrowInterval() - 1)) {
       // Next shot will be fire arrow - start continuous indicator
       startReadyIndicator(player);
     }
@@ -186,8 +187,8 @@ public class PyresBow extends Ability implements Listen {
     // Clean up tracked arrow
     allArrows.remove(arrow.getUniqueId());
 
-    // Auto-delete the arrow after 3 seconds (arrows are already non-pickupable)
-    Bukkit.getScheduler().runTaskLater(Main.getInstance(), arrow::remove, 60L); // 3 seconds = 60 ticks
+    // Auto-delete the arrow after configured delay (arrows are already non-pickupable)
+    Bukkit.getScheduler().runTaskLater(Main.getInstance(), arrow::remove, AbilitiesWrapper.PyresBow.arrowRemovalDelay());
   }
 
   /**
@@ -240,8 +241,8 @@ public class PyresBow extends Ability implements Listen {
           return;
         }
 
-        // Stop after 10 seconds max
-        if (tick++ > 200) {
+        // Stop after configured max duration
+        if (tick++ > AbilitiesWrapper.PyresBow.trailMaxDuration()) {
           fireArrows.remove(arrow.getUniqueId());
           this.cancel();
           return;
@@ -297,7 +298,7 @@ public class PyresBow extends Ability implements Listen {
     blockLoc.getBlock().setType(Material.FIRE);
     fireBlocks.add(blockLoc);
 
-    // Schedule fire removal after 2 seconds (40 ticks)
+    // Schedule fire removal after configured duration
     Bukkit.getScheduler()
         .runTaskLater(
             Main.getInstance(),
@@ -307,7 +308,7 @@ public class PyresBow extends Ability implements Listen {
               }
               fireBlocks.remove(blockLoc);
             },
-            40L);
+            AbilitiesWrapper.PyresBow.fireDuration());
   }
 
   /**
@@ -343,8 +344,7 @@ public class PyresBow extends Ability implements Listen {
                   playReadyIndicator(player);
                 },
                 0L,
-                20L // Every second
-                );
+                AbilitiesWrapper.PyresBow.readyIndicatorInterval());
 
     readyIndicatorTasks.put(playerId, task);
   }
@@ -370,7 +370,7 @@ public class PyresBow extends Ability implements Listen {
 
   @Override
   public String getDefaultDescription() {
-    return "&fEvery 3rd shot is a fire arrow.";
+    return "&fEvery " + AbilitiesWrapper.PyresBow.fireArrowInterval() + "rd shot is a fire arrow.";
   }
 
   @Override
@@ -385,6 +385,6 @@ public class PyresBow extends Ability implements Listen {
     return new LoadoutItem(bow)
         .setDisplayName(
             "&#C10000&lP&#C11300&ly&#C12700&lr&#C13A00&le&#C14E00&l'&#C16100&ls &#C18800&lB&#C19C00&lo&#C1AF00&lw")
-        .setDescription("&e&lPyric Cadence;;&7 Every 3rd shot is a fire arrow.");
+        .setDescription("&e&lPyric Cadence;;&7 Every " + AbilitiesWrapper.PyresBow.fireArrowInterval() + "rd shot is a fire arrow.");
   }
 }

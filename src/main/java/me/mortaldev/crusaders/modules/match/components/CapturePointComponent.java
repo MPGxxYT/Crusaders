@@ -6,7 +6,6 @@ import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import me.mortaldev.crusaders.Main;
-import me.mortaldev.crusaders.configs.components.CapturePointComponentConfig;
 import me.mortaldev.crusaders.modules.holos.HoloAPI;
 import me.mortaldev.crusaders.modules.holos.Hologram;
 import me.mortaldev.crusaders.modules.holos.HologramManager;
@@ -28,7 +27,6 @@ public class CapturePointComponent<T extends Enum<T>, C extends MatchContext>
     extends AbstractMatchComponent<C> {
 
   private final Class<T> teamClass;
-  private final CapturePointComponentConfig config;
   private final Map<String, CapturePoint<T, C>> capturePoints = new ConcurrentHashMap<>();
   private BukkitTask updateTask;
   private final HashMap<CapturePoint<T, C>, Hologram> holograms = new HashMap<>();
@@ -45,9 +43,8 @@ public class CapturePointComponent<T extends Enum<T>, C extends MatchContext>
   private BiConsumer<T, CapturePoint<T, C>> captureCallback;
   private Consumer<T> clearCallback;
 
-  public CapturePointComponent(Class<T> teamClass, CapturePointComponentConfig config) {
+  public CapturePointComponent(Class<T> teamClass) {
     this.teamClass = teamClass;
-    this.config = config;
   }
 
   public HashMap<CapturePoint<T, C>, Hologram> getHolograms() {

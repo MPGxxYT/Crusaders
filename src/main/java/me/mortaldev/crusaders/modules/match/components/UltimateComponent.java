@@ -4,7 +4,7 @@ import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import me.mortaldev.crusaders.Main;
-import me.mortaldev.crusaders.configs.components.UltimateComponentConfig;
+import me.mortaldev.crusaders.configs.components.wrappers.UltimateComponentWrapper;
 import me.mortaldev.crusaders.modules.animations.UltimateAnimation;
 import me.mortaldev.crusaders.modules.match.core.AbstractMatchComponent;
 import me.mortaldev.crusaders.modules.match.core.Match;
@@ -29,10 +29,6 @@ import org.bukkit.util.Vector;
  */
 public class UltimateComponent<C extends MatchContext> extends AbstractMatchComponent<C> {
 
-  public UltimateComponent(UltimateComponentConfig ultimateConfig) {
-    this.ultimateConfig = ultimateConfig;
-  }
-
   private UUID ultimateHolder;
   private BukkitTask ultimateHolderTask;
   private BukkitTask ultimateTask;
@@ -40,7 +36,6 @@ public class UltimateComponent<C extends MatchContext> extends AbstractMatchComp
   private BukkitTask droppedItemParticleTask;
   private UltimateAnimation currentAnimation;
   private Match<C> match;
-  private final UltimateComponentConfig ultimateConfig;
   private UltimatePickupCallback ultimatePickupCallback;
   private UltimateSpawnCallback ultimateSpawnCallback;
   private Location lastSafeLocation;
@@ -54,7 +49,7 @@ public class UltimateComponent<C extends MatchContext> extends AbstractMatchComp
 
   @Override
   public void initialize(C context) {
-    if (!ultimateConfig.isEnabled()) {
+    if (!UltimateComponentWrapper.Ultimate.enabled()) {
       return;
     }
     context
@@ -67,7 +62,8 @@ public class UltimateComponent<C extends MatchContext> extends AbstractMatchComp
   // ========== Methods ==========
 
   public void startUltimateTimer() {
-    if (!ultimateConfig.isEnabled()) {
+
+    if (!UltimateComponentWrapper.Ultimate.enabled()) {
       return;
     }
     clearUltimateHolder();
@@ -76,7 +72,8 @@ public class UltimateComponent<C extends MatchContext> extends AbstractMatchComp
       ultimateTask.cancel();
     }
 
-    AtomicInteger secondsCounter = new AtomicInteger(ultimateConfig.getSpawnInterval());
+    AtomicInteger secondsCounter =
+        new AtomicInteger(UltimateComponentWrapper.Ultimate.spawnInterval());
 
     ultimateTask =
         new BukkitRunnable() {
@@ -149,10 +146,9 @@ public class UltimateComponent<C extends MatchContext> extends AbstractMatchComp
         currentAnimation.cancel();
       }
 
-      if (ultimateConfig.isShowSpawnAnimation()) {
+      if (UltimateComponentWrapper.Ultimate.showSpawnAnimation()) {
         currentAnimation = new UltimateAnimation();
-        currentAnimation.startAnimation(
-            ultSpawn.clone(), itemStack, item -> announceSpawn());
+        currentAnimation.startAnimation(ultSpawn.clone(), itemStack, item -> announceSpawn());
       } else {
         world.dropItem(
             ultSpawn.clone().add(0, 2, 0),
@@ -174,16 +170,15 @@ public class UltimateComponent<C extends MatchContext> extends AbstractMatchComp
   }
 
   public TemplatePoint getUltSpawn(Template template, World world) {
-    return template.getPointWithWorld(ultimateConfig.getSpawnPoint(), world);
+    return template.getPointWithWorld(UltimateComponentWrapper.Ultimate.spawnPoint(), world);
   }
 
   private void announceSpawn() {
-    if (!ultimateConfig.isAnnounceSpawn()) {
+    if (!UltimateComponentWrapper.Ultimate.announceSpawn()) {
       return;
     }
     World world = match.getLobby().getWorld();
-    ultimateConfig
-        .getSpawnMessages()
+    UltimateComponentWrapper.Ultimate.spawnMessages()
         .forEach(message -> world.sendMessage(TextUtil.format(message)));
   }
 
@@ -225,74 +220,76 @@ public class UltimateComponent<C extends MatchContext> extends AbstractMatchComp
       droppedItemParticleTask = null;
     }
 
-    Item droppedItem = player.getWorld().dropItem(dropLocation, ultimateItemStack, item -> {
-      item.setGlowing(true);
-      item.setWillAge(false);
-    });
+    Item droppedItem =
+        player
+            .getWorld()
+            .dropItem(
+                dropLocation,
+                ultimateItemStack,
+                item -> {
+                  item.setGlowing(true);
+                  item.setWillAge(false);
+                });
 
     // Start particle effects after 10 seconds
     startDroppedItemParticles(droppedItem);
   }
 
   private void startDroppedItemParticles(Item item) {
-    droppedItemParticleTask = new BukkitRunnable() {
-      private int ticksElapsed = 0;
-      private final int delayTicks = 20 * 1; // 10 seconds
+    droppedItemParticleTask =
+        new BukkitRunnable() {
+          private int ticksElapsed = 0;
+          private final int delayTicks = 20; // 10 seconds
 
-      @Override
-      public void run() {
-        if (item == null || !item.isValid()) {
-          this.cancel();
-          droppedItemParticleTask = null;
-          return;
-        }
+          @Override
+          public void run() {
+            if (item == null || !item.isValid()) {
+              this.cancel();
+              droppedItemParticleTask = null;
+              return;
+            }
 
-        ticksElapsed++;
+            ticksElapsed++;
 
-        // Only show particles after 10 seconds
-        if (ticksElapsed < delayTicks) {
-          return;
-        }
+            // Only show particles after 10 seconds
+            if (ticksElapsed < delayTicks) {
+              return;
+            }
 
-        World world = item.getWorld();
-        Location itemLocation = item.getLocation();
+            World world = item.getWorld();
+            Location itemLocation = item.getLocation();
 
-        // Ambient humming sounds (matches spawn animation)
-        if (ticksElapsed % 20 == 0) {
-          world.playSound(itemLocation, Sound.BLOCK_CONDUIT_AMBIENT_SHORT, 0.5F, 0.5F);
-          world.playSound(itemLocation, Sound.BLOCK_BEACON_AMBIENT, 0.5F, 0.5F);
-        }
+            // Ambient humming sounds (matches spawn animation)
+            if (ticksElapsed % 20 == 0) {
+              world.playSound(itemLocation, Sound.BLOCK_CONDUIT_AMBIENT_SHORT, 0.5F, 0.5F);
+              world.playSound(itemLocation, Sound.BLOCK_BEACON_AMBIENT, 0.5F, 0.5F);
+            }
 
-        // Subtle END_ROD particles floating upward (matches ultimate theme)
-        if (ticksElapsed % 5 == 0) {
-          world.spawnParticle(
-              Particle.END_ROD,
-              itemLocation.clone().add(0, 0.3, 0),
-              1,
-              0.2,
-              0.1,
-              0.2,
-              0.02
-          );
-        }
+            // Subtle END_ROD particles floating upward (matches ultimate theme)
+            if (ticksElapsed % 5 == 0) {
+              world.spawnParticle(
+                  Particle.END_ROD, itemLocation.clone().add(0, 0.3, 0), 1, 0.2, 0.1, 0.2, 0.02);
+            }
 
-        // Occasional blue/white dust particles in a small ring
-        if (ticksElapsed % 20 == 0) {
-          for (int i = 0; i < 8; i++) {
-            double angle = (i / 8.0) * 2 * Math.PI;
-            double x = 0.5 * Math.cos(angle);
-            double z = 0.5 * Math.sin(angle);
-            world.spawnParticle(
-                Particle.DUST,
-                itemLocation.clone().add(x, 0.2, z),
-                1,
-                0, 0, 0, 0,
-                new Particle.DustOptions(Color.fromRGB(0, 150, 255), 0.8f)
-            );
+            // Occasional blue/white dust particles in a small ring
+            if (ticksElapsed % 20 == 0) {
+              for (int i = 0; i < 8; i++) {
+                double angle = (i / 8.0) * 2 * Math.PI;
+                double x = 0.5 * Math.cos(angle);
+                double z = 0.5 * Math.sin(angle);
+                world.spawnParticle(
+                    Particle.DUST,
+                    itemLocation.clone().add(x, 0.2, z),
+                    1,
+                    0,
+                    0,
+                    0,
+                    0,
+                    new Particle.DustOptions(Color.fromRGB(0, 150, 255), 0.8f));
+              }
+            }
           }
-        }
-      }
-    }.runTaskTimer(Main.getInstance(), 0L, 1L);
+        }.runTaskTimer(Main.getInstance(), 0L, 1L);
   }
 
   // ========== Safe Location Tracking ==========
@@ -300,21 +297,22 @@ public class UltimateComponent<C extends MatchContext> extends AbstractMatchComp
   private void startSafeLocationTracking(Player player) {
     stopSafeLocationTracking();
 
-    safeLocationTracker = new BukkitRunnable() {
-      @Override
-      public void run() {
-        if (!player.isOnline()) {
-          this.cancel();
-          safeLocationTracker = null;
-          return;
-        }
+    safeLocationTracker =
+        new BukkitRunnable() {
+          @Override
+          public void run() {
+            if (!player.isOnline()) {
+              this.cancel();
+              safeLocationTracker = null;
+              return;
+            }
 
-        Location loc = player.getLocation();
-        if (isSafeLocation(loc)) {
-          lastSafeLocation = loc.clone();
-        }
-      }
-    }.runTaskTimer(Main.getInstance(), 0L, 5L);
+            Location loc = player.getLocation();
+            if (isSafeLocation(loc)) {
+              lastSafeLocation = loc.clone();
+            }
+          }
+        }.runTaskTimer(Main.getInstance(), 0L, 5L);
   }
 
   private void stopSafeLocationTracking() {

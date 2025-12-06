@@ -1,14 +1,13 @@
 package me.mortaldev.crusaders.modules.ultimates;
 
 import me.mortaldev.crusaders.Main;
-import me.mortaldev.crusaders.configs.UltimateConfig;
+import me.mortaldev.crusaders.configs.wrappers.UltimatesWrapper;
 import me.mortaldev.crusaders.modules.itemsadder.ItemsAdderAPI;
 import me.mortaldev.crusaders.modules.lobby.Lobby;
 import me.mortaldev.crusaders.modules.lobby.LobbyManager;
 import me.mortaldev.crusaders.modules.match.SpectatorCameraManager;
 import me.mortaldev.crusaders.modules.match.components.TeamComponent;
 import me.mortaldev.crusaders.modules.match.ctf.CTFPVPPhase;
-import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Particle;
@@ -37,7 +36,7 @@ public class AntiGravityUltimate extends Ultimate {
   @Override
   public String getDescription() {
     return "Lift up your enemies for "
-        + UltimateConfig.getInstance().getAntiGravity().getDuration()
+        + UltimatesWrapper.AntiGravity.duration()
         + " seconds!";
   }
 
@@ -69,7 +68,7 @@ public class AntiGravityUltimate extends Ultimate {
           lobbyPlayer.getLocation(), Sound.BLOCK_BUBBLE_COLUMN_UPWARDS_INSIDE, 1.0f, 1.2f);
     }
 
-    int duration = UltimateConfig.getInstance().getAntiGravity().getDuration();
+    int duration = UltimatesWrapper.AntiGravity.duration();
 
     for (Player enemyPlayer : enemyPlayers) {
       PotionEffect potionEffect =

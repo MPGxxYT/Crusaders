@@ -5,7 +5,6 @@ import co.aikar.commands.annotation.*;
 import dev.lone.itemsadder.api.FontImages.FontImageWrapper;
 import dev.lone.itemsadder.api.FontImages.TexturedInventoryWrapper;
 import me.mortaldev.crusaders.Main;
-import me.mortaldev.crusaders.configs.components.FlagComponentConfig;
 import me.mortaldev.crusaders.listeners.ItemsAdderListener;
 import me.mortaldev.crusaders.menus.PlayMenu;
 import me.mortaldev.crusaders.modules.lobby.Lobby;
@@ -14,7 +13,6 @@ import me.mortaldev.crusaders.modules.match.components.UltimateComponent;
 import me.mortaldev.crusaders.modules.match.components.flag.FlagAnimator;
 import me.mortaldev.crusaders.modules.match.components.flag.FlagCarrier;
 import me.mortaldev.crusaders.modules.match.components.flag.FlagObject;
-import me.mortaldev.crusaders.modules.match.core.IMatchComponent;
 import me.mortaldev.crusaders.modules.match.core.Match;
 import me.mortaldev.crusaders.modules.match.ctf.CTFTeam;
 import me.mortaldev.menuapi.GUIManager;
@@ -46,11 +44,10 @@ public class TestCommand extends BaseCommand {
 
   @Subcommand("flag")
   public void flag(Player player) {
-    FlagComponentConfig config = FlagComponentConfig.getInstance();
-    FlagAnimator animator = new FlagAnimator(config);
+    FlagAnimator animator = new FlagAnimator();
     FlagObject<CTFTeam> flag =
-        new FlagObject<>(CTFTeam.BLUE, player.getLocation(), player.getWorld(), config);
-    flag.pickup(new FlagCarrier(player, config), animator);
+        new FlagObject<>(CTFTeam.BLUE, player.getLocation(), player.getWorld());
+    flag.pickup(new FlagCarrier(player), animator);
     Bukkit.getScheduler()
         .scheduleSyncDelayedTask(Main.getInstance(), () -> flag.cleanup(animator), 10 * 20);
   }

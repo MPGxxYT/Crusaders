@@ -4,7 +4,7 @@ import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 
 import me.mortaldev.crusaders.Main;
-import me.mortaldev.crusaders.configs.components.UltimateComponentConfig;
+import me.mortaldev.crusaders.configs.components.wrappers.UltimateComponentWrapper;
 import me.mortaldev.crusaders.modules.buttons.Button;
 import me.mortaldev.crusaders.modules.lobby.Lobby;
 import me.mortaldev.crusaders.modules.lobby.LobbyManager;
@@ -66,10 +66,12 @@ public class UltimateManager {
   }
 
   public Button getButton() {
-    UltimateComponentConfig config = UltimateComponentConfig.getInstance();
     return new Button("ultDiamond")
         .creator(
-            player -> ItemStackHelper.builder(config.getMaterial()).name(config.getButtonName() +" &7(right-click)").build())
+            player ->
+                ItemStackHelper.builder(UltimateComponentWrapper.Ultimate.material())
+                    .name(UltimateComponentWrapper.Ultimate.name() + " &7(right-click)")
+                    .build())
         .consumer(
             event -> {
               Player player = event.getPlayer();
@@ -79,7 +81,8 @@ public class UltimateManager {
                   UltimateManager.getInstance().getByID(profile.getUltimateID());
               if (ultimateOptional.isEmpty()) {
                 Main.warn(
-                    "ultDiamond button error - profile has invalid ultimate id or ultimate does not exist: " + profile.getUltimateID());
+                    "ultDiamond button error - profile has invalid ultimate id or ultimate does not exist: "
+                        + profile.getUltimateID());
                 return;
               }
               ultimateOptional.get().execute(event);

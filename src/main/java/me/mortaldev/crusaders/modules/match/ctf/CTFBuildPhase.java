@@ -2,10 +2,10 @@ package me.mortaldev.crusaders.modules.match.ctf;
 
 import java.util.*;
 import me.mortaldev.crusaders.Main;
-import me.mortaldev.crusaders.configs.CTFConfig;
-import me.mortaldev.crusaders.configs.PhaseConfig;
-import me.mortaldev.crusaders.configs.SidebarConfig;
-import me.mortaldev.crusaders.configs.components.BuildingComponentConfig;
+import me.mortaldev.crusaders.configs.components.wrappers.BuildingComponentWrapper;
+import me.mortaldev.crusaders.configs.wrappers.CTFWrapper;
+import me.mortaldev.crusaders.configs.wrappers.PhaseWrapper;
+import me.mortaldev.crusaders.configs.wrappers.SidebarWrapper;
 import me.mortaldev.crusaders.modules.match.components.SpawnComponent;
 import me.mortaldev.crusaders.modules.match.components.TeamComponent;
 import me.mortaldev.crusaders.modules.match.core.MatchPhase;
@@ -41,18 +41,12 @@ public class CTFBuildPhase implements MatchPhase<CTFContext>, ISidebarContext {
   private final PlaceholderData placeholderData = new PlaceholderData();
   private Map<Location, BlockData> wallBlocks = new HashMap<>();
   private BukkitTask timerTask;
-  private PhaseConfig phaseConfig;
-  private BuildingComponentConfig buildingConfig;
-  private CTFConfig ctfConfig;
 
   // Flag glow displays - maps team to their glow display
   private final Map<CTFTeam, BlockDisplay> flagGlowDisplays = new EnumMap<>(CTFTeam.class);
 
   @Override
   public void start(CTFContext context) {
-    phaseConfig = PhaseConfig.getInstance();
-    buildingConfig = BuildingComponentConfig.getInstance();
-    ctfConfig = CTFConfig.getInstance();
 
     // Setup sidebar
     setupSidebar(context);
@@ -88,7 +82,6 @@ public class CTFBuildPhase implements MatchPhase<CTFContext>, ISidebarContext {
         ctfMatch.equipClass(player, team);
       }
     }
-
   }
 
   @Override
@@ -134,7 +127,7 @@ public class CTFBuildPhase implements MatchPhase<CTFContext>, ISidebarContext {
 
     placeholderData.updateData(Placeholder.MAP_NAME, context.getLobby().getMap().getDisplayName());
     placeholderData.updateData(
-        Placeholder.UPDATING_MESSAGE, "&7" + phaseConfig.getBuildDuration() + " second(s)");
+        Placeholder.UPDATING_MESSAGE, "&7" + PhaseWrapper.Build.duration() + " second(s)");
 
     for (Player player : context.getLobby().getPlayers()) {
       // Add to sidebar
@@ -167,13 +160,21 @@ public class CTFBuildPhase implements MatchPhase<CTFContext>, ISidebarContext {
     World world = context.getLobby().getWorld();
 
     Location corner1 =
-        template.getPointWithWorld(buildingConfig.getWallCorners().get(0), world).getLocation();
+        template
+            .getPointWithWorld(BuildingComponentWrapper.Building.wallCorners().getFirst(), world)
+            .getLocation();
     Location corner2 =
-        template.getPointWithWorld(buildingConfig.getWallCorners().get(1), world).getLocation();
+        template
+            .getPointWithWorld(BuildingComponentWrapper.Building.wallCorners().get(1), world)
+            .getLocation();
 
     wallBlocks =
         Utils.setBlocksInRegion(
-            corner1, corner2, buildingConfig.getWallMaterial(), new HashSet<>(), 1);
+            corner1,
+            corner2,
+            Material.valueOf(BuildingComponentWrapper.Building.wallMaterial()),
+            new HashSet<>(),
+            1);
 
     Main.debugLog("Placed " + wallBlocks.size() + " wall blocks for build phase");
   }
@@ -181,7 +182,7 @@ public class CTFBuildPhase implements MatchPhase<CTFContext>, ISidebarContext {
   // ========== Announcements ==========
 
   private void announceStart(CTFContext context) {
-    int buildTime = phaseConfig.getBuildDuration();
+    int buildTime = PhaseWrapper.Build.duration();
     String timeDisplay = formatTime(buildTime);
 
     for (Player player : context.getLobby().getPlayers()) {
@@ -207,8 +208,8 @@ public class CTFBuildPhase implements MatchPhase<CTFContext>, ISidebarContext {
   private void beginTimer(CTFContext context) {
     timerTask =
         new BukkitRunnable() {
-          private int timeRemaining = phaseConfig.getBuildDuration();
-          private final List<Integer> warningTimes = phaseConfig.getBuildCountdownWarnings();
+          private int timeRemaining = PhaseWrapper.Build.duration();
+          private final List<Integer> warningTimes = PhaseWrapper.Build.countdownWarnings();
 
           @Override
           public void run() {
@@ -272,7 +273,7 @@ public class CTFBuildPhase implements MatchPhase<CTFContext>, ISidebarContext {
   }
 
   private void sendWarningMessage(CTFContext context, int timeRemaining) {
-    String message = ctfConfig.getMessageTimeWarning().replace("{time}", timeRemaining + "s");
+    String message = CTFWrapper.Messages.timeWarning().replace("{time}", timeRemaining + "s");
     if (message.isEmpty()) {
       return;
     }
@@ -344,8 +345,8 @@ public class CTFBuildPhase implements MatchPhase<CTFContext>, ISidebarContext {
   // ========== Flag Glow Display ==========
 
   /**
-   * Creates glowing BlockDisplays around each team's flag location.
-   * Each display is only visible to players on that team.
+   * Creates glowing BlockDisplays around each team's flag location. Each display is only visible to
+   * players on that team.
    */
   private void createFlagGlowDisplays(CTFContext context) {
     TeamComponent<CTFTeam, CTFContext> teamComp = context.getTeamComponent();
@@ -469,9 +470,7 @@ public class CTFBuildPhase implements MatchPhase<CTFContext>, ISidebarContext {
     else return BlockFace.SOUTH_SOUTH_EAST;
   }
 
-  /**
-   * Updates flag glow visibility for a specific player (used for rejoining players).
-   */
+  /** Updates flag glow visibility for a specific player (used for rejoining players). */
   private void updateFlagGlowVisibilityForPlayer(Player player, CTFTeam playerTeam) {
     for (Map.Entry<CTFTeam, BlockDisplay> entry : flagGlowDisplays.entrySet()) {
       CTFTeam team = entry.getKey();
@@ -489,9 +488,7 @@ public class CTFBuildPhase implements MatchPhase<CTFContext>, ISidebarContext {
     }
   }
 
-  /**
-   * Cleans up all flag glow displays.
-   */
+  /** Cleans up all flag glow displays. */
   private void cleanupFlagGlowDisplays() {
     // Remove all displays
     for (BlockDisplay display : flagGlowDisplays.values()) {
@@ -557,12 +554,12 @@ public class CTFBuildPhase implements MatchPhase<CTFContext>, ISidebarContext {
 
   @Override
   public List<String> getSidebarLines() {
-    return SidebarConfig.getInstance().getCtfBuildSidebarText();
+    return SidebarWrapper.CtfBuildSidebar.text();
   }
 
   @Override
   public String getSidebarTitle() {
-    return SidebarConfig.getInstance().getCtfBuildSidebarTitle();
+    return SidebarWrapper.CtfBuildSidebar.title();
   }
 
   @Override

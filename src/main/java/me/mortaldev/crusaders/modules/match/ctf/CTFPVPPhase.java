@@ -2,13 +2,11 @@ package me.mortaldev.crusaders.modules.match.ctf;
 
 import java.util.*;
 import me.mortaldev.crusaders.Main;
-import me.mortaldev.crusaders.configs.CTFConfig;
-import me.mortaldev.crusaders.configs.PhaseConfig;
-import me.mortaldev.crusaders.configs.SidebarConfig;
-import me.mortaldev.crusaders.configs.components.CapturePointComponentConfig;
-import me.mortaldev.crusaders.configs.components.ScoringComponentConfig;
+import me.mortaldev.crusaders.configs.components.wrappers.CapturePointComponentWrapper;
+import me.mortaldev.crusaders.configs.wrappers.CTFWrapper;
+import me.mortaldev.crusaders.configs.wrappers.PhaseWrapper;
+import me.mortaldev.crusaders.configs.wrappers.SidebarWrapper;
 import me.mortaldev.crusaders.modules.holos.Hologram;
-import me.mortaldev.crusaders.modules.holos.HologramElement;
 import me.mortaldev.crusaders.modules.holos.HologramManager;
 import me.mortaldev.crusaders.modules.holos.HologramRow;
 import me.mortaldev.crusaders.modules.match.SpectatorCameraManager;
@@ -43,18 +41,10 @@ public class CTFPVPPhase implements MatchPhase<CTFContext>, ISidebarContext {
   private BukkitTask gameTimerTask;
   private BukkitTask flagCaptureCheckTask;
   private SpectatorCameraManager spectatorCameraManager;
-  private PhaseConfig phaseConfig;
-  private CTFConfig ctfConfig;
-  private CapturePointComponentConfig capturePointConfig;
-  private ScoringComponentConfig scoringConfig;
   private int elapsedGameTime = 0;
 
   @Override
   public void start(CTFContext context) {
-    phaseConfig = PhaseConfig.getInstance();
-    ctfConfig = CTFConfig.getInstance();
-    capturePointConfig = CapturePointComponentConfig.getInstance();
-    scoringConfig = ScoringComponentConfig.getInstance();
 
     // Get components from context
     TeamComponent<CTFTeam, CTFContext> teamComp = context.getTeamComponent();
@@ -86,7 +76,7 @@ public class CTFPVPPhase implements MatchPhase<CTFContext>, ISidebarContext {
     spawnComp.setGameTimeProvider(() -> elapsedGameTime);
 
     // Setup capture points with buffs
-    if (capturePointConfig.isEnabled()) {
+    if (CapturePointComponentWrapper.CapturePoints.enabled()) {
       setupCapturePoints(context, captureComp);
       // Note: Capture points are already protected during match start from template data
     }
@@ -188,36 +178,36 @@ public class CTFPVPPhase implements MatchPhase<CTFContext>, ISidebarContext {
 
     // Create buffs based on config
     List<PotionEffect> buffs = new ArrayList<>();
-    if (capturePointConfig.isSpeedEnabled()) {
+    if (CapturePointComponentWrapper.CapturePoints.Buffs.Speed.enabled()) {
       buffs.add(
           new PotionEffect(
               PotionEffectType.SPEED,
-              capturePointConfig.getSpeedDuration(),
-              capturePointConfig.getSpeedAmplifier(),
+              CapturePointComponentWrapper.CapturePoints.Buffs.Speed.duration(),
+              CapturePointComponentWrapper.CapturePoints.Buffs.Speed.amplifier(),
               false,
               false));
     }
-    if (capturePointConfig.isRegenerationEnabled()) {
+    if (CapturePointComponentWrapper.CapturePoints.Buffs.Regeneration.enabled()) {
       buffs.add(
           new PotionEffect(
               PotionEffectType.REGENERATION,
-              capturePointConfig.getRegenerationDuration(),
-              capturePointConfig.getRegenerationAmplifier(),
+              CapturePointComponentWrapper.CapturePoints.Buffs.Regeneration.duration(),
+              CapturePointComponentWrapper.CapturePoints.Buffs.Regeneration.amplifier(),
               false,
               false));
     }
-    if (capturePointConfig.isResistanceEnabled()) {
+    if (CapturePointComponentWrapper.CapturePoints.Buffs.Resistance.enabled()) {
       buffs.add(
           new PotionEffect(
               PotionEffectType.RESISTANCE,
-              capturePointConfig.getResistanceDuration(),
-              capturePointConfig.getResistanceAmplifier(),
+              CapturePointComponentWrapper.CapturePoints.Buffs.Resistance.duration(),
+              CapturePointComponentWrapper.CapturePoints.Buffs.Resistance.amplifier(),
               false,
               false));
     }
 
     // Register capture points from configuration
-    List<Map<String, Object>> points = capturePointConfig.getPoints();
+    List<Map<String, Object>> points = new ArrayList<>();
     Collections.shuffle(buffs);
     Queue<PotionEffect> buffsQueue = new ArrayDeque<>(buffs);
     for (Map<String, Object> pointMap : points) {
@@ -278,7 +268,7 @@ public class CTFPVPPhase implements MatchPhase<CTFContext>, ISidebarContext {
   // ========== Announcements ==========
 
   private void announceStart(CTFContext context) {
-    int gameLength = ctfConfig.getGameLength();
+    int gameLength = CTFWrapper.Game.length();
     String timeDisplay = formatTime(gameLength);
 
     for (Player player : context.getLobby().getPlayers()) {
@@ -425,8 +415,8 @@ public class CTFPVPPhase implements MatchPhase<CTFContext>, ISidebarContext {
   private void beginGameTimer(CTFContext context) {
     gameTimerTask =
         new BukkitRunnable() {
-          private int timeRemaining = ctfConfig.getGameLength();
-          private final List<Integer> warningTimes = phaseConfig.getCombatCountdownWarnings();
+          private int timeRemaining = CTFWrapper.Game.length();
+          private final List<Integer> warningTimes = PhaseWrapper.Combat.countdownWarnings();
 
           @Override
           public void run() {
@@ -444,7 +434,7 @@ public class CTFPVPPhase implements MatchPhase<CTFContext>, ISidebarContext {
             }
 
             // Update elapsed game time
-            elapsedGameTime = ctfConfig.getGameLength() - timeRemaining;
+            elapsedGameTime = CTFWrapper.Game.length() - timeRemaining;
 
             // Update displays
             updateGameTimerDisplays(context, timeRemaining);
@@ -732,12 +722,12 @@ public class CTFPVPPhase implements MatchPhase<CTFContext>, ISidebarContext {
 
   @Override
   public List<String> getSidebarLines() {
-    return SidebarConfig.getInstance().getCtfCombatSidebarLines();
+    return SidebarWrapper.CtfPvpSidebar.text();
   }
 
   @Override
   public String getSidebarTitle() {
-    return SidebarConfig.getInstance().getCtfCombatSidebarTitle();
+    return SidebarWrapper.CtfPvpSidebar.title();
   }
 
   @Override

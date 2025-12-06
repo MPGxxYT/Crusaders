@@ -19,10 +19,8 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
-import me.mortaldev.config2.ConfigManager;
-import me.mortaldev.config2.ConfigSection;
 import me.mortaldev.crusaders.Main;
-import me.mortaldev.crusaders.configs.Abilities;
+import me.mortaldev.crusaders.configs.wrappers.AbilitiesWrapper;
 import me.mortaldev.crusaders.modules.classes.LoadoutItem;
 import me.mortaldev.crusaders.modules.classes.trait.Ability;
 import me.mortaldev.crusaders.modules.classes.trait.Listen;
@@ -55,7 +53,7 @@ public class WraithWater extends Ability implements Listen {
   }
 
   private int getDuration() {
-    return Abilities.WraithWater.duration();
+    return AbilitiesWrapper.WraithWater.duration();
   }
 
   @Override
@@ -356,7 +354,7 @@ public class WraithWater extends Ability implements Listen {
     makeInvisible(player);
 
     // Schedule task to make player visible after duration
-    int duration = getDuration(); // Default: 7 seconds
+    int duration = getDuration(); // From config
     BukkitTask task =
         Bukkit.getScheduler()
             .runTaskLater(Main.getInstance(), () -> makeVisible(player), duration * 20L);
@@ -406,7 +404,7 @@ public class WraithWater extends Ability implements Listen {
 
   @Override
   public String getDefaultDescription() {
-    return "&fMakes you completely &dinvisible&f for &e7s&f. Ends if you take damage.";
+    return "&fMakes you completely &dinvisible&f for &e" + getDuration() + "s&f. Ends if you take damage.";
   }
 
   @Override
@@ -419,14 +417,14 @@ public class WraithWater extends Ability implements Listen {
           meta.setMaxStackSize(1);
         });
 
-    // Set consume duration to 0.5 seconds using Paper's Consumable component
-    Consumable fastConsume = Consumable.consumable().consumeSeconds(0.5f).build();
+    // Set consume duration using Paper's Consumable component
+    Consumable fastConsume = Consumable.consumable().consumeSeconds((float)AbilitiesWrapper.WraithWater.consumeTime()).build();
     potion.setData(DataComponentTypes.CONSUMABLE, fastConsume);
 
     return new LoadoutItem(potion)
         .setDisplayName(
             "&#722D6D&lW&#772E74&lr&#7D2F7B&la&#823081&li&#873188&lt&#8C328F&lh &#97339D&lW&#9C34A4&la&#A135AA&lt&#A736B1&le&#AC37B8&lr&7 (consume)")
         .setDescription(
-            "&fMakes you completely &dinvisible&f for &e7s&f. Ends if you take damage or attacking.");
+            "&fMakes you completely &dinvisible&f for &e" + getDuration() + "s&f. Ends if you take damage or attacking.");
   }
 }

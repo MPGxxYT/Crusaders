@@ -3,7 +3,7 @@ package me.mortaldev.crusaders.modules.match.components;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import me.mortaldev.crusaders.Main;
-import me.mortaldev.crusaders.configs.components.BuildingComponentConfig;
+import me.mortaldev.crusaders.configs.components.wrappers.BuildingComponentWrapper;
 import me.mortaldev.crusaders.modules.match.core.AbstractMatchComponent;
 import me.mortaldev.crusaders.modules.match.core.MatchContext;
 import org.bukkit.Location;
@@ -21,7 +21,6 @@ import org.bukkit.entity.Player;
 public class BuildingComponent<T extends Enum<T>, C extends MatchContext>
     extends AbstractMatchComponent<C> {
 
-  private final BuildingComponentConfig config;
   private final Set<Material> allowedBlocks = ConcurrentHashMap.newKeySet();
 
   private final Set<Location> placedBlocks = ConcurrentHashMap.newKeySet();
@@ -32,10 +31,6 @@ public class BuildingComponent<T extends Enum<T>, C extends MatchContext>
 
   private BlockPlaceCallback<T> placeCallback;
   private BlockBreakCallback<T> breakCallback;
-
-  public BuildingComponent(Class<T> teamClass, BuildingComponentConfig config) {
-    this.config = config;
-  }
 
   @Override
   public String getComponentId() {
@@ -84,7 +79,7 @@ public class BuildingComponent<T extends Enum<T>, C extends MatchContext>
 
     // Check height limits
     int y = block.getY();
-    if (y > config.getMaxHeight() || y < config.getMinHeight()) {
+    if (y > BuildingComponentWrapper.Building.maxHeight() || y < BuildingComponentWrapper.Building.minHeight()) {
       return false;
     }
 
@@ -147,7 +142,7 @@ public class BuildingComponent<T extends Enum<T>, C extends MatchContext>
     }
 
     // Check team protection
-    if (config.isProtectTeamBlocks()) {
+    if (BuildingComponentWrapper.Building.protectTeamBlocks()) {
       T playerTeam = playerTeams.get(player.getUniqueId());
       T blockTeam = blockTeams.get(loc);
 

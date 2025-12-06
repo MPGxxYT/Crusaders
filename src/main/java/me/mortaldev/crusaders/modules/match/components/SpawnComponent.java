@@ -3,7 +3,7 @@ package me.mortaldev.crusaders.modules.match.components;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import me.mortaldev.crusaders.Main;
-import me.mortaldev.crusaders.configs.components.SpawnComponentConfig;
+import me.mortaldev.crusaders.configs.components.wrappers.SpawnComponentWrapper;
 import me.mortaldev.crusaders.modules.match.core.AbstractMatchComponent;
 import me.mortaldev.crusaders.modules.match.core.MatchContext;
 import org.bukkit.Bukkit;
@@ -23,7 +23,6 @@ public class SpawnComponent<T extends Enum<T>, C extends MatchContext>
     extends AbstractMatchComponent<C> {
 
   private final Class<T> teamClass;
-  private final SpawnComponentConfig config;
 
   private final Map<T, Location> teamSpawnLocations;
   private final Map<UUID, T> playerTeams = new ConcurrentHashMap<>();
@@ -35,9 +34,8 @@ public class SpawnComponent<T extends Enum<T>, C extends MatchContext>
   private SpectatorCheckProvider spectatorCheckProvider;
   private GameTimeProvider gameTimeProvider;
 
-  public SpawnComponent(Class<T> teamClass, SpawnComponentConfig config) {
+  public SpawnComponent(Class<T> teamClass) {
     this.teamClass = teamClass;
-    this.config = config;
     this.teamSpawnLocations = new EnumMap<>(teamClass);
   }
 
@@ -141,10 +139,10 @@ public class SpawnComponent<T extends Enum<T>, C extends MatchContext>
    * @return The respawn delay in seconds
    */
   public int calculateRespawnDelay() {
-    int baseDelay = config.getRespawnDelay();
+    int baseDelay = SpawnComponentWrapper.Respawn.delay();
 
     // If scaling is disabled or no game time provider, use base delay
-    if (!config.isScalingEnabled() || gameTimeProvider == null) {
+    if (!SpawnComponentWrapper.Respawn.Scaling.enabled() || gameTimeProvider == null) {
       return baseDelay;
     }
 
@@ -155,8 +153,8 @@ public class SpawnComponent<T extends Enum<T>, C extends MatchContext>
     double elapsedMinutes = elapsedSeconds / 60.0;
 
     // Get interval configuration
-    double intervalMinutes = config.getScalingIntervalMinutes();
-    double secondsPerInterval = config.getScalingSecondsPerInterval();
+    double intervalMinutes = SpawnComponentWrapper.Respawn.Scaling.intervalMinutes();
+    double secondsPerInterval = SpawnComponentWrapper.Respawn.Scaling.secondsPerInterval();
 
     // Calculate how many intervals have passed
     double intervalsPassed = Math.floor(elapsedMinutes / intervalMinutes);
@@ -312,13 +310,12 @@ public class SpawnComponent<T extends Enum<T>, C extends MatchContext>
     }
     // Bukkit doesn't provide a way to get remaining time, so we return the full delay
     // This could be improved with a custom timer system
-    return config.getRespawnDelay();
+    return SpawnComponentWrapper.Respawn.delay();
   }
 
   /**
-   * Handles a player falling below the death floor.
-   * If player is dead or PVP is disabled, teleports to spawn.
-   * Otherwise, kills the player.
+   * Handles a player falling below the death floor. If player is dead or PVP is disabled, teleports
+   * to spawn. Otherwise, kills the player.
    *
    * @param player The player who fell
    * @param allowPVP Whether PVP is currently allowed

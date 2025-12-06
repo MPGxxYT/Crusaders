@@ -1,6 +1,7 @@
 package me.mortaldev.crusaders.modules.classes.passives;
 
 import me.mortaldev.crusaders.Main;
+import me.mortaldev.crusaders.configs.wrappers.PassivesWrapper;
 import me.mortaldev.crusaders.modules.classes.trait.Listen;
 import me.mortaldev.crusaders.modules.classes.trait.Passive;
 import me.mortaldev.crusaders.modules.lobby.Lobby;
@@ -114,7 +115,7 @@ public class Scavenge extends Passive implements Listen {
     Main.debugLog("Scavenge: Giving player " + blockMaterial.name());
 
     // Give the player their team's block
-    ItemStack teamBlock = new ItemStack(blockMaterial, 1);
+    ItemStack teamBlock = new ItemStack(blockMaterial, PassivesWrapper.Scavenge.blocksPerBreak());
     player.getInventory().addItem(teamBlock);
   }
 

@@ -7,14 +7,12 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 import me.mortaldev.crusaders.Main;
-import me.mortaldev.crusaders.configs.UltimateConfig;
+import me.mortaldev.crusaders.configs.wrappers.UltimatesWrapper;
 import me.mortaldev.crusaders.modules.lobby.Lobby;
 import me.mortaldev.crusaders.modules.lobby.LobbyManager;
 import me.mortaldev.crusaders.modules.match.SpectatorCameraManager;
 import me.mortaldev.crusaders.modules.match.components.TeamComponent;
-import me.mortaldev.crusaders.modules.match.ctf.CTFMatch;
 import me.mortaldev.crusaders.modules.match.ctf.CTFPVPPhase;
-import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Particle;
@@ -160,7 +158,7 @@ public class GuardiansBlessingUltimate extends Ultimate {
   }
 
   private static int getAbsorptionHearts() {
-    return UltimateConfig.getInstance().getGuardiansBlessing().getAbsorptionHearts();
+    return UltimatesWrapper.GuardiansBlessing.absorptionHearts();
   }
 
   /**

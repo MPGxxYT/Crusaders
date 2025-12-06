@@ -1,6 +1,6 @@
 package me.mortaldev.crusaders.modules.match.ctf;
 
-import me.mortaldev.crusaders.configs.components.TeamComponentConfig;
+import me.mortaldev.crusaders.configs.components.wrappers.TeamComponentWrapper;
 import me.mortaldev.crusaders.modules.match.components.flag.FlagComponent;
 import me.mortaldev.crusaders.modules.match.components.TeamComponent;
 import me.mortaldev.crusaders.utils.TextUtil;
@@ -16,22 +16,22 @@ import org.bukkit.Particle;
  */
 public enum CTFTeam implements TeamComponent.ITeamData, FlagComponent.IFlagTeamData {
   RED(
-      TeamComponentConfig.getInstance().getRedTeamDisplayName(),
+      TeamComponentWrapper.Red.displayName(),
       Color.RED,
-      TeamComponentConfig.getInstance().getRedTeamColorCode(),
+      TeamComponentWrapper.Red.colorCode(),
       NamedTextColor.RED,
       Material.RED_DYE,
-      TeamComponentConfig.getInstance().getRedTeamBlockMaterial(),
-      TeamComponentConfig.getInstance().getRedTeamFlagMaterial(),
+      TeamComponentWrapper.Red.blockMaterial(),
+      TeamComponentWrapper.Red.flagMaterial(),
       Particle.FLAME),
   BLUE(
-      TeamComponentConfig.getInstance().getBlueTeamDisplayName(),
+      TeamComponentWrapper.Blue.displayName(),
       Color.BLUE,
-      TeamComponentConfig.getInstance().getBlueTeamColorCode(),
+      TeamComponentWrapper.Blue.colorCode(),
       NamedTextColor.BLUE,
       Material.BLUE_DYE,
-      TeamComponentConfig.getInstance().getBlueTeamBlockMaterial(),
-      TeamComponentConfig.getInstance().getBlueTeamFlagMaterial(),
+      TeamComponentWrapper.Blue.blockMaterial(),
+      TeamComponentWrapper.Blue.flagMaterial(),
       Particle.SOUL_FIRE_FLAME);
 
   private final String displayName;

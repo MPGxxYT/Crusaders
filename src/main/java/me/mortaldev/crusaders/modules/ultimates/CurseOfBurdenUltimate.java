@@ -1,14 +1,12 @@
 package me.mortaldev.crusaders.modules.ultimates;
 
 import me.mortaldev.crusaders.Main;
-import me.mortaldev.crusaders.configs.UltimateConfig;
+import me.mortaldev.crusaders.configs.wrappers.UltimatesWrapper;
 import me.mortaldev.crusaders.modules.lobby.Lobby;
 import me.mortaldev.crusaders.modules.lobby.LobbyManager;
 import me.mortaldev.crusaders.modules.match.SpectatorCameraManager;
 import me.mortaldev.crusaders.modules.match.components.TeamComponent;
-import me.mortaldev.crusaders.modules.match.ctf.CTFMatch;
 import me.mortaldev.crusaders.modules.match.ctf.CTFPVPPhase;
-import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Particle;
@@ -35,12 +33,13 @@ public class CurseOfBurdenUltimate extends Ultimate {
     return "Slow your enemies for " + getDuration() + " seconds";
   }
 
+
   private int getDuration() {
-    return UltimateConfig.getInstance().getCurseOfBurden().getDuration();
+    return UltimatesWrapper.CurseOfBurden.duration();
   }
 
   private int getAmplifier() {
-    return UltimateConfig.getInstance().getCurseOfBurden().getAmplifier() - 1;
+    return UltimatesWrapper.CurseOfBurden.amplifier() - 1;
   }
 
   @Override

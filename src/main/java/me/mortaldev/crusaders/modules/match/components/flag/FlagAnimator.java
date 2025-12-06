@@ -2,7 +2,7 @@ package me.mortaldev.crusaders.modules.match.components.flag;
 
 import java.util.Collection;
 import me.mortaldev.crusaders.Main;
-import me.mortaldev.crusaders.configs.components.FlagComponentConfig;
+import me.mortaldev.crusaders.configs.components.wrappers.FlagComponentWrapper;
 import me.mortaldev.crusaders.utils.TextUtil;
 import org.bukkit.*;
 import org.bukkit.block.data.BlockData;
@@ -30,11 +30,6 @@ public class FlagAnimator {
   public static final float TRANSLATION_X = -0.5f;
   public static final float TRANSLATION_OFFSET_Y = -0.75f;
   public static final float TRANSLATION_Z = 0.85f;
-  private final FlagComponentConfig config;
-
-  public FlagAnimator(FlagComponentConfig config) {
-    this.config = config;
-  }
 
   // ========== Display Entity Management ==========
 
@@ -110,7 +105,7 @@ public class FlagAnimator {
    * @return The created BlockDisplay entity
    */
   public BlockDisplay createCarriedDisplay(Player player, Material flagMaterial, World world) {
-    if (!config.isDisplayOnBack()) {
+    if (!FlagComponentWrapper.Flags.displayOnBack()) {
       return null;
     }
 
@@ -298,7 +293,7 @@ public class FlagAnimator {
    * @param tick The current animation tick (for continuous motion)
    */
   public void playIdleAnimation(Location flagLocation, Color teamColor, World world, int tick) {
-    if (!config.isShowIdleAnimation() || flagLocation == null || world == null) {
+    if (!FlagComponentWrapper.Flags.showIdleAnimation() || flagLocation == null || world == null) {
       return;
     }
 
@@ -457,7 +452,7 @@ public class FlagAnimator {
 
     World world = flagLocation.getWorld();
     Location baseLoc = flagLocation.clone().add(0.5, 0.1, 0.5);
-    double sneakRadius = config.getSneakReturnRadius();
+    double sneakRadius = FlagComponentWrapper.Flags.sneakReturnRadius();
     int circlePoints = 20;
 
     // Only show particles to team members
