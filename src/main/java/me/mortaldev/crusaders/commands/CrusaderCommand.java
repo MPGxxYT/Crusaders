@@ -96,9 +96,10 @@ public class CrusaderCommand extends BaseCommand {
   @Subcommand("reload")
   @CommandCompletion("@configs @nothing")
   public void reload(CommandSender sender, String config) {
-    if (config == null || config.isBlank()) {
+    if (config == null || config.isBlank() || config.equalsIgnoreCase("all")) {
       ConfigManager.getInstance().reloadAll();
       sender.sendMessage("Reloaded all configs");
+      return;
     }
     try {
       ConfigManager.getInstance().reload(config);
