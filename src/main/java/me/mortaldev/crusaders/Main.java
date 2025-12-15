@@ -14,10 +14,9 @@ import java.util.stream.Collectors;
 
 import io.papermc.paper.registry.RegistryAccess;
 import io.papermc.paper.registry.RegistryKey;
-import me.mortaldev.AbstractConfig;
-import me.mortaldev.YAML;
 import me.mortaldev.config2.ConfigManager;
 import me.mortaldev.config2.ConfigRegistry;
+import me.mortaldev.crudapi.handlers.Jackson;
 import me.mortaldev.crudapi.loading.CRUDRegistry;
 import me.mortaldev.crusaders.commands.*;
 import me.mortaldev.crusaders.commands.admin.*;
@@ -27,13 +26,7 @@ import me.mortaldev.crusaders.commands.SkinsCommand;
 import me.mortaldev.crusaders.commands.DummyCommand;
 import me.mortaldev.crusaders.configs.*;
 import me.mortaldev.crusaders.configs.components.*;
-import me.mortaldev.crusaders.listeners.AttributeListener;
-import me.mortaldev.crusaders.listeners.ChatPromptListener;
-import me.mortaldev.crusaders.listeners.DummyEntityListener;
-import me.mortaldev.crusaders.listeners.ItemsAdderListener;
-import me.mortaldev.crusaders.listeners.LobbyListener;
-import me.mortaldev.crusaders.listeners.PerWorldController;
-import me.mortaldev.crusaders.listeners.TemplatePointPrompt;
+import me.mortaldev.crusaders.listeners.*;
 import me.mortaldev.crusaders.listeners.protections.GlobalListener;
 import me.mortaldev.crusaders.modules.buttons.ButtonManager;
 import me.mortaldev.crusaders.modules.classes.Classes;
@@ -42,16 +35,20 @@ import me.mortaldev.crusaders.modules.classes.trait.ConfiguredTrait;
 import me.mortaldev.crusaders.modules.classes.trait.Listen;
 import me.mortaldev.crusaders.modules.classes.trait.Trait;
 import me.mortaldev.crusaders.modules.classes.trait.TraitRegistry;
+import me.mortaldev.crusaders.modules.holos.HologramListener;
 import me.mortaldev.crusaders.modules.lobby.LobbyManager;
+import me.mortaldev.crusaders.modules.main.MainDataCRUD;
 import me.mortaldev.crusaders.modules.maps.Map;
 import me.mortaldev.crusaders.modules.maps.MapManager;
 import me.mortaldev.crusaders.modules.dummy.DummyEntityManager;
 import me.mortaldev.crusaders.modules.holos.Hologram;
-import me.mortaldev.crusaders.modules.holos.HologramListener;
 import me.mortaldev.crusaders.modules.holos.HologramManager;
 import me.mortaldev.crusaders.modules.match.MatchListener;
 import me.mortaldev.crusaders.modules.match.ctf.CTFListener;
+import me.mortaldev.crusaders.modules.profile.ProfileCRUD;
+import me.mortaldev.crusaders.modules.profile.ProfileManager;
 import me.mortaldev.crusaders.modules.spawn.SpawnManager;
+import me.mortaldev.crusaders.modules.spectator.SpectatorListener;
 import me.mortaldev.crusaders.modules.template.Template;
 import me.mortaldev.crusaders.modules.template.TemplateManager;
 import me.mortaldev.crusaders.modules.ultimates.UltimateManager;
@@ -70,10 +67,18 @@ import org.jetbrains.annotations.NotNull;
 import org.slf4j.LoggerFactory;
 
 public final class Main extends JavaPlugin {
-
-  private static final org.slf4j.Logger log = LoggerFactory.getLogger(Main.class);
+  private CRUDRegistry crudRegistry;
+  private Jackson jackson;
+  private GUIManager guiManager;
+  private SpawnManager spawnManager;
+  private ProfileCRUD profileCRUD;
+  private MainDataCRUD mainDataCRUD;
+  private ProfileManager profileManager;
+  private LobbyManager lobbyManager;
+  private PaperCommandManager commandManager;
 
   static {
+    LoggerFactory.getLogger(Main.class);
     // Main Stuff
     ConfigRegistry.register(AbilitiesConfigSchema.class);
     ConfigRegistry.register(PassivesConfigSchema.class);
@@ -103,7 +108,7 @@ public final class Main extends JavaPlugin {
       };
   private static boolean debug = false;
   private static Main instance;
-  private static Logger logger = Logger.getLogger(LABEL);
+  private static final Logger logger = Logger.getLogger(LABEL);
 
   public static void playDenySound(Player player) {
     player.playSound(player.getLocation(), Sound.BLOCK_NOTE_BLOCK_BASS, 0.5f, 1);
@@ -181,12 +186,6 @@ public final class Main extends JavaPlugin {
     return ZonedDateTime.now(ZoneId.of("America/New_York")).toLocalDateTime();
   }
 
-  public static YAML getYAML() {
-    YAML yamlInstance = YAML.getInstance();
-    yamlInstance.setMain(getInstance());
-    return yamlInstance;
-  }
-
   //  private static Economy economy = null;
   //
   //  private boolean setupEconomy() {
@@ -244,56 +243,21 @@ public final class Main extends JavaPlugin {
     //  - YAML BASED
     //    ShopManager.getInstance().loadShops();
 
+    registerManagers();
+
     //  - CRUD BASED
-    CRUDRegistry registry = CRUDRegistry.getInstance();
-    registry
-        .getGlobalAdapters()
-        .addDeserializer(ItemStack.class, new ItemStackDeserializer())
-        .addSerializer(ItemStack.class, new ItemStackSerializer())
-        .addKeyDeserializer(ItemStack.class, new ItemStackKeyDeserializer())
-        .addKeySerializer(ItemStack.class, new ItemStackKeySerializer())
-        .addDeserializer(Location.class, new LocationDeserializer())
-        .addSerializer(Location.class, new LocationSerializer())
-        .addSerializer(World.class, new WorldSerializer())
-        .addDeserializer(World.class, new WorldDeserializer())
-        .addDeserializer(ConfiguredTrait.class, new ConfiguredTraitDeserializer())
-        .addSerializer(ConfiguredTrait.class, new ConfiguredTraitSerializer());
-    registry.scanAndRegister(this.getClass().getClassLoader(), "me.mortaldev.crusaders");
-
-    // Initialize trait registry BEFORE loading classes (which need the registry)
-    TraitRegistry.init();
-
-    CRUDRegistry.getInstance().initialize();
-    TemplateManager.getInstance().preloadTemplates();
+    registerCrudManagers();
 
     // GUI Manager
-    GUIListener guiListener = new GUIListener(GUIManager.getInstance()); // MenuAPI
-    Bukkit.getPluginManager().registerEvents(guiListener, this);
+    guiManager = GUIManager.getInstance();
 
     // Events
-
-    getServer().getPluginManager().registerEvents(new ItemsAdderListener(), this);
-    getServer().getPluginManager().registerEvents(new TemplatePointPrompt(), this);
-    getServer().getPluginManager().registerEvents(new PerWorldController(this), this);
-    getServer().getPluginManager().registerEvents(new LobbyListener(), this);
-    getServer().getPluginManager().registerEvents(new ChatPromptListener(), this);
-    getServer().getPluginManager().registerEvents(SpawnManager.getInstance(), this);
-    getServer().getPluginManager().registerEvents(new GlobalListener(), this);
-    getServer().getPluginManager().registerEvents(new MatchListener(), this);
-    getServer().getPluginManager().registerEvents(new CTFListener(), this);
-    getServer()
-        .getPluginManager()
-        .registerEvents(new me.mortaldev.crusaders.modules.spectator.SpectatorListener(), this);
-    getServer().getPluginManager().registerEvents(new ButtonManager.GlobalButtonListener(), this);
-    getServer().getPluginManager().registerEvents(new HologramListener(), this);
-    getServer().getPluginManager().registerEvents(new AttributeListener(), this);
-    getServer().getPluginManager().registerEvents(new DummyEntityListener(), this);
+    registerBukkitEventListeners();
 
     // Register trait event listeners (registry was initialized earlier)
-    registerListeners();
+    registerTraitListeners();
 
-    SpawnManager.getInstance().init();
-    LobbyManager.getInstance().init();
+    spawnManager.init();
     UltimateManager.getInstance().init();
     HologramManager.getInstance().respawnPersistent();
 
@@ -301,6 +265,44 @@ public final class Main extends JavaPlugin {
     startWorldController();
 
     // COMMANDS
+
+    registerCommandCompletions();
+
+    commandManager
+        .getCommandContexts()
+        .registerContext(
+            Enchantment.class,
+            (context) -> {
+              @Subst("sharpness")
+              String string = context.popFirstArg().toLowerCase();
+              if (string.isBlank()) {
+                return null;
+              }
+              try {
+                Registry<@NotNull Enchantment> enchantmentRegistry =
+                    RegistryAccess.registryAccess().getRegistry(RegistryKey.ENCHANTMENT);
+                return enchantmentRegistry.get(Key.key(string));
+              } catch (Exception ignored) {
+              }
+              return null;
+            });
+
+    registerCommands();
+
+    getLogger().info(LABEL + " Enabled");
+  }
+
+  @Override
+  public void onDisable() {
+    getLogger().info(LABEL + " Disabled");
+    lobbyManager.closeAllLobbies();
+    // Despawn holograms but don't remove from manager (preserves persistent files)
+    HologramManager.getInstance().despawnAll(false);
+    // Despawn all dummy entities
+    DummyEntityManager.getInstance().despawnAll();
+  }
+
+  private void registerCommandCompletions() {
     CommandCompletions<BukkitCommandCompletionContext> completions =
         commandManager.getCommandCompletions();
     completions.registerCompletion(
@@ -345,26 +347,44 @@ public final class Main extends JavaPlugin {
                 .toList());
     completions.registerCompletion(
         "dummies", c -> DummyEntityManager.getInstance().getAllIds().stream().toList());
+  }
 
-    commandManager
-        .getCommandContexts()
-        .registerContext(
-            Enchantment.class,
-            (context) -> {
-              @Subst("sharpness")
-              String string = context.popFirstArg().toLowerCase();
-              if (string.isBlank()) {
-                return null;
-              }
-              try {
-                Registry<@NotNull Enchantment> enchantmentRegistry =
-                    RegistryAccess.registryAccess().getRegistry(RegistryKey.ENCHANTMENT);
-                return enchantmentRegistry.get(Key.key(string));
-              } catch (Exception ignored) {
-              }
-              return null;
-            });
+  private void registerManagers(){
+    profileCRUD = new ProfileCRUD(getDataFolder() + "/profiles/", jackson);
+    profileManager = new ProfileManager(profileCRUD, crudRegistry);
+    spawnManager = new SpawnManager(profileManager);
+    lobbyManager = new LobbyManager(spawnManager);
+  }
 
+  private void registerCrudManagers() {
+    jackson = new Jackson();
+    crudRegistry = new CRUDRegistry();
+//    CRUDRegistry.setGlobalInstance(crudRegistry);
+    registerDataHandlers();
+    mainDataCRUD = new MainDataCRUD(jackson);
+//    crudRegistry.scanAndRegister(this.getClass().getClassLoader(), "me.mortaldev.crusaders");
+    TraitRegistry.init();
+    crudRegistry.initialize();
+    TemplateManager.getInstance().preloadTemplates();
+  }
+
+  private void registerDataHandlers() {
+    crudRegistry
+        .getGlobalAdapters()
+        .addDeserializer(ItemStack.class, new ItemStackDeserializer())
+        .addSerializer(ItemStack.class, new ItemStackSerializer())
+        .addKeyDeserializer(ItemStack.class, new ItemStackKeyDeserializer())
+        .addKeySerializer(ItemStack.class, new ItemStackKeySerializer())
+        .addDeserializer(Location.class, new LocationDeserializer())
+        .addSerializer(Location.class, new LocationSerializer())
+        .addSerializer(World.class, new WorldSerializer())
+        .addDeserializer(World.class, new WorldDeserializer())
+        .addDeserializer(ConfiguredTrait.class, new ConfiguredTraitDeserializer())
+        .addSerializer(ConfiguredTrait.class, new ConfiguredTraitSerializer());
+  }
+
+  private void registerCommands() {
+    commandManager = new PaperCommandManager(this);
     commandManager.registerCommand(new CrusaderCommand());
     commandManager.registerCommand(new PlayCommand());
     commandManager.registerCommand(new SpawnCommand());
@@ -381,25 +401,33 @@ public final class Main extends JavaPlugin {
     commandManager.registerCommand(new SkinsCommand());
     commandManager.registerCommand(new DummyCommand());
     commandManager.registerCommand(new WorldTeleportCommand());
-
-    getLogger().info(LABEL + " Enabled");
   }
 
-  @Override
-  public void onDisable() {
-    getLogger().info(LABEL + " Disabled");
-    LobbyManager.getInstance().closeAllLobbies();
-    // Despawn holograms but don't remove from manager (preserves persistent files)
-    HologramManager.getInstance().despawnAll(false);
-    // Despawn all dummy entities
-    DummyEntityManager.getInstance().despawnAll();
+  private void registerBukkitEventListeners() {
+    getServer().getPluginManager().registerEvents(new GUIListener(guiManager), this);
+    getServer().getPluginManager().registerEvents(new ItemsAdderListener(), this);
+    getServer().getPluginManager().registerEvents(new TemplatePointPrompt(), this);
+    getServer().getPluginManager().registerEvents(new PerWorldController(this), this);
+    getServer().getPluginManager().registerEvents(new LobbyListener(), this);
+    getServer().getPluginManager().registerEvents(new ChatPromptListener(), this);
+    getServer().getPluginManager().registerEvents(spawnManager, this);
+    getServer().getPluginManager().registerEvents(new GlobalListener(), this);
+    getServer().getPluginManager().registerEvents(new MatchListener(), this);
+    getServer().getPluginManager().registerEvents(new CTFListener(), this);
+    getServer()
+        .getPluginManager()
+        .registerEvents(new SpectatorListener(), this);
+    getServer().getPluginManager().registerEvents(new ButtonManager.GlobalButtonListener(), this);
+    getServer().getPluginManager().registerEvents(new HologramListener(), this);
+    getServer().getPluginManager().registerEvents(new AttributeListener(), this);
+    getServer().getPluginManager().registerEvents(new DummyEntityListener(), this);
   }
 
   /**
    * Registers all trait instances that implement the {@link Listen} interface as event listeners.
    * Traits are obtained from the TraitRegistry which was initialized earlier.
    */
-  private void registerListeners() {
+  private void registerTraitListeners() {
     log("Registering trait listeners...");
     int count = 0;
 

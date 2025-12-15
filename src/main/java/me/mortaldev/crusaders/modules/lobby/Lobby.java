@@ -62,13 +62,31 @@ public class Lobby implements CRUD.Identifiable, ISidebarContext {
   private final SidebarGroup sidebarGroup;
   private final ButtonManager buttonManager;
 
-  public Lobby(String id, Gamemode gamemode, Map map, World world) {
+  // Managers
+  private final LobbyManager lobbyManager;
+  private final ProfileManager profileManager;
+  private final SpawnManager spawnManager;
+  private final RejoinManager rejoinManager;
+
+  public Lobby(
+      String id,
+      Gamemode gamemode,
+      Map map,
+      World world,
+      LobbyManager lobbyManager,
+      ProfileManager profileManager,
+      SpawnManager spawnManager,
+      RejoinManager rejoinManager) {
     this.id = id;
     this.gamemode = gamemode;
     this.map = map;
     this.world = world;
     this.sidebarGroup = new SidebarGroup(this);
     this.buttonManager = new ButtonManager("lobby:" + id);
+    this.lobbyManager = lobbyManager;
+    this.profileManager = profileManager;
+    this.spawnManager = spawnManager;
+    this.rejoinManager = rejoinManager;
 
     // Register lobby-specific buttons
     buttonManager.registerButton(createTeamButton(CTFTeam.RED));
@@ -101,15 +119,7 @@ public class Lobby implements CRUD.Identifiable, ISidebarContext {
     }
 
     // Get or create profile
-    Profile profile =
-        ProfileManager.getInstance()
-            .getByID(uuid.toString())
-            .orElseGet(
-                () -> {
-                  Profile newProfile = Profile.create(uuid.toString());
-                  ProfileManager.getInstance().add(newProfile);
-                  return newProfile;
-                });
+    Profile profile = profileManager.getByIDCreate(uuid.toString());
 
     profiles.put(uuid, profile);
 
@@ -134,7 +144,7 @@ public class Lobby implements CRUD.Identifiable, ISidebarContext {
     // Setup UI
     sidebarGroup.addPlayer(player);
     giveLobbyItems(player);
-    LobbyManager.getInstance().addPlayerToLobby(player, this);
+    lobbyManager.addPlayerToLobby(player, this);
 
     // Check if we can start
     lobbyCheck();
@@ -265,7 +275,7 @@ public class Lobby implements CRUD.Identifiable, ISidebarContext {
                     .build())
         .consumer(
             event -> {
-              SpawnManager.getInstance().teleportSpawn(event.getPlayer());
+              spawnManager.teleportSpawn(event.getPlayer());
             });
   }
 
@@ -341,7 +351,7 @@ public class Lobby implements CRUD.Identifiable, ISidebarContext {
     }
 
     // Get or create profile
-    Profile profile = ProfileManager.getInstance().getByIDCreate(uuid.toString());
+    Profile profile = profileManager.getByIDCreate(uuid.toString());
 
     profiles.put(uuid, profile);
 
@@ -372,7 +382,7 @@ public class Lobby implements CRUD.Identifiable, ISidebarContext {
 
     // Setup UI
     sidebarGroup.addPlayer(player);
-    LobbyManager.getInstance().addPlayerToLobby(player, this);
+    lobbyManager.addPlayerToLobby(player, this);
 
     // If match is active, handle match rejoin
     if (match != null && !match.isEnded()) {
@@ -398,7 +408,7 @@ public class Lobby implements CRUD.Identifiable, ISidebarContext {
     clearLobbyItems(player);
     profiles.remove(uuid);
     sidebarGroup.removePlayer(player);
-    LobbyManager.getInstance().removePlayerFromLobby(player);
+    lobbyManager.removePlayerFromLobby(player);
 
     // Announce leave
     broadcastMessage("&7&l" + player.getName() + "&7 has left the lobby.");
@@ -493,14 +503,15 @@ public class Lobby implements CRUD.Identifiable, ISidebarContext {
 
   public void startMatch() {
     shutdownScheduler(); // precaution
-    LobbyManager.getInstance().cancelDeleteTimer(this);
+    lobbyManager.cancelDeleteTimer(this);
     status = LobbyStatus.ACTIVE;
 
     // Clear rejoin data for all players joining this new match
     // (they're committing to a new game)
     for (Player player : getPlayers()) {
-      RejoinManager.getInstance().clearRejoinData(player);
+      rejoinManager.clearRejoinData(player);
     }
+
 
     match = gamemode.createMatch(this);
     match.start();

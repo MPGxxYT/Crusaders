@@ -10,7 +10,6 @@ import java.util.stream.Collectors;
 import me.mortaldev.crusaders.Main;
 import me.mortaldev.crusaders.modules.rejoin.RejoinManager;
 import me.mortaldev.crusaders.modules.Gamemode;
-import me.mortaldev.crusaders.modules.classes.abilities.Medkit;
 import me.mortaldev.crusaders.modules.maps.Map;
 import me.mortaldev.crusaders.modules.maps.MapManager;
 import me.mortaldev.crusaders.modules.spawn.SpawnManager;
@@ -20,21 +19,15 @@ import org.bukkit.*;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 
-public class LobbyManager {
-
-  private static class Singleton {
-    private static final LobbyManager INSTANCE = new LobbyManager();
-  }
-
-  public static LobbyManager getInstance() {
-    return Singleton.INSTANCE;
-  }
+public class LobbyManager implements ILobbyManager {
 
   private final Set<Lobby> lobbies;
   private Map lastGeneratedMap;
+  private final SpawnManager spawnManager;
 
-  private LobbyManager() {
+  public LobbyManager(SpawnManager spawnManager) {
     lobbies = ConcurrentHashMap.newKeySet();
+    this.spawnManager = spawnManager;
   }
 
   private final Set<UUID> searchingForLobby = ConcurrentHashMap.newKeySet();
@@ -51,10 +44,6 @@ public class LobbyManager {
 
   public Lobby getLobbyByPlayer(Player player) { //
     return playerLobbies.get(player);
-  }
-
-  public void init() {
-    // Initialization logic if needed in the future
   }
 
   public ItemStack getLobbyDisplayStack(Lobby lobby) {
@@ -109,15 +98,6 @@ public class LobbyManager {
       return;
     }
     player.sendMessage(TextUtil.format("&cLobby doesnt exist anymore."));
-  }
-
-  public void joinLobby(Player player, String id) {
-    getAvailableLobbies().stream()
-        .filter(lobby -> lobby.getId().equalsIgnoreCase(id))
-        .findFirst()
-        .ifPresentOrElse(
-            lobby -> lobby.join(player),
-            () -> player.sendMessage(TextUtil.format("&cLobby not found!")));
   }
 
   public void joinLobby(Player player, Gamemode gamemode) {
@@ -181,7 +161,9 @@ public class LobbyManager {
     }
 
     String id = generateLobbyId();
-    Main.getInstance().getLogger().info("Force generating lobby " + id + " with map: " + map.getId());
+    Main.getInstance()
+        .getLogger()
+        .info("Force generating lobby " + id + " with map: " + map.getId());
 
     World lobbyWorld = generateLobbyWorld(map, id);
     if (lobbyWorld == null) {
@@ -197,7 +179,9 @@ public class LobbyManager {
       startDeleteTimer(lobby);
     }
 
-    Main.getInstance().getLogger().info("Successfully generated lobby: " + id + " (autoDelete: " + autoDelete + ")");
+    Main.getInstance()
+        .getLogger()
+        .info("Successfully generated lobby: " + id + " (autoDelete: " + autoDelete + ")");
     return lobby;
   }
 
@@ -347,7 +331,7 @@ public class LobbyManager {
             player -> {
               lobby.leave(player);
               player.sendMessage(TextUtil.format("&c&lLobby is closing! &cSending you to spawn!"));
-              SpawnManager.getInstance().teleportSpawn(player);
+              spawnManager.teleportSpawn(player);
             });
     // Clean up button manager
     lobby.cleanup();
@@ -406,12 +390,6 @@ public class LobbyManager {
   public Set<Lobby> getLobbyByGamemode(Gamemode gamemode) {
     return getAvailableLobbies().stream()
         .filter((lobby) -> lobby.getGamemode().equals(gamemode))
-        .collect(Collectors.toSet());
-  }
-
-  public Set<Lobby> getLobbyByGamemodeAndStatus(Gamemode gamemode, LobbyStatus status) {
-    return getAvailableLobbies().stream()
-        .filter((lobby) -> lobby.getGamemode().equals(gamemode) && lobby.getStatus().equals(status))
         .collect(Collectors.toSet());
   }
 

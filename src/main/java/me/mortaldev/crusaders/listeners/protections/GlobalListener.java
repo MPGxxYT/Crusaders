@@ -28,16 +28,13 @@ import java.util.HashSet;
 import java.util.Set;
 
 public class GlobalListener implements Listener {
-  public static Set<Material> blacklistedInteractionBlocks;
-
-  public GlobalListener() {
-    blacklistedInteractionBlocks =
-        new HashSet<>() {
-          {
-            addAll(Tag.TRAPDOORS.getValues());
-          }
-        };
-  }
+  public static final String IDEAS_WORLD_NAME = "ideas";
+  public static final Set<Material> BLACKLISTED_INTERACTION_BLOCKS =
+      new HashSet<>() {
+        {
+          addAll(Tag.TRAPDOORS.getValues());
+        }
+      };
 
   @EventHandler
   public void onFireSpread(BlockIgniteEvent event) {
@@ -105,7 +102,7 @@ public class GlobalListener implements Listener {
 
   @EventHandler
   public void onCreatureSpawn(CreatureSpawnEvent event) {
-    if (event.getLocation().getWorld().getName().equalsIgnoreCase("ideas")) {
+    if (event.getLocation().getWorld().getName().equalsIgnoreCase(IDEAS_WORLD_NAME)) {
       return;
     }
     CreatureSpawnEvent.SpawnReason reason = event.getSpawnReason();
@@ -119,7 +116,6 @@ public class GlobalListener implements Listener {
     }
   }
 
-
   // ========== Block Interaction Prevention ==========
   // blocks you don't want players messing with, ex. trapdoors
   @EventHandler
@@ -132,7 +128,7 @@ public class GlobalListener implements Listener {
       if (clickedBlock == null) {
         return;
       }
-      if (blacklistedInteractionBlocks.contains(clickedBlock.getType())) {
+      if (BLACKLISTED_INTERACTION_BLOCKS.contains(clickedBlock.getType())) {
         event.setCancelled(true);
       }
     } catch (Exception e) {
@@ -165,7 +161,7 @@ public class GlobalListener implements Listener {
   @EventHandler
   public void onDamage(EntityDamageEvent event) {
     try {
-      if (event.getEntity().getWorld().getName().equalsIgnoreCase("ideas")) {
+      if (event.getEntity().getWorld().getName().equalsIgnoreCase(IDEAS_WORLD_NAME)) {
         return;
       }
 
@@ -190,7 +186,7 @@ public class GlobalListener implements Listener {
   @EventHandler
   public void onDamage(EntityDamageByEntityEvent event) {
     try {
-      if (event.getDamager().getWorld().getName().equalsIgnoreCase("ideas")) {
+      if (event.getDamager().getWorld().getName().equalsIgnoreCase(IDEAS_WORLD_NAME)) {
         return;
       }
 
@@ -262,7 +258,7 @@ public class GlobalListener implements Listener {
   @EventHandler
   public void onDeath(PlayerDeathEvent event) {
     try {
-      if (event.getPlayer().getWorld().getName().equalsIgnoreCase("ideas")) {
+      if (event.getPlayer().getWorld().getName().equalsIgnoreCase(IDEAS_WORLD_NAME)) {
         return;
       }
       Lobby lobby = LobbyManager.getInstance().getLobbyByPlayer(event.getPlayer());

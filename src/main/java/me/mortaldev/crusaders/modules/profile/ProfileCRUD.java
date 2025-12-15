@@ -6,19 +6,13 @@ import me.mortaldev.crudapi.handlers.Jackson;
 import me.mortaldev.crusaders.Main;
 
 public class ProfileCRUD extends CRUD<Profile> {
+  private final String storagePath;
 
-  private static final String PATH = Main.getInstance().getDataFolder() + "/profiles/";
+  // private static final String PATH = Main.getInstance().;
 
-  private static class Singleton {
-    private static final ProfileCRUD INSTANCE = new ProfileCRUD();
-  }
-
-  public static ProfileCRUD getInstance() {
-    return Singleton.INSTANCE;
-  }
-
-  private ProfileCRUD() {
-    super(Jackson.getInstance());
+  public ProfileCRUD(String storagePath, Jackson jackson) {
+    super(jackson);
+    this.storagePath = storagePath;
   }
 
   @Override
@@ -33,6 +27,6 @@ public class ProfileCRUD extends CRUD<Profile> {
 
   @Override
   public String getPath() {
-    return PATH;
+    return storagePath;
   }
 }

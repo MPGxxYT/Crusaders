@@ -56,19 +56,12 @@ public class SpawnManager implements ISidebarContext, Listener {
   private static final int SLING_MAX_CHARGE_TICKS = 60; // 3 seconds at 20 ticks/second
   private static final long SLING_COOLDOWN_MS = 1000; // 1 second cooldown
 
-  private static class Singleton {
-    private static final SpawnManager INSTANCE = new SpawnManager();
-  }
-
-  public static SpawnManager getInstance() {
-    return Singleton.INSTANCE;
-  }
-
   private final ButtonManager buttonManager = new ButtonManager("spawn");
   private final SidebarGroup sidebarGroup = new SidebarGroup(this);
   private final Map<UUID, SlingChargeData> chargingPlayers = new ConcurrentHashMap<>();
   private final Map<UUID, Long> slingCooldowns = new ConcurrentHashMap<>();
   private final ProtocolManager protocolManager = ProtocolLibrary.getProtocolManager();
+  public final ProfileManager profileManager;
 
   private static class SlingChargeData {
     BukkitTask task;
@@ -80,7 +73,9 @@ public class SpawnManager implements ISidebarContext, Listener {
     }
   }
 
-  private SpawnManager() {}
+  public SpawnManager(ProfileManager profileManager) {
+    this.profileManager = profileManager;
+  }
 
   public void init() {
     // Register packet listener to detect right-click holding
@@ -482,7 +477,7 @@ public class SpawnManager implements ISidebarContext, Listener {
   @Override
   public PlaceholderData getInitialPlaceholderData(Player player) {
     PlaceholderData placeholderData = new PlaceholderData();
-    Profile profile = ProfileManager.getInstance().getByIDCreate(player.getUniqueId().toString());
+    Profile profile = profileManager.getByIDCreate(player.getUniqueId().toString());
     placeholderData.updateData(Placeholder.PLAYER_LEVEL, String.valueOf(profile.getLevel()));
     placeholderData.updateData(Placeholder.PLAYER_COINS, String.valueOf(profile.getCoins()));
     placeholderData.updateData(Placeholder.PLAYER_CREDITS, String.valueOf(profile.getCredits()));

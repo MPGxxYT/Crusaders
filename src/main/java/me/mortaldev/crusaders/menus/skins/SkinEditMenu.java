@@ -33,7 +33,6 @@ public class SkinEditMenu extends InventoryGUI {
   public SkinEditMenu(MenuData menuData, Skin skin) {
     this.menuData = menuData;
     this.skin = skin;
-    System.out.println("[DEBUG] SkinEditMenu created with skin: " + skin.getId() + ", gearType: " + skin.getGearType() + ", rarity: " + skin.getRarity());
   }
 
   @Override

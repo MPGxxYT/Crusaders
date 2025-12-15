@@ -6,28 +6,18 @@ import me.mortaldev.crudapi.loading.AutoRegister;
 import me.mortaldev.crudapi.loading.CRUDRegistry;
 import me.mortaldev.crusaders.Main;
 
+import java.util.logging.Logger;
+
 @AutoRegister
 public class ProfileManager extends CRUDManager<Profile> {
-  private static class Singleton {
-    private static final ProfileManager INSTANCE = new ProfileManager();
-  }
 
-  public static ProfileManager getInstance() {
-    return Singleton.INSTANCE;
-  }
-
-  private ProfileManager() {
-    CRUDRegistry.getInstance().register(this);
+  public ProfileManager(CRUD<Profile> crud, CRUDRegistry registry) {
+    super(crud, registry);
   }
 
   @Override
   public Profile getNewInstance(String string) {
     return Profile.create(string);
-  }
-
-  @Override
-  public CRUD<Profile> getCRUD() {
-    return ProfileCRUD.getInstance();
   }
 
   @Override
