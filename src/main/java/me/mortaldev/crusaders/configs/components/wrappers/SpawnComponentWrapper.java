@@ -2,8 +2,6 @@ package me.mortaldev.crusaders.configs.components.wrappers;
 
 import me.mortaldev.config2.ConfigSection;
 import me.mortaldev.config2.ConfigManager;
-import java.util.List;
-import java.util.Map;
 
 /**
  * Type-safe wrapper for spawn config.
@@ -30,15 +28,7 @@ public final class SpawnComponentWrapper {
             return section().getInt("invulnerability-time");
         }
 
-        public static boolean spectatorMode() {
-            return section().getBoolean("spectator-mode");
-        }
-
-        public static boolean clearEffectsOnDeath() {
-            return section().getBoolean("clear-effects-on-death");
-        }
-
-        public static class Scaling {
+      public static class Scaling {
             private static ConfigSection section;
 
             public static boolean enabled() {
@@ -81,11 +71,7 @@ public final class SpawnComponentWrapper {
     public static class Death {
         private static ConfigSection section;
 
-        public static boolean voidDeathEnabled() {
-            return section().getBoolean("void-death-enabled");
-        }
-
-        public static int deathFloor() {
+      public static int deathFloor() {
             return section().getInt("death-floor");
         }
 
@@ -93,11 +79,7 @@ public final class SpawnComponentWrapper {
             return section().getBoolean("reset-on-void-fall");
         }
 
-        public static boolean keepInventory() {
-            return section().getBoolean("keep-inventory");
-        }
-
-        private static ConfigSection section() {
+      private static ConfigSection section() {
             if (section == null) {
                 section = ConfigManager.getInstance().getSection(CONFIG_NAME, "death");
             }

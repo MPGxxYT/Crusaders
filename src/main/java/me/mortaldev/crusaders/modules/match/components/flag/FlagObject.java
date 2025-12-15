@@ -259,6 +259,24 @@ public class FlagObject<T extends Enum<T> & FlagComponent.IFlagTeamData & TeamCo
   }
 
   /**
+   * Refreshes the carried display. Used when player invisibility state changes.
+   * Removes and recreates the display based on current invisibility.
+   *
+   * @param animator The animator
+   */
+  public void refreshCarriedDisplay(FlagAnimator animator) {
+    if (carrier == null) {
+      return;
+    }
+
+    // Clear existing display
+    clearCarriedDisplay(animator);
+
+    // Recreate display (will check invisibility automatically)
+    createCarriedDisplay(animator);
+  }
+
+  /**
    * Creates the dropped display (text above flag).
    *
    * @param animator The animator

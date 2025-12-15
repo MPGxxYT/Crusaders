@@ -340,6 +340,23 @@ public class FlagComponent<
   }
 
   /**
+   * Refreshes the flag display for a player. Used when invisibility state changes.
+   * Removes and recreates the flag display based on current invisibility.
+   *
+   * @param player The player carrying the flag
+   * @param team The team whose flag is being carried
+   */
+  public void refreshFlagDisplay(Player player, T team) {
+    FlagObject<T> flag = flags.get(team);
+    if (flag == null || flag.getCarrier() == null) {
+      return;
+    }
+
+    // Refresh the display (will check invisibility and create/remove accordingly)
+    flag.refreshCarriedDisplay(animator);
+  }
+
+  /**
    * Gets the location where a flag was dropped.
    *
    * @param team The team

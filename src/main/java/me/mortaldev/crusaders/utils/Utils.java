@@ -1,8 +1,11 @@
 package me.mortaldev.crusaders.utils;
 
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.World;
@@ -11,9 +14,51 @@ import org.bukkit.block.data.BlockData;
 
 public class Utils {
 
+  /**
+   * Returns the given value clamped between the minimum and maximum values.
+   *
+   * @param value The value to be clamped.
+   * @param min The minimum value.
+   * @param max The maximum value.
+   * @return The clamped value. If the value is less than the minimum value, the minimum value is
+   *     returned. If the value is greater than the maximum value, the maximum value is returned.
+   *     Otherwise, the value itself is returned.
+   */
+  public static int clamp(int value, int min, int max) {
+    return Math.max(min, Math.min(max, value));
+  }
+
+  /**
+   * Generates a set of Blocks in the shape of a sphere around the given location with specified
+   * radius.
+   *
+   * @param location the center location of the sphere
+   * @param radius the radius of the sphere
+   * @return a Set of Blocks representing the sphere
+   */
+  public static Set<Block> sphereAround(Location location, int radius) {
+    Set<Block> sphere = Collections.newSetFromMap(new ConcurrentHashMap<>());
+    Block center = location.getBlock();
+    for (int x = -radius; x <= radius; x++) {
+      for (int y = -radius; y <= radius; y++) {
+        int zsq = radius * radius - x * x - y * y;
+        if (zsq < 0) continue;
+        int distSqrt = (int) Math.floor(Math.sqrt(zsq));
+        for (int z = -distSqrt; z <= distSqrt; z++) {
+          Block b = center.getRelative(x, y, z);
+          if (center.getLocation().distance(b.getLocation()) < radius - 0.5) {
+            sphere.add(b);
+          }
+        }
+      }
+    }
+    return sphere;
+  }
+
   public static String toRoman(int number) {
     if (number < 1 || number > 3999) {
-      throw new IllegalArgumentException("Number must be between 1 and 3999");
+      throw new IllegalArgumentException(
+          "Number must be between 1 and 3999! " + number + " is not valid!");
     }
 
     int[] VALUES = {1000, 900, 500, 400, 100, 90, 50, 40, 10, 9, 5, 4, 1};

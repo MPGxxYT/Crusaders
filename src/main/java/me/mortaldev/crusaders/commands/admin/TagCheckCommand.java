@@ -12,6 +12,6 @@ public class TagCheckCommand extends BaseCommand {
 
   @Default
   public void onTagCheck() {
-    System.out.println("Tag.BEE_GROWABLES.getValues() = " + Tag.BEE_GROWABLES.getValues());
+
   }
 }

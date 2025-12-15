@@ -7,6 +7,7 @@ import me.mortaldev.crusaders.Main;
 import me.mortaldev.crusaders.modules.lobby.Lobby;
 import me.mortaldev.crusaders.modules.match.core.AbstractMatchComponent;
 import me.mortaldev.crusaders.modules.match.core.MatchContext;
+import me.mortaldev.crusaders.utils.TextUtil;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
@@ -173,11 +174,13 @@ public class TeamComponent<T extends Enum<T> & TeamComponent.ITeamData, C extend
     for (Player player : lobby.getPlayers()) {
       setupPlayerTeamFormatting(player, lobby);
     }
+    updateAllHealthDisplays(lobby);
     Main.log("Team names and tab list configured for lobby: " + lobby.getId());
   }
 
   /**
    * Sets up team formatting for a single player on their current scoreboard.
+   * Creates individual teams for each player to support per-player health display.
    *
    * @param player The player to setup formatting for
    * @param lobby The lobby the player is in
@@ -189,28 +192,16 @@ public class TeamComponent<T extends Enum<T> & TeamComponent.ITeamData, C extend
     }
 
     Scoreboard scoreboard = player.getScoreboard();
-    T[] teams = teamClass.getEnumConstants();
 
-    // Create scoreboard teams for each game team
-    for (int i = 0; i < teams.length; i++) {
-      T gameTeam = teams[i];
-      String teamId = getScoreboardTeamId(i, gameTeam);
-
-      Team scoreboardTeam = scoreboard.getTeam(teamId);
-      if (scoreboardTeam == null) {
-        scoreboardTeam = scoreboard.registerNewTeam(teamId);
-        scoreboardTeam.prefix(gameTeam.getPrefix());
-        scoreboardTeam.color(gameTeam.getNamedTextColor());
-        scoreboardTeam.setOption(Team.Option.COLLISION_RULE, Team.OptionStatus.FOR_OWN_TEAM);
-      }
-    }
-
-    // Add all players to their respective teams
+    // Create individual scoreboard teams for each player in the lobby
     for (Player p : lobby.getPlayers()) {
       T team = getPlayerTeam(p);
       if (team == null) {
         continue;
       }
+
+      // Create a unique team ID for this specific player
+      String playerTeamId = getPlayerScoreboardTeamId(p, team);
 
       // Remove from any existing team first
       org.bukkit.scoreboard.Team currentTeam = scoreboard.getPlayerTeam(p);
@@ -218,12 +209,73 @@ public class TeamComponent<T extends Enum<T> & TeamComponent.ITeamData, C extend
         currentTeam.removeEntry(p.getName());
       }
 
-      // Add to appropriate team
-      String teamId = getScoreboardTeamId(team.ordinal(), team);
-      Team scoreboardTeam = scoreboard.getTeam(teamId);
-      if (scoreboardTeam != null) {
-        scoreboardTeam.addEntry(p.getName());
+      // Create or get the player's individual team
+      Team scoreboardTeam = scoreboard.getTeam(playerTeamId);
+      if (scoreboardTeam == null) {
+        scoreboardTeam = scoreboard.registerNewTeam(playerTeamId);
+        scoreboardTeam.prefix(team.getPrefix());
+        scoreboardTeam.color(team.getNamedTextColor());
+        scoreboardTeam.setOption(Team.Option.COLLISION_RULE, Team.OptionStatus.FOR_OWN_TEAM);
       }
+
+      // Add this player to their individual team
+      scoreboardTeam.addEntry(p.getName());
+
+      // Set initial health display
+      double health = p.getHealth() / 2;
+      String healthDisplay = String.format(" &c❤ %.1f", health);
+      scoreboardTeam.suffix(TextUtil.format(healthDisplay));
+    }
+  }
+
+  /**
+   * Generates a unique scoreboard team ID for a specific player.
+   *
+   * @param player The player
+   * @param team The player's game team
+   * @return Unique scoreboard team ID for this player
+   */
+  private String getPlayerScoreboardTeamId(Player player, T team) {
+    // Use team ordinal prefix for tab list ordering, then player UUID for uniqueness
+    char prefix = (char) ('a' + team.ordinal());
+    return prefix + "_" + player.getUniqueId().toString().substring(0, 8);
+  }
+
+  /**
+   * Updates the health display for a player on all relevant scoreboards.
+   *
+   * @param player The player whose health display should be updated
+   * @param lobby The lobby the player is in
+   */
+  public void updatePlayerHealthDisplay(Player player, Lobby lobby) {
+    T playerTeam = getPlayerTeam(player);
+    if (playerTeam == null) {
+      return;
+    }
+
+    double health = player.getHealth() / 2;
+    String healthDisplay = String.format(" &c❤ %.1f", health);
+    String playerTeamId = getPlayerScoreboardTeamId(player, playerTeam);
+
+    // Update the health suffix on all players' scoreboards
+    for (Player viewer : lobby.getPlayers()) {
+      Scoreboard scoreboard = viewer.getScoreboard();
+      Team scoreboardTeam = scoreboard.getTeam(playerTeamId);
+
+      if (scoreboardTeam != null) {
+        scoreboardTeam.suffix(TextUtil.format(healthDisplay));
+      }
+    }
+  }
+
+  /**
+   * Updates the health display for all players in a lobby.
+   *
+   * @param lobby The lobby to update health displays for
+   */
+  public void updateAllHealthDisplays(Lobby lobby) {
+    for (Player player : lobby.getPlayers()) {
+      updatePlayerHealthDisplay(player, lobby);
     }
   }
 

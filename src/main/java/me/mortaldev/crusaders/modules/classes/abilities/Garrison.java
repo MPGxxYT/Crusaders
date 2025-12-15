@@ -8,24 +8,33 @@ import me.mortaldev.crusaders.modules.classes.trait.Listen;
 import me.mortaldev.crusaders.modules.lobby.Lobby;
 import me.mortaldev.crusaders.modules.lobby.LobbyManager;
 import me.mortaldev.crusaders.modules.match.MatchListener;
-import me.mortaldev.crusaders.modules.match.components.BuildingComponent;
-import me.mortaldev.crusaders.modules.match.components.TeamComponent;
+import me.mortaldev.crusaders.modules.match.core.Match;
 import me.mortaldev.crusaders.utils.ItemStackHelper;
 import org.bukkit.Location;
 import org.bukkit.Material;
+import org.bukkit.Particle;
+import org.bukkit.Sound;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.block.BlockBreakEvent;
+import org.bukkit.event.block.BlockDamageAbortEvent;
+import org.bukkit.event.block.BlockDamageEvent;
+import org.bukkit.event.block.BlockExplodeEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
+import org.bukkit.event.entity.EntityExplodeEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.scheduler.BukkitRunnable;
 
-import java.util.HashSet;
-import java.util.Optional;
-import java.util.Set;
+import java.util.*;
 
 public class Garrison extends Ability implements Listen {
+
+  private final List<WallInstance> activeWalls = new ArrayList<>();
 
   private static class Singleton {
     private static final Garrison INSTANCE = new Garrison();
@@ -44,7 +53,10 @@ public class Garrison extends Ability implements Listen {
   public void apply(Lobby lobby, Player player) {}
 
   @Override
-  public void remove(Lobby lobby, Player player) {}
+  public void remove(Lobby lobby, Player player) {
+    // Remove any walls owned by this player
+    activeWalls.removeIf(wall -> wall.getOwner().equals(player) && !wall.isDestroyed());
+  }
 
   @EventHandler
   public void onBlockPlace(BlockPlaceEvent event) {
@@ -59,68 +71,214 @@ public class Garrison extends Ability implements Listen {
     Player player = event.getPlayer();
     Location blockLocation = event.getBlock().getLocation();
 
-    // Get player's team to determine block material
+    // Get player's lobby
     Lobby lobby = LobbyManager.getInstance().getLobbyByPlayer(player);
     if (lobby == null || lobby.getMatch() == null) {
       return;
     }
 
-    Optional<TeamComponent<?, ?>> teamComponentOptional =
-        lobby.getMatch().getContext().getComponent("team");
-    if (teamComponentOptional.isEmpty()) {
-      return;
+    // Cancel the default block place
+    event.setCancelled(true);
+    EquipmentSlot eventHand = event.getHand();
+    int itemAmount = itemInHand.getAmount();
+    if (itemAmount > 1) {
+      ItemStack clone = itemInHand.clone();
+      clone.setAmount(itemAmount - 1);
+      player.getInventory().setItem(eventHand, clone);
+    } else {
+      player.getInventory().setItem(eventHand, ItemStack.of(Material.AIR));
     }
 
-    TeamComponent<?, ?> teamComponent = teamComponentOptional.get();
-    Material teamBlockMaterial = teamComponent.getPlayerTeam(player).getBlockMaterial();
+    // Create wall instance
+    BlockFace direction = getSimplifiedBlockFace(player.getYaw());
+    WallInstance wall = new WallInstance(blockLocation, direction, player);
 
-    // Register all wall blocks with the building component
-    Optional<BuildingComponent<?, ?>> buildingComponentOptional =
-        lobby.getMatch().getContext().getComponent("building");
-    if (buildingComponentOptional.isEmpty()) {
-      Main.log("Failed to get building component for Garrison Ability");
-      return;
-    }
-    BuildingComponent<?, ?> buildingComponent = buildingComponentOptional.get();
-    // Let the event place the center block naturally, then deploy the rest of the wall
-    Set<Block> wallBlocks =
-        deployWall(blockLocation, player.getYaw(), teamBlockMaterial, buildingComponent, player);
-    event.getBlock().setType(teamBlockMaterial);
-
-    // Add the center block that will be placed by the event
-    wallBlocks.add(event.getBlock());
-    for (Block wallBlock : wallBlocks) {
-      buildingComponent.registerPlacedBlock(player, wallBlock);
-    }
+    // Spawn wall with animation
+    spawnWallWithAnimation(wall, blockLocation, direction, player, lobby.getMatch());
   }
 
-  private Set<Block> deployWall(
-      Location location,
-      float yaw,
-      Material blockMaterial,
-      BuildingComponent<?, ?> buildingComponent,
-      Player player) {
-    // Get direction from yaw (converts to 8 cardinal/diagonal directions)
-    BlockFace direction = getSimplifiedBlockFace(yaw);
+  private void spawnWallWithAnimation(
+      WallInstance wall, Location center, BlockFace direction, Player player, Match<?> match) {
+    int width = AbilitiesWrapper.Garrison.wallWidth();
+    int height = AbilitiesWrapper.Garrison.wallHeight();
+    int animationTicks = AbilitiesWrapper.Garrison.spawnAnimationTicks();
 
-    Set<Block> blocks = new HashSet<>();
+    // Calculate all wall block positions first
+    List<WallBlockData> wallBlocksData = new ArrayList<>();
+    int halfWidth = width / 2;
 
-    // Place 3x3 wall starting at the bottom center
-    for (int height = 0; height < AbilitiesWrapper.Garrison.wallSize(); height++) {
-      for (int width = -1; width <= 1; width++) {
-        Location blockLocation = getWallBlockLocation(location.clone(), direction, width, height);
+    for (int h = 0; h < height; h++) {
+      for (int w = -halfWidth; w <= halfWidth; w++) {
+        Location blockLocation = getWallBlockLocation(center.clone(), direction, w, h);
         Block block = blockLocation.getBlock();
 
-        // Only place if block is air or replaceable decoration
-        if ((block.getType() == Material.AIR
-                || MatchListener.DESTRUCTIBLE_DECORATION.contains(block.getType()))
-            && buildingComponent.canPlaceBlock(player, block)) {
-          blocks.add(block);
-          block.setType(blockMaterial);
+        // Always include center block (w=0, h=0), or if block is air or replaceable decoration
+        boolean isCenterBlock = (w == 0 && h == 0);
+        boolean canPlace =
+            block.getType() == Material.AIR
+                || MatchListener.DESTRUCTIBLE_DECORATION.contains(block.getType())
+                || isCenterBlock;
+
+        if (canPlace && match.handleBlockPlace(player, block)) {
+          // Determine material (outer edges are logs, inner are planks)
+          boolean isEdge = (w == -halfWidth || w == halfWidth);
+          Material material = isEdge ? Material.OAK_LOG : Material.OAK_PLANKS;
+
+          wallBlocksData.add(new WallBlockData(block, material, h));
         }
       }
     }
-    return blocks;
+
+    if (wallBlocksData.isEmpty()) {
+      return;
+    }
+
+    // Sort by height for bottom-up animation
+    wallBlocksData.sort(Comparator.comparingInt(data -> data.height));
+
+    // Calculate blocks per tick for the animation
+    int blocksPerTick = Math.max(1, wallBlocksData.size() / animationTicks);
+
+    new BukkitRunnable() {
+      int currentIndex = 0;
+
+      @Override
+      public void run() {
+        if (currentIndex >= wallBlocksData.size()) {
+          // Animation complete - start expiration timer
+          wall.startExpirationTimer();
+          activeWalls.add(wall);
+          cancel();
+          return;
+        }
+
+        int endIndex = Math.min(currentIndex + blocksPerTick, wallBlocksData.size());
+        for (int i = currentIndex; i < endIndex; i++) {
+          WallBlockData data = wallBlocksData.get(i);
+          Block block = data.block;
+          Location loc = block.getLocation().add(0.5, 0.5, 0.5);
+
+          // Spawn particles
+          block
+              .getWorld()
+              .spawnParticle(
+                  Particle.BLOCK,
+                  loc,
+                  15,
+                  0.3,
+                  0.3,
+                  0.3,
+                  0.1,
+                  Material.OAK_PLANKS.createBlockData());
+          block.getWorld().spawnParticle(Particle.CLOUD, loc, 5, 0.2, 0.2, 0.2, 0.05);
+
+          // Play sound
+          block.getWorld().playSound(loc, Sound.BLOCK_WOOD_PLACE, 0.6f, 1.2f);
+
+          // Place block and register with match
+          block.setType(data.material);
+          match.handleBlockPlace(player, block);
+          wall.addBlock(block);
+        }
+
+        currentIndex = endIndex;
+      }
+    }.runTaskTimer(Main.getPlugin(Main.class), 0, 1);
+  }
+
+  @EventHandler(priority = EventPriority.HIGH)
+  public void onBlockDamage(BlockDamageEvent event) {
+    Block block = event.getBlock();
+    Player player = event.getPlayer();
+
+    // Find if this block belongs to any wall
+    WallInstance wall = findWallByBlock(block);
+    if (wall != null && !wall.isDestroyed()) {
+      event.setCancelled(true);
+      wall.startBreaking(block, player);
+    }
+  }
+
+  @EventHandler(priority = EventPriority.HIGH)
+  public void onBlockDamageAbort(BlockDamageAbortEvent event) {
+    Block block = event.getBlock();
+    Player player = event.getPlayer();
+
+    // Find if this block belongs to any wall
+    WallInstance wall = findWallByBlock(block);
+    if (wall != null && !wall.isDestroyed()) {
+      wall.stopBreaking(block, player);
+    }
+  }
+
+  @EventHandler(priority = EventPriority.HIGH)
+  public void onBlockBreak(BlockBreakEvent event) {
+    Block block = event.getBlock();
+
+    // Find if this block belongs to any wall
+    WallInstance wall = findWallByBlock(block);
+    if (wall != null && !wall.isDestroyed()) {
+      event.setCancelled(true);
+    }
+  }
+
+  @EventHandler(priority = EventPriority.HIGH)
+  public void onEntityExplode(EntityExplodeEvent event) {
+    if (event.isCancelled()) {
+      return;
+    }
+
+    // Process all blocks in the explosion
+    Iterator<Block> blockIterator = event.blockList().iterator();
+    while (blockIterator.hasNext()) {
+      Block block = blockIterator.next();
+      WallInstance wall = findWallByBlock(block);
+
+      if (wall != null && !wall.isDestroyed()) {
+        // Allow the explosion to destroy this wall block
+        // Notify the wall that a block was broken
+        wall.onBlockBroken(block);
+
+        // The block will be destroyed by the explosion naturally
+        // (don't remove from blockList - let explosion handle it)
+      }
+    }
+  }
+
+  @EventHandler(priority = EventPriority.HIGH)
+  public void onBlockExplode(BlockExplodeEvent event) {
+    if (event.isCancelled()) {
+      return;
+    }
+
+    // Process all blocks in the explosion
+    Iterator<Block> blockIterator = event.blockList().iterator();
+    while (blockIterator.hasNext()) {
+      Block block = blockIterator.next();
+      WallInstance wall = findWallByBlock(block);
+
+      if (wall != null && !wall.isDestroyed()) {
+        // Allow the explosion to destroy this wall block
+        // Notify the wall that a block was broken
+        wall.onBlockBroken(block);
+
+        // The block will be destroyed by the explosion naturally
+        // (don't remove from blockList - let explosion handle it)
+      }
+    }
+  }
+
+  private WallInstance findWallByBlock(Block block) {
+    for (WallInstance wall : activeWalls) {
+      if (wall.containsBlock(block)) {
+        return wall;
+      }
+    }
+    return null;
+  }
+
+  public void removeWall(WallInstance wall) {
+    activeWalls.remove(wall);
   }
 
   /**
@@ -147,8 +305,8 @@ public class Garrison extends Ability implements Listen {
    *
    * @param center The center bottom location
    * @param direction The direction the wall is facing
-   * @param widthOffset Offset along the wall (-1, 0, 1)
-   * @param heightOffset Height above the base (0, 1, 2)
+   * @param widthOffset Offset along the wall
+   * @param heightOffset Height above the base
    * @return Location for the block
    */
   private Location getWallBlockLocation(
@@ -161,14 +319,10 @@ public class Garrison extends Ability implements Listen {
     // Add width offset perpendicular to direction
     switch (direction) {
       case NORTH: // Facing North - wall runs East-West
-        loc.add(widthOffset, 0, 0);
-        break;
       case SOUTH: // Facing South - wall runs East-West
         loc.add(widthOffset, 0, 0);
         break;
       case EAST: // Facing East - wall runs North-South
-        loc.add(0, 0, widthOffset);
-        break;
       case WEST: // Facing West - wall runs North-South
         loc.add(0, 0, widthOffset);
         break;
@@ -195,7 +349,14 @@ public class Garrison extends Ability implements Listen {
         ItemStackHelper.builder(Material.BRICKS)
             .name(
                 "&#903925&lG&#97422E&la&#9F4C36&lr&#A6553F&lr&#AE5E47&li&#B56750&ls&#BD7158&lo&#C47A61&ln")
-            .addLore("&7 - Deploys a " + AbilitiesWrapper.Garrison.wallSize() + "x" + AbilitiesWrapper.Garrison.wallSize() + " wall at it's location.")
+            .addLore(
+                "&7 - Deploys a "
+                    + AbilitiesWrapper.Garrison.wallWidth()
+                    + " wide x "
+                    + AbilitiesWrapper.Garrison.wallHeight()
+                    + " tall wall.")
+            .addLore("&7 - Wall lasts " + AbilitiesWrapper.Garrison.duration() + " seconds.")
+            .addLore("&7 - Harder to break, better tools work faster.")
             .build();
     stack.setAmount(AbilitiesWrapper.Garrison.amount());
     return new LoadoutItem(stack);
@@ -208,6 +369,15 @@ public class Garrison extends Ability implements Listen {
 
   @Override
   public String getDefaultDescription() {
-    return "Deploys a " + AbilitiesWrapper.Garrison.wallSize() + "x" + AbilitiesWrapper.Garrison.wallSize() + " wall at it's location.";
+    return "Deploys a reinforced "
+        + AbilitiesWrapper.Garrison.wallWidth()
+        + " x "
+        + AbilitiesWrapper.Garrison.wallHeight()
+        + " wall that lasts "
+        + AbilitiesWrapper.Garrison.duration()
+        + " seconds.";
   }
+
+  /** Helper class to store wall block data during animation */
+  private record WallBlockData(Block block, Material material, int height) {}
 }

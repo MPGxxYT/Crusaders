@@ -278,7 +278,7 @@ public class DummyEntity {
 
     // Apply gear slots (new attribute-based system)
     for (GearSlot gearSlot : equippedClass.getGear()) {
-      ItemStack itemStack = GearBuilder.build(gearSlot, null);
+      ItemStack itemStack = GearBuilder.build(gearSlot, null, equippedClass);
 
       if (gearSlot.getGearType().isArmor()) {
         // Armor goes in armor slots

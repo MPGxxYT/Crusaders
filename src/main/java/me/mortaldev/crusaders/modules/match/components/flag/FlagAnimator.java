@@ -109,6 +109,11 @@ public class FlagAnimator {
       return null;
     }
 
+    // Don't create display if player is invisible
+    if (player.isInvisible()) {
+      return null;
+    }
+
     Location spawnLoc = player.getLocation().clone();
     spawnLoc.setPitch(0);
     spawnLoc.setYaw(player.getBodyYaw());

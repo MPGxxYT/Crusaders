@@ -45,6 +45,9 @@ public class AttributeEditMenu extends InventoryGUI {
     // Back button
     addButton(0, backButton());
 
+    // Match vanilla item button
+    addButton(8, matchVanillaItemButton());
+
     // Create buttons for each attribute type
     int slot = 10;
     for (ItemAttribute attr : ItemAttribute.values()) {
@@ -67,27 +70,49 @@ public class AttributeEditMenu extends InventoryGUI {
     ItemAttribute.AttributeCategory category = attr.getCategory();
     GearType gearType = slot.getGearType();
 
+    // Special case: BOW has specific attribute requirements
     if (gearType == GearType.BOW) {
       // Bows can have DAMAGE (physical hit), ARROW_DAMAGE, and other offensive attributes
       // but exclude SWEEPING_DAMAGE which doesn't make sense for bows
       return category == ItemAttribute.AttributeCategory.OFFENSIVE
           && attr != ItemAttribute.SWEEPING_DAMAGE;
-    } else if (gearType.isWeapon()) {
-      // Other weapons can have offensive attributes except ARROW_DAMAGE
-      return category == ItemAttribute.AttributeCategory.OFFENSIVE
-          && attr != ItemAttribute.ARROW_DAMAGE;
-    } else if (gearType.isArmor()) {
-      // Armor can have defensive and mobility attributes
-      return category == ItemAttribute.AttributeCategory.DEFENSIVE
-          || category == ItemAttribute.AttributeCategory.MOBILITY;
-    } else if (gearType.isTool()) {
-      // Tools can have tool attributes and some offensive (damage, attack speed)
-      return category == ItemAttribute.AttributeCategory.TOOL
-          || attr == ItemAttribute.DAMAGE
-          || attr == ItemAttribute.ATTACK_SPEED;
     }
 
-    return true;
+    // For items that can be multiple types (like AXE which is both weapon and tool),
+    // check ALL applicable categories and return true if ANY match
+    boolean isValid = false;
+
+    if (gearType.isWeapon()) {
+      // Weapons can have offensive attributes except ARROW_DAMAGE (unless it's a bow)
+      if (category == ItemAttribute.AttributeCategory.OFFENSIVE
+          && attr != ItemAttribute.ARROW_DAMAGE) {
+        isValid = true;
+      }
+    }
+
+    if (gearType.isArmor()) {
+      // Armor can have defensive and mobility attributes
+      if (category == ItemAttribute.AttributeCategory.DEFENSIVE
+          || category == ItemAttribute.AttributeCategory.MOBILITY) {
+        isValid = true;
+      }
+    }
+
+    if (gearType.isTool()) {
+      // Tools can have tool attributes and some offensive (damage, attack speed)
+      if (category == ItemAttribute.AttributeCategory.TOOL
+          || attr == ItemAttribute.DAMAGE
+          || attr == ItemAttribute.ATTACK_SPEED) {
+        isValid = true;
+      }
+    }
+
+    // Fallback: if not a weapon, tool, or armor, allow all attributes
+    if (!gearType.isWeapon() && !gearType.isTool() && !gearType.isArmor()) {
+      isValid = true;
+    }
+
+    return isValid;
   }
 
   private InventoryButton backButton() {
@@ -103,6 +128,28 @@ public class AttributeEditMenu extends InventoryGUI {
               Player player = (Player) event.getWhoClicked();
               GUIManager.getInstance()
                   .openGUI(new GearSlotManageMenu(menuData, classes, gearSlot), player);
+            });
+  }
+
+  private InventoryButton matchVanillaItemButton() {
+    return new InventoryButton()
+        .creator(
+            player ->
+                ItemStackHelper.builder(Material.COMPARATOR)
+                    .name("&6&lMatch Vanilla Item")
+                    .addLore("&7Copy attributes from a vanilla")
+                    .addLore("&7item type with enchantments.")
+                    .addLore()
+                    .addLore("&eExample: Stone Sword with Sharpness 2")
+                    .addLore("&eExample: Golden Chestplate with Protection 3")
+                    .addLore()
+                    .addLore("&aClick to select item type")
+                    .build())
+        .consumer(
+            event -> {
+              Player player = (Player) event.getWhoClicked();
+              GUIManager.getInstance()
+                  .openGUI(new VanillaItemMatchMenu(menuData, classes, gearSlot), player);
             });
   }
 

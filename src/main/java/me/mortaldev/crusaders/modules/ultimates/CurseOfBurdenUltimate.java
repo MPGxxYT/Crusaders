@@ -7,6 +7,7 @@ import me.mortaldev.crusaders.modules.lobby.LobbyManager;
 import me.mortaldev.crusaders.modules.match.SpectatorCameraManager;
 import me.mortaldev.crusaders.modules.match.components.TeamComponent;
 import me.mortaldev.crusaders.modules.match.ctf.CTFPVPPhase;
+import me.mortaldev.crusaders.modules.spectator.SpectatorManager;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Particle;
@@ -55,7 +56,7 @@ public class CurseOfBurdenUltimate extends Ultimate {
     TeamComponent<?, ?> teamComponent = teamOptional.get();
 
     // Get spectator manager to filter out dead/spectating players
-    SpectatorCameraManager spectatorManager = getSpectatorManager(lobby);
+    SpectatorManager spectatorManager = SpectatorManager.getInstance();
 
     // Filter enemy players to only include alive players in the lobby world
     Set<Player> enemyPlayers =
@@ -114,18 +115,5 @@ public class CurseOfBurdenUltimate extends Ultimate {
         ticksElapsed += 10;
       }
     }.runTaskTimer(Main.getInstance(), 0L, 10L); // Every 10 ticks
-  }
-
-  /** Gets the SpectatorCameraManager from the current phase if available. */
-  private SpectatorCameraManager getSpectatorManager(Lobby lobby) {
-    try {
-      if (lobby.getMatch() != null
-          && lobby.getMatch().getCurrentPhase() instanceof CTFPVPPhase phase) {
-        return phase.getSpectatorCameraManager();
-      }
-    } catch (Exception e) {
-      // Silently handle if phase is not CTFPVPPhase
-    }
-    return null;
   }
 }

@@ -20,11 +20,7 @@ import me.mortaldev.config2.ConfigManager;
 import me.mortaldev.config2.ConfigRegistry;
 import me.mortaldev.crudapi.loading.CRUDRegistry;
 import me.mortaldev.crusaders.commands.*;
-import me.mortaldev.crusaders.commands.admin.BroadcastCommand;
-import me.mortaldev.crusaders.commands.admin.CustomEnchantCommand;
-import me.mortaldev.crusaders.commands.admin.HoloCommand;
-import me.mortaldev.crusaders.commands.admin.TagCheckCommand;
-import me.mortaldev.crusaders.commands.admin.TestCommand;
+import me.mortaldev.crusaders.commands.admin.*;
 import me.mortaldev.crusaders.commands.message.MessageCommand;
 import me.mortaldev.crusaders.commands.message.ReplyCommand;
 import me.mortaldev.crusaders.commands.SkinsCommand;
@@ -71,8 +67,11 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.intellij.lang.annotations.Subst;
 import org.jetbrains.annotations.NotNull;
+import org.slf4j.LoggerFactory;
 
 public final class Main extends JavaPlugin {
+
+  private static final org.slf4j.Logger log = LoggerFactory.getLogger(Main.class);
 
   static {
     // Main Stuff
@@ -161,6 +160,10 @@ public final class Main extends JavaPlugin {
     logger.info(message);
   }
 
+  public static void info(String str) {
+    log(str);
+  }
+
   public static void warn(String message) {
     logger.warning(message);
   }
@@ -234,7 +237,7 @@ public final class Main extends JavaPlugin {
 
     // CONFIGS
     ConfigManager.init(this);
-    loadConfigs();
+    ConfigManager.getInstance().loadAll();
 
     // Managers (Loading data)
 
@@ -377,12 +380,9 @@ public final class Main extends JavaPlugin {
     commandManager.registerCommand(new StatsCommand());
     commandManager.registerCommand(new SkinsCommand());
     commandManager.registerCommand(new DummyCommand());
+    commandManager.registerCommand(new WorldTeleportCommand());
 
     getLogger().info(LABEL + " Enabled");
-  }
-
-  private void loadConfigs() {
-    ConfigManager.getInstance().loadAll();
   }
 
   @Override
@@ -409,10 +409,13 @@ public final class Main extends JavaPlugin {
       "medkit",
       "keraunos",
       "wraith_water",
-      "garrison", // Abilities
+      "bomb",
+      "garrison",
+      "cobweb", // Abilities
       "soul_quiver",
       "unbroken",
-      "scavenge" // Passives
+      "scavenge",
+      "silk_strider" // Passives
     };
 
     for (String type : listenerTypes) {

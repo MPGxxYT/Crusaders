@@ -22,7 +22,8 @@ public class UltimatesConfigSchema extends ConfigSchema {
             ====================================================================""");
 
     section("anti-gravity")
-        .intValue("duration", 5, Validator.min(0), "Length of time in seconds the ultimate will last.");
+        .intValue("duration", 5, Validator.min(0), "Length of time in seconds the ultimate will last.")
+        .intValue("amplifier", 2, Validator.min(1), "Level of ultimate effect the player will have. [1 = Levitation 1]");
     section("berserker")
         .intValue("duration", 5, Validator.min(0), "Length of time in seconds the ultimate will last.")
         .intValue("amplifier", 1, Validator.min(1), "Level of ultimate effect the player will have. [1 = Strength 1]");

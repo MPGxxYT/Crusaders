@@ -8,6 +8,7 @@ import me.mortaldev.crusaders.modules.gear.GearSlot;
 import me.mortaldev.crusaders.modules.gear.GearType;
 import me.mortaldev.crusaders.utils.ItemStackHelper;
 import me.mortaldev.crusaders.utils.TextUtil;
+import me.mortaldev.crusaders.utils.Utils;
 import me.mortaldev.menuapi.GUIManager;
 import me.mortaldev.menuapi.InventoryButton;
 import me.mortaldev.menuapi.InventoryGUI;
@@ -40,23 +41,32 @@ public class GearTypeSelectMenu extends InventoryGUI {
                         .build())
             .consumer(
                 event -> {
-                  Player whoClicked = (Player) event.getWhoClicked();
                   GUIManager.getInstance().openGUI(new GearListMenu(menuData, classes), player);
                 }));
 
-    // Create buttons for each gear type in a centered layout
-    // Row 2: 9 slots for 9 gear types
-    int[] slots = {9, 10, 11, 12, 13, 14, 15, 16, 17};
     GearType[] types = GearType.values();
-    for (int i = 0; i < types.length && i < slots.length; i++) {
-      addButton(slots[i], createTypeButton(types[i]));
+    int slot = 10;
+    for (GearType type : types) {
+      if (slot % 8 == 0) {
+        addButton(slot, createTypeButton(type));
+        slot += 3;
+        continue;
+      }
+      addButton(slot, createTypeButton(type));
+      slot++;
     }
     super.decorate(player);
   }
 
   @Override
   protected Inventory createInventory() {
-    return Bukkit.createInventory(null, 9 * 3, TextUtil.format("Select Gear Type"));
+    return Bukkit.createInventory(
+        null, 9 * getInventorySize(), TextUtil.format("Select Gear Type"));
+  }
+
+  private int getInventorySize() {
+    int i = (int) Math.ceil((double) GearType.values().length / 7);
+    return Utils.clamp(1 + i, 1, 6);
   }
 
   private InventoryButton createTypeButton(GearType type) {

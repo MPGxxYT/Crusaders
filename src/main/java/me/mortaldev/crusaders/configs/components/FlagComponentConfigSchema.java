@@ -39,9 +39,6 @@ public class FlagComponentConfigSchema extends ConfigSchema {
         .boolValue("show-spawn-particles", true, "Show particles at spawn for flag holder")
         .boolValue("show-idle-animation", true, "Animate flags at home base")
         .boolValue("display-on-back", true, "Show flag on player's back")
-        .doubleValue("display-height", 1.0, Validator.min(0.0), "Height offset for back flag")
-        .header("Drop Behavior")
-        .boolValue("drop-on-death", true, "Drop flag when player dies")
-        .boolValue("drop-on-disconnect", true, "Drop flag when player disconnects");
+        .doubleValue("display-height", 1.0, Validator.min(0.0), "Height offset for back flag");
   }
 }

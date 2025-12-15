@@ -29,7 +29,12 @@ public class ClassSelectionMenu extends InventoryGUI {
 
   @Override
   protected Inventory createInventory() {
-    return Bukkit.createInventory(null, 3 * 9, TextUtil.format("Classes"));
+    int classCount = classes.size();
+    int itemsPerRow = 7;
+    int requiredRows = (int) Math.ceil((double) classCount / itemsPerRow);
+    int totalRows = requiredRows + 2; // +2 for top and bottom border rows
+    int inventorySize = Math.min(totalRows, 6) * 9; // Max 6 rows (54 slots)
+    return Bukkit.createInventory(null, inventorySize, TextUtil.format("Classes"));
   }
 
   public LinkedHashSet<Classes> getSortedClasses() {
@@ -46,11 +51,11 @@ public class ClassSelectionMenu extends InventoryGUI {
 
     for (Classes aClass : getSortedClasses()) {
       addButton(slot, SelectClassesButton(aClass));
-      if (slot >= maxInRow + (rows * 9)) {
-        rows++;
-        slot += 9;
-      }
       slot++;
+      if (slot > maxInRow + (rows * 9)) {
+        rows++;
+        slot += 2; // Skip 2 slots to account for right border of current row and left border of next row
+      }
     }
     super.decorate(player);
   }

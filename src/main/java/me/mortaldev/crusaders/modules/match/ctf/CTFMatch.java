@@ -266,7 +266,6 @@ public class CTFMatch extends Match<CTFContext> {
       InventoryOrganizer.organizeInventory(player, inventoryItems);
 
       ItemStack teamBlocks = createTeamBlocks(classes, team);
-      System.out.println("teamBlocks = " + teamBlocks);
       if (teamBlocks.getType() != Material.AIR) {
         int blocksSlot = InventoryOrganizer.getNextAvailableHotbarSlot(inventoryItems);
         player.getInventory().setItem(blocksSlot, teamBlocks);
@@ -311,8 +310,8 @@ public class CTFMatch extends Match<CTFContext> {
         skinId = skinData.getEquippedSkin(gearSlot.getGearType());
       }
 
-      // Build the item with skin and attributes
-      ItemStack itemStack = GearBuilder.build(gearSlot, skinId);
+      // Build the item with skin and attributes (with class validation and set support)
+      ItemStack itemStack = GearBuilder.build(gearSlot, skinId, classes);
       Material type = itemStack.getType();
 
       if (gearSlot.getGearType().isArmor()) {
@@ -326,6 +325,9 @@ public class CTFMatch extends Match<CTFContext> {
               });
         }
         player.getInventory().setItem(gearSlot.getGearType().getArmorSlot(), itemStack);
+      } else if (type == Material.SHIELD) {
+        // Shields go in off-hand
+        player.getInventory().setItem(EquipmentSlot.OFF_HAND, itemStack);
       } else {
         // Non-armor gear - place in specified inventory slot or add to items list
         if (gearSlot.getInventorySlot() >= 0) {
@@ -561,9 +563,7 @@ public class CTFMatch extends Match<CTFContext> {
    */
   private ItemStack createTeamBlocks(Classes classes, CTFTeam team) {
     ItemStack itemStack = new ItemStack(team.getBlockMaterial());
-    System.out.println("itemStack = " + itemStack);
     if (DefaultClassesHolder.getInstance().getBuilder().getId().equalsIgnoreCase(classes.getId())) {
-      System.out.println("classes = " + classes);
       itemStack.setAmount(BuildingComponentWrapper.Building.blocksPerPlayer());
       return itemStack;
     }

@@ -25,7 +25,6 @@ public class PhaseConfigSchema extends ConfigSchema {
         .header("Build Phase")
         .boolValue("enabled", true, "Enable build phase")
         .intValue("duration", 45, Validator.min(0), "Build phase duration in SECONDS")
-        .boolValue("allow-pvp", false, "PVP during build phase")
         .boolValue("allow-block-breaking", true, "Can break placed blocks")
         .intListValue(
             "countdown-warnings",
@@ -36,7 +35,6 @@ public class PhaseConfigSchema extends ConfigSchema {
     section("combat")
         .header("Combat Phase")
         .intValue("duration", 600, Validator.min(1), "Combat phase duration in SECONDS (10 minutes)")
-        .boolValue("allow-pvp", true, "PVP during combat phase")
         .intListValue(
             "countdown-warnings",
             java.util.List.of(300, 60, 30, 10),

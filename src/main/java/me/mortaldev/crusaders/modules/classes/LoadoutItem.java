@@ -37,7 +37,10 @@ public class LoadoutItem {
 
   public void addTag(NamespacedKey tag) {
     itemStack.editMeta(
-        meta -> meta.getPersistentDataContainer().set(tag, PersistentDataType.BYTE, (byte) 1));
+        meta -> {
+          meta.getPersistentDataContainer().set(tag, PersistentDataType.BYTE, (byte) 1);
+          me.mortaldev.crusaders.Main.debugLog("&aAdded tag to itemStack: " + tag.getKey());
+        });
   }
 
   private List<Component> convertLore(String string) {
@@ -73,12 +76,33 @@ public class LoadoutItem {
   @JsonIgnore
   public ItemStack getAdjustedStack() {
     if (adjustedStack == null || adjustedStackNeedsUpdate) {
+      // Build the adjusted stack with name and lore
       adjustedStack =
           ItemStackHelper.builder(itemStack.clone())
               .name(displayName)
               .lore(convertLore(description))
               .build();
-      adjustedStack = applyFlagsAndComponents(adjustedStack);
+
+      // Apply flags and components (this creates a new clone)
+      ItemStack temp = applyFlagsAndComponents(adjustedStack);
+
+      // Copy ALL persistent data from original itemStack to the temp stack
+      if (itemStack.hasItemMeta()) {
+        int tagCount = itemStack.getItemMeta().getPersistentDataContainer().getKeys().size();
+        me.mortaldev.crusaders.Main.debugLog("&eCopying " + tagCount + " tags to adjustedStack");
+
+        temp.editMeta(meta -> {
+          // Copy entire PDC from original itemStack
+          itemStack.getItemMeta().getPersistentDataContainer().copyTo(
+              meta.getPersistentDataContainer(), true);
+
+          int copiedCount = meta.getPersistentDataContainer().getKeys().size();
+          me.mortaldev.crusaders.Main.debugLog("&aAdjustedStack now has " + copiedCount + " tags");
+        });
+      }
+
+      adjustedStack = temp;
+      adjustedStackNeedsUpdate = false;
     }
     return adjustedStack;
   }

@@ -5,6 +5,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import me.mortaldev.crusaders.Main;
+import me.mortaldev.crusaders.configs.wrappers.CTFWrapper;
 import me.mortaldev.crusaders.modules.lobby.Lobby;
 import me.mortaldev.crusaders.modules.lobby.LobbyManager;
 import me.mortaldev.crusaders.modules.match.MatchListener;
@@ -26,8 +27,10 @@ import org.bukkit.event.block.Action;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityPickupItemEvent;
+import org.bukkit.event.entity.EntityPotionEffectEvent;
 import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.potion.PotionEffectType;
 
 /**
  * Component-based CTF event listener. Delegates all game logic to components and focuses on event
@@ -102,6 +105,11 @@ public class CTFListener implements Listener {
     } else {
       // Handle flag placement
       if (event.getAction() == Action.RIGHT_CLICK_BLOCK) {
+        // Don't place flag if player is using a usable item (shield, potion, food, etc.)
+        if (event.hasItem() && event.getItem() != null && isUsableItem(event.getItem().getType())) {
+          return;
+        }
+
         if (MatchListener.DESTRUCTIBLE_DECORATION.contains(clickedBlock.getType())) {
           event.setCancelled(true);
         }
@@ -259,7 +267,7 @@ public class CTFListener implements Listener {
     }
 
     // Prevent friendly fire
-    if (attacker != null) {
+    if (attacker != null && !CTFWrapper.Game.allowFriendlyFire()) {
       TeamComponent<CTFTeam, CTFContext> teamComponent = match.getTeamComponent();
       CTFTeam attackerTeam = teamComponent.getPlayerTeam(attacker);
       CTFTeam victimTeam = teamComponent.getPlayerTeam(victim);
@@ -276,6 +284,54 @@ public class CTFListener implements Listener {
     // Record damage stats
     MatchStatsComponent<CTFContext> statsComponent = match.getMatchStatsComponent();
     statsComponent.recordDamage(attacker, victim, event.getFinalDamage());
+  }
+
+  // ========== Invisibility Handling ==========
+
+  @EventHandler
+  public void onPotionEffect(EntityPotionEffectEvent event) {
+    if (!(event.getEntity() instanceof Player player)) {
+      return;
+    }
+
+    CTFMatch match = getCTFMatch(player);
+    if (match == null) {
+      return;
+    }
+
+    // Check if this is an invisibility effect change
+    if (event.getModifiedType() != PotionEffectType.INVISIBILITY) {
+      return;
+    }
+
+    FlagComponent<CTFTeam, CTFContext> flagComp = match.getFlagComponent();
+
+    // Check if player is carrying a flag
+    boolean carryingFlag = false;
+    CTFTeam carriedFlagTeam = null;
+    for (CTFTeam team : CTFTeam.values()) {
+      if (flagComp.getFlagHolder(team).isPresent()
+          && flagComp.getFlagHolder(team).get().equals(player)) {
+        carryingFlag = true;
+        carriedFlagTeam = team;
+        break;
+      }
+    }
+
+    if (!carryingFlag) {
+      return;
+    }
+
+    // Schedule flag display update for next tick to ensure potion effect is applied
+    CTFTeam finalCarriedFlagTeam = carriedFlagTeam;
+    Bukkit.getScheduler()
+        .scheduleSyncDelayedTask(
+            Main.getInstance(),
+            () -> {
+              // Refresh flag display based on new invisibility state
+              flagComp.refreshFlagDisplay(player, finalCarriedFlagTeam);
+            },
+            1L);
   }
 
   // ========== Player Death ==========
@@ -381,7 +437,7 @@ public class CTFListener implements Listener {
 
     lobby.broadcast(deathMessage);
 
-    if (match.getCurrentPhase() instanceof CTFPVPPhase pvpPhase) {
+    if (match.getCurrentPhase() instanceof CTFPVPPhase) {
       // Calculate respawn time using SpawnComponent (includes dynamic scaling)
       SpawnComponent<CTFTeam, CTFContext> spawnComponent = match.getSpawnComponent();
       int respawnTimeSeconds = spawnComponent.calculateRespawnDelay();
@@ -498,8 +554,8 @@ public class CTFListener implements Listener {
   }
 
   /**
-   * Finds the bottom block of a multi-block decoration (like tall grass).
-   * If the block below is also a destructible decoration, returns that instead.
+   * Finds the bottom block of a multi-block decoration (like tall grass). If the block below is
+   * also a destructible decoration, returns that instead.
    */
   private Block findBottomOfDecoration(Block block) {
     Block below = block.getRelative(BlockFace.DOWN);
@@ -514,8 +570,8 @@ public class CTFListener implements Listener {
   }
 
   /**
-   * Checks if there is 2 blocks of clearance at the given location.
-   * The placement block and the block above it must both be clear.
+   * Checks if there is 2 blocks of clearance at the given location. The placement block and the
+   * block above it must both be clear.
    */
   private boolean hasTwoBlockClearance(Block placementBlock) {
     Block blockAbove = placementBlock.getRelative(BlockFace.UP);
@@ -531,10 +587,7 @@ public class CTFListener implements Listener {
   }
 
   /**
-   * Checks if the block is:
-   *  ~ AIR
-   *  ~ Of the MatchListener.DESTRUCTIBLE_DECORATION
-   *  ~ NOT LIQUID
+   * Checks if the block is: ~ AIR ~ Of the MatchListener.DESTRUCTIBLE_DECORATION ~ NOT LIQUID
    *
    * @param block the block to check
    * @return if the block is clear
@@ -552,5 +605,24 @@ public class CTFListener implements Listener {
       }
     }
     return false;
+  }
+
+  /**
+   * Checks if a material is a usable item that has a right-click action. Used to prevent flag
+   * placement when using shields, potions, food, etc.
+   *
+   * @param material The material to check
+   * @return true if the item has a use action
+   */
+  private boolean isUsableItem(Material material) {
+    return material == Material.SHIELD
+        || material.isEdible()
+        || material.name().contains("POTION")
+        || material == Material.BOW
+        || material == Material.CROSSBOW
+        || material == Material.TRIDENT
+        || material == Material.FISHING_ROD
+        || material == Material.SPYGLASS
+        || material.name().contains("BUCKET");
   }
 }

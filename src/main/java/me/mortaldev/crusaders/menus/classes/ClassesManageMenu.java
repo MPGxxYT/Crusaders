@@ -7,12 +7,15 @@ import me.mortaldev.crusaders.Main;
 import me.mortaldev.crusaders.listeners.ChatPromptListener;
 import me.mortaldev.crusaders.menus.basicmenu.MenuData;
 import me.mortaldev.crusaders.menus.gear.GearListMenu;
+import me.mortaldev.crusaders.menus.gear.SkinSetSelectionMenu;
 import me.mortaldev.crusaders.modules.classes.Classes;
 import me.mortaldev.crusaders.modules.classes.ClassesManager;
 import me.mortaldev.crusaders.modules.classes.trait.ConfiguredTrait;
 import me.mortaldev.crusaders.modules.gear.AttributeSet;
 import me.mortaldev.crusaders.modules.gear.GearSlot;
 import me.mortaldev.crusaders.modules.gear.ItemAttribute;
+import me.mortaldev.crusaders.modules.skins.SkinSet;
+import me.mortaldev.crusaders.modules.skins.SkinSetRegistry;
 import me.mortaldev.crusaders.utils.ItemStackHelper;
 import me.mortaldev.crusaders.utils.TextUtil;
 import me.mortaldev.menuapi.GUIManager;
@@ -53,9 +56,10 @@ public class ClassesManageMenu extends InventoryGUI {
     addButton(16, powersButton());
 
     // Row 2: Content
-    addButton(29, loadoutButton());
-    addButton(31, gearButton());
-    addButton(33, globalAttributesButton());
+    addButton(28, skinSetButton());
+    addButton(30, loadoutButton());
+    addButton(32, gearButton());
+    addButton(34, globalAttributesButton());
 
     super.decorate(player);
   }
@@ -346,6 +350,32 @@ public class ClassesManageMenu extends InventoryGUI {
             event -> {
               Player player = (Player) event.getWhoClicked();
               GUIManager.getInstance().openGUI(new PowersEditMenu(menuData, classes), player);
+            });
+  }
+
+  private InventoryButton skinSetButton() {
+    return new InventoryButton()
+        .creator(
+            player -> {
+              String setName = "None";
+              if (classes.getDefaultSkinSetId() != null) {
+                SkinSet skinSet = SkinSetRegistry.getInstance().get(classes.getDefaultSkinSetId());
+                setName = skinSet != null ? skinSet.getDisplayName() : classes.getDefaultSkinSetId();
+              }
+
+              return ItemStackHelper.builder(Material.LEATHER_CHESTPLATE)
+                  .name("&3&lDefault Skin Set")
+                  .addLore("&7The visual appearance of this class.")
+                  .addLore()
+                  .addLore("&3Current: &f" + setName)
+                  .addLore()
+                  .addLore("&7( click to change )")
+                  .build();
+            })
+        .consumer(
+            event -> {
+              Player player = (Player) event.getWhoClicked();
+              GUIManager.getInstance().openGUI(new SkinSetSelectionMenu(menuData, classes), player);
             });
   }
 

@@ -150,7 +150,6 @@ public class UltimateAnimation implements IAnimation {
             beamRings.removeIf(
                 ring -> {
                   if (ring.getYOffset() < -1.0) {
-                    //                    System.out.println(ticks); // debug for timing
                     return true;
                   }
                   return false;

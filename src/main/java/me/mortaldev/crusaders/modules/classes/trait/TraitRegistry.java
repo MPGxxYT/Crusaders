@@ -4,10 +4,7 @@ import java.util.HashMap;
 import java.util.Map;
 import me.mortaldev.crusaders.Main;
 import me.mortaldev.crusaders.modules.classes.abilities.*;
-import me.mortaldev.crusaders.modules.classes.passives.Scavenge;
-import me.mortaldev.crusaders.modules.classes.passives.SoulQuiver;
-import me.mortaldev.crusaders.modules.classes.passives.SpeedTwo;
-import me.mortaldev.crusaders.modules.classes.passives.Unbroken;
+import me.mortaldev.crusaders.modules.classes.passives.*;
 
 /**
  * Registry for all Trait instances (Abilities and Passives). Maps string type identifiers to
@@ -65,10 +62,14 @@ public class TraitRegistry {
     register("keraunos", Keraunos.getInstance());
     register("wraith_water", WraithWater.getInstance());
     register("garrison", Garrison.getInstance());
+    register("bomb", Bomb.getInstance());
+    register("cobweb", Cobweb.getInstance());
 
     // Register all passives
     register("soul_quiver", SoulQuiver.getInstance());
+    register("silk_strider", SilkStrider.getInstance());
     register("speed_two", SpeedTwo.getInstance());
+    register("speed_one", SpeedOne.getInstance());
     register("unbroken", Unbroken.getInstance());
     register("scavenge", Scavenge.getInstance());
 

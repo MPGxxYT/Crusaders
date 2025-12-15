@@ -30,6 +30,10 @@ public class DefaultClassesHolder {
     classes.add(getSwordsman());
     classes.add(getBuilder());
     classes.add(getMiner());
+    classes.add(getBarbarian());
+    classes.add(getCrusader());
+    classes.add(getDemolitionist());
+    classes.add(getNetCaster());
   }
 
   public void addDefaultGear(Classes classes) {
@@ -47,14 +51,59 @@ public class DefaultClassesHolder {
   private GearSlot generateGearSlot(GearType gearType, Classes classes) {
     String classID = classes.getId();
     String gearTypeID = gearType.getDisplayName().toLowerCase().replaceAll(" ", "_");
-//    String defaultSkinID =
-//        "skin_default_" + gearTypeID + "_" + classID; // example default_pickaxe_archer
-    String defaultSkinID =
-        "skin_default_" + gearTypeID; // default_pickaxe
+    //    String defaultSkinID =
+    //        "skin_default_" + gearTypeID + "_" + classID; // example default_pickaxe_archer
+    String defaultSkinID = "skin_default_" + gearTypeID; // default_pickaxe
     String gearID = GearBuilder.generateUniqueId(gearType, classes);
     GearSlot gearSlot = GearSlot.create(gearID, gearType);
     gearSlot.setDefaultSkinId(defaultSkinID);
     return gearSlot;
+  }
+
+  public Classes getNetCaster() {
+    Classes classes = Classes.create("net-caster");
+    classes.setName("Net-Caster");
+    classes.setDescription("Web up your enemies.");
+    classes.setIcon(Material.COBWEB);
+    classes.addGearSlot(generateGearSlot(GearType.BOOTS, classes));
+    classes.addGearSlot(generateGearSlot(GearType.LEGGINGS, classes));
+    classes.addGearSlot(generateGearSlot(GearType.TRIDENT, classes));
+    classes.addGearSlot(generateGearSlot(GearType.PICKAXE, classes));
+    classes.addAbility("cobweb");
+    classes.addPassive("silk_strider");
+    return classes;
+  }
+
+  public Classes getDemolitionist() {
+    Classes classes = Classes.create("demolitionist");
+    classes.setName("Demolitionist");
+    classes.setDescription("Blow up the world, one tnt at a time.");
+    classes.setIcon(Material.TNT);
+    addDefaultGear(classes);
+    classes.addAbility("bomb");
+    return classes;
+  }
+
+  public Classes getCrusader() {
+    Classes classes = Classes.create("crusader");
+    classes.setName("Crusader");
+    classes.setDescription("Honor the king with your courage.");
+    classes.setIcon(Material.SHIELD);
+    addDefaultGear(classes);
+    classes.addGearSlot(generateGearSlot(GearType.SHIELD, classes));
+    return classes;
+  }
+
+  public Classes getBarbarian() {
+    Classes classes = Classes.create("barbarian");
+    classes.setName("Barbarian");
+    classes.setDescription("Make it through with pure strength.");
+    classes.setIcon(Material.WOODEN_AXE);
+    classes.addPassive("speed_one");
+    classes.addGearSlot(generateGearSlot(GearType.LEGGINGS, classes));
+    classes.addGearSlot(generateGearSlot(GearType.AXE, classes));
+    classes.addGearSlot(generateGearSlot(GearType.PICKAXE, classes));
+    return classes;
   }
 
   public Classes getMiner() {

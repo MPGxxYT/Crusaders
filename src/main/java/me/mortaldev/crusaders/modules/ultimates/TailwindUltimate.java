@@ -4,9 +4,9 @@ import me.mortaldev.crusaders.Main;
 import me.mortaldev.crusaders.configs.wrappers.UltimatesWrapper;
 import me.mortaldev.crusaders.modules.lobby.Lobby;
 import me.mortaldev.crusaders.modules.lobby.LobbyManager;
-import me.mortaldev.crusaders.modules.match.SpectatorCameraManager;
 import me.mortaldev.crusaders.modules.match.components.TeamComponent;
-import me.mortaldev.crusaders.modules.match.ctf.CTFPVPPhase;
+import me.mortaldev.crusaders.modules.spectator.SpectatorManager;
+import me.mortaldev.crusaders.utils.Utils;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -26,7 +26,13 @@ import java.util.stream.Collectors;
 public class TailwindUltimate extends Ultimate {
 
   public TailwindUltimate() {
-    super("tailwind", "Tailwind", "Bring wind to the feet of your friendlies.", Material.FEATHER);
+    super(
+        "tailwind", "Tailwind", "Bring Speed V to the feet of your friendlies.", Material.FEATHER);
+  }
+
+  @Override
+  public String getDescription() {
+    return "Bring Speed " + Utils.toRoman(getAmplifier()) + " to the feet of your friendlies.";
   }
 
   private int getDuration() {
@@ -34,7 +40,7 @@ public class TailwindUltimate extends Ultimate {
   }
 
   private int getAmplifier() {
-    return UltimatesWrapper.Tailwind.amplifier() - 1;
+    return UltimatesWrapper.Tailwind.amplifier();
   }
 
   @Override
@@ -50,13 +56,14 @@ public class TailwindUltimate extends Ultimate {
     TeamComponent<?, ?> teamComponent = teamOptional.get();
 
     // Get spectator manager to filter out dead/spectating players
-    SpectatorCameraManager spectatorManager = getSpectatorManager(lobby);
+    SpectatorManager spectatorManager = SpectatorManager.getInstance();
 
     // Filter team players to only include alive players in the lobby world
-    Set<Player> players = teamComponent.getTeamPlayers(player).stream()
-        .filter(p -> p.getWorld().equals(lobbyWorld))
-        .filter(p -> spectatorManager == null || !spectatorManager.isSpectating(p))
-        .collect(Collectors.toSet());
+    Set<Player> players =
+        teamComponent.getTeamPlayers(player).stream()
+            .filter(p -> p.getWorld().equals(lobbyWorld))
+            .filter(p -> spectatorManager == null || !spectatorManager.isSpectating(p))
+            .collect(Collectors.toSet());
 
     // Play wind activation sound to all players in game (getPlayers() already filters by world)
     for (Player lobbyPlayer : lobby.getPlayers()) {
@@ -66,13 +73,15 @@ public class TailwindUltimate extends Ultimate {
     for (Player playerIteration : players) {
       // Save existing speed effect to restore after Tailwind expires
       PotionEffect existingSpeed = playerIteration.getPotionEffect(PotionEffectType.SPEED);
-      PotionEffect potionEffect = new PotionEffect(PotionEffectType.SPEED, getDuration(), getAmplifier(), false, false);
+      PotionEffect potionEffect =
+          new PotionEffect(PotionEffectType.SPEED, getDuration(), getAmplifier()-1, false, false);
       playerIteration.addPotionEffect(potionEffect);
 
       // Schedule restoration of original speed effect after Tailwind expires
       if (existingSpeed != null) {
         // Determine the base amplifier (without capture point stacking)
-        // If the effect has a finite duration (<= 60s), it's likely a capture point buff stacked on a base
+        // If the effect has a finite duration (<= 60s), it's likely a capture point buff stacked on
+        // a base
         // The base is amplifier - 1 with infinite duration
         // If it's already infinite, it's the base passive itself
         final int baseAmplifier;
@@ -85,44 +94,44 @@ public class TailwindUltimate extends Ultimate {
           baseAmplifier = existingSpeed.getAmplifier();
         }
 
-        Bukkit.getScheduler().runTaskLater(Main.getInstance(), () -> {
-          if (!playerIteration.isOnline() || !playerIteration.getWorld().equals(lobbyWorld)) {
-            return;
-          }
+        Bukkit.getScheduler()
+            .runTaskLater(
+                Main.getInstance(),
+                () -> {
+                  if (!playerIteration.isOnline()
+                      || !playerIteration.getWorld().equals(lobbyWorld)) {
+                    return;
+                  }
 
-          // Only restore if the current effect is gone or has low duration remaining
-          // (meaning Tailwind expired and wasn't refreshed by another source)
-          PotionEffect currentSpeed = playerIteration.getPotionEffect(PotionEffectType.SPEED);
-          if (currentSpeed == null || (currentSpeed.getDuration() < 20 && currentSpeed.getAmplifier() == 4)) {
-            // Restore the base passive with infinite duration
-            // The capture point system will re-apply its buff on the next cycle
-            PotionEffect restoredEffect = new PotionEffect(
-                PotionEffectType.SPEED,
-                Integer.MAX_VALUE,
-                baseAmplifier,
-                false,
-                false,
-                true
-            );
-            playerIteration.addPotionEffect(restoredEffect);
-          }
-        }, getDuration() + 1);
+                  // Only restore if the current effect is gone or has low duration remaining
+                  // (meaning Tailwind expired and wasn't refreshed by another source)
+                  PotionEffect currentSpeed =
+                      playerIteration.getPotionEffect(PotionEffectType.SPEED);
+                  if (currentSpeed == null
+                      || (currentSpeed.getDuration() < 20 && currentSpeed.getAmplifier() == 4)) {
+                    // Restore the base passive with infinite duration
+                    // The capture point system will re-apply its buff on the next cycle
+                    PotionEffect restoredEffect =
+                        new PotionEffect(
+                            PotionEffectType.SPEED,
+                            Integer.MAX_VALUE,
+                            baseAmplifier,
+                            false,
+                            false,
+                            true);
+                    playerIteration.addPotionEffect(restoredEffect);
+                  }
+                },
+                getDuration() + 1);
       }
 
       // Play individual whoosh sound
-      playerIteration.playSound(playerIteration.getLocation(), Sound.ENTITY_PLAYER_ATTACK_SWEEP, 0.7f, 1.5f);
+      playerIteration.playSound(
+          playerIteration.getLocation(), Sound.ENTITY_PLAYER_ATTACK_SWEEP, 0.7f, 1.5f);
 
       // Initial wind burst
       Location loc = playerIteration.getLocation().add(0, 0.5, 0);
-      playerIteration.getWorld().spawnParticle(
-          Particle.CLOUD,
-          loc,
-          20,
-          0.3,
-          0.3,
-          0.3,
-          0.1
-      );
+      playerIteration.getWorld().spawnParticle(Particle.CLOUD, loc, 20, 0.3, 0.3, 0.3, 0.1);
 
       // Start wind trail animation
       startWindTrail(playerIteration, getDuration() * 20, lobbyWorld);
@@ -136,52 +145,24 @@ public class TailwindUltimate extends Ultimate {
       @Override
       public void run() {
         // Cancel if player is offline, not in lobby world, or duration expired
-        if (ticksElapsed >= durationTicks || !player.isOnline() || !player.getWorld().equals(lobbyWorld)) {
+        if (ticksElapsed >= durationTicks
+            || !player.isOnline()
+            || !player.getWorld().equals(lobbyWorld)) {
           this.cancel(); // Cancel the task
           return;
         }
 
         // Spawn wind particles behind player (at feet level)
         Location loc = player.getLocation().add(0, 0.2, 0);
-        player.getWorld().spawnParticle(
-            Particle.CLOUD,
-            loc,
-            3,
-            0.2,
-            0.1,
-            0.2,
-            0.02
-        );
+        player.getWorld().spawnParticle(Particle.CLOUD, loc, 3, 0.2, 0.1, 0.2, 0.02);
 
         // Occasional sweep particle for speed effect
         if (ticksElapsed % 10 == 0) {
-          player.getWorld().spawnParticle(
-              Particle.SWEEP_ATTACK,
-              loc,
-              1,
-              0,
-              0,
-              0,
-              0
-          );
+          player.getWorld().spawnParticle(Particle.SWEEP_ATTACK, loc, 1, 0, 0, 0, 0);
         }
 
         ticksElapsed += 2;
       }
     }.runTaskTimer(Main.getInstance(), 0L, 2L); // Every 2 ticks for smooth trail
-  }
-
-  /**
-   * Gets the SpectatorCameraManager from the current phase if available.
-   */
-  private SpectatorCameraManager getSpectatorManager(Lobby lobby) {
-    try {
-      if (lobby.getMatch() != null && lobby.getMatch().getCurrentPhase() instanceof CTFPVPPhase phase) {
-        return phase.getSpectatorCameraManager();
-      }
-    } catch (Exception e) {
-      // Silently handle if phase is not CTFPVPPhase
-    }
-    return null;
   }
 }

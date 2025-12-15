@@ -1,6 +1,8 @@
 package me.mortaldev.crusaders.modules;
 
 import java.util.List;
+
+import me.mortaldev.crusaders.configs.wrappers.CTFWrapper;
 import me.mortaldev.crusaders.menus.basicmenu.MenuData;
 import me.mortaldev.crusaders.modules.lobby.Lobby;
 import me.mortaldev.crusaders.modules.match.core.Match;
@@ -12,8 +14,8 @@ import org.bukkit.Material;
 public enum Gamemode implements MenuData.IDisplayName {
   CTF(
       "Capture the Flag",
-      12,
-      2, // IS 2 FOR TESTING, ACTUAL VALUE IS 4
+      CTFWrapper.Game.maxPlayers(),
+      CTFWrapper.Game.minPlayers(), // IS 2 FOR TESTING, ACTUAL VALUE IS 4
       Material.RED_BANNER,
       List.of(
           "&7Work with your team of 6 to capture",

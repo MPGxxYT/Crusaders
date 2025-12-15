@@ -1,8 +1,14 @@
 package me.mortaldev.crusaders.menus.dummy;
 
 import java.util.Collections;
+
+import io.papermc.paper.datacomponent.DataComponentTypes;
 import me.mortaldev.crusaders.Main;
 import me.mortaldev.crusaders.modules.dummy.DummyEntity;
+import me.mortaldev.crusaders.modules.gear.AttributeSet;
+import me.mortaldev.crusaders.modules.gear.GearBuilder;
+import me.mortaldev.crusaders.modules.gear.GearSlot;
+import me.mortaldev.crusaders.modules.gear.GearType;
 import me.mortaldev.crusaders.modules.gear.ItemAttribute;
 import me.mortaldev.crusaders.utils.ItemStackHelper;
 import me.mortaldev.crusaders.utils.TextUtil;
@@ -12,12 +18,10 @@ import me.mortaldev.menuapi.InventoryGUI;
 import net.wesjd.anvilgui.AnvilGUI;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
-import org.bukkit.NamespacedKey;
 import org.bukkit.Sound;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.attribute.AttributeModifier;
 import org.bukkit.entity.Player;
-import org.bukkit.inventory.EquipmentSlotGroup;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
@@ -216,6 +220,7 @@ public class WeaponAttributeMenu extends InventoryGUI {
 
   /**
    * Gets the value of an attribute on an item.
+   * Returns the TOTAL effective value (modifier + base).
    */
   private double getAttributeValue(ItemStack item, Attribute attribute) {
     if (item == null || !item.hasItemMeta()) {
@@ -233,36 +238,69 @@ public class WeaponAttributeMenu extends InventoryGUI {
       return getVanillaDefault(item.getType(), attribute);
     }
 
-    double total = 0;
+    double modifierTotal = 0;
     for (AttributeModifier modifier : modifiers) {
       if (modifier.getOperation() == AttributeModifier.Operation.ADD_NUMBER) {
-        total += modifier.getAmount();
+        modifierTotal += modifier.getAmount();
       }
     }
-    return total;
+
+    // Add base player values to get the actual effective value
+    // GearBuilder subtracts these when creating modifiers, so we add them back when reading
+    if (attribute == Attribute.ATTACK_DAMAGE) {
+      return modifierTotal + 1.0; // Base player damage
+    } else if (attribute == Attribute.ATTACK_SPEED) {
+      return modifierTotal + 4.0; // Base player attack speed
+    }
+
+    return modifierTotal;
   }
 
   /**
-   * Sets the value of an attribute on an item.
+   * Sets the value of an attribute on an item using GearBuilder system.
    */
   private void setAttributeValue(ItemStack item, Attribute attribute, double value) {
-    ItemMeta meta = item.getItemMeta();
-    if (meta == null) return;
+    // Get current attributes from the item
+    AttributeSet attrs = new AttributeSet();
 
-    // Remove existing modifiers for this attribute
-    meta.removeAttributeModifier(attribute);
+    // Preserve existing attributes and update the one being changed
+    if (attribute == Attribute.ATTACK_DAMAGE) {
+      attrs.set(ItemAttribute.DAMAGE, value);
+      // Preserve other attributes
+      double speed = getAttributeValue(item, Attribute.ATTACK_SPEED);
+      if (speed != 4.0) attrs.set(ItemAttribute.ATTACK_SPEED, speed);
+      double knockback = getAttributeValue(item, Attribute.ATTACK_KNOCKBACK);
+      if (knockback != 0.0) attrs.set(ItemAttribute.KNOCKBACK, knockback + 1.0); // Convert back to multiplier
+    } else if (attribute == Attribute.ATTACK_SPEED) {
+      attrs.set(ItemAttribute.ATTACK_SPEED, value);
+      // Preserve other attributes
+      double damage = getAttributeValue(item, Attribute.ATTACK_DAMAGE);
+      if (damage != 1.0) attrs.set(ItemAttribute.DAMAGE, damage);
+      double knockback = getAttributeValue(item, Attribute.ATTACK_KNOCKBACK);
+      if (knockback != 0.0) attrs.set(ItemAttribute.KNOCKBACK, knockback + 1.0);
+    } else if (attribute == Attribute.ATTACK_KNOCKBACK) {
+      // Knockback is stored as multiplier in our system
+      attrs.set(ItemAttribute.KNOCKBACK, value + 1.0);
+      // Preserve other attributes
+      double damage = getAttributeValue(item, Attribute.ATTACK_DAMAGE);
+      if (damage != 1.0) attrs.set(ItemAttribute.DAMAGE, damage);
+      double speed = getAttributeValue(item, Attribute.ATTACK_SPEED);
+      if (speed != 4.0) attrs.set(ItemAttribute.ATTACK_SPEED, speed);
+    }
 
-    // Add new modifier
-    NamespacedKey key = new NamespacedKey(Main.getInstance(), "test_" + attribute.key().value().toLowerCase());
-    AttributeModifier modifier = new AttributeModifier(
-        key,
-        value,
-        AttributeModifier.Operation.ADD_NUMBER,
-        EquipmentSlotGroup.MAINHAND
-    );
+    // Use GearBuilder system for consistent attribute handling
+    // Create a temporary GearSlot with the attributes
+    GearSlot tempSlot = GearSlot.create("temp_weapon", GearType.SWORD);
 
-    meta.addAttributeModifier(attribute, modifier);
-    item.setItemMeta(meta);
+    // Build a new item using GearBuilder - this will create it from GearType's base material
+    ItemStack template = GearBuilder.build(tempSlot);
+
+    // Copy the attribute component data from the template to our item
+    // This preserves the item's material while applying GearBuilder's attributes
+    var attributeData = template.getData(DataComponentTypes.ATTRIBUTE_MODIFIERS);
+    if (attributeData != null) {
+      item.setData(DataComponentTypes.ATTRIBUTE_MODIFIERS, attributeData);
+    }
   }
 
   /**

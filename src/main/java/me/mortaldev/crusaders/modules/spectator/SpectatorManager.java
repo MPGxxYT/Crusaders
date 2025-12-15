@@ -3,7 +3,7 @@ package me.mortaldev.crusaders.modules.spectator;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import me.mortaldev.crusaders.Main;
-import me.mortaldev.crusaders.menus.SpectatorTargetMenu;
+import me.mortaldev.crusaders.menus.spectate.SpectatorTargetMenu;
 import me.mortaldev.crusaders.menus.classes.ClassSelectionMenu;
 import me.mortaldev.crusaders.modules.match.core.Match;
 import me.mortaldev.crusaders.utils.TextUtil;

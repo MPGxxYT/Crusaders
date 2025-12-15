@@ -1,4 +1,4 @@
-package me.mortaldev.crusaders.menus;
+package me.mortaldev.crusaders.menus.spectate;
 
 import me.mortaldev.crusaders.menus.basicmenu.*;
 import me.mortaldev.crusaders.modules.Gamemode;

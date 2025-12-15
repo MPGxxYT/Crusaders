@@ -3,9 +3,8 @@ package me.mortaldev.crusaders.modules.ultimates;
 import me.mortaldev.crusaders.configs.wrappers.UltimatesWrapper;
 import me.mortaldev.crusaders.modules.lobby.Lobby;
 import me.mortaldev.crusaders.modules.lobby.LobbyManager;
-import me.mortaldev.crusaders.modules.match.SpectatorCameraManager;
 import me.mortaldev.crusaders.modules.match.components.TeamComponent;
-import me.mortaldev.crusaders.modules.match.ctf.CTFPVPPhase;
+import me.mortaldev.crusaders.modules.spectator.SpectatorManager;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Particle;
@@ -46,7 +45,7 @@ public class ZeusWrathUltimate extends Ultimate {
     TeamComponent<?, ?> teamComponent = teamOptional.get();
 
     // Get spectator manager to filter out dead/spectating players
-    SpectatorCameraManager spectatorManager = getSpectatorManager(lobby);
+    SpectatorManager spectatorManager = SpectatorManager.getInstance();
 
     // Activation particle burst around caster
     Location casterLoc = player.getLocation().add(0, 2, 0);
@@ -104,16 +103,4 @@ public class ZeusWrathUltimate extends Ultimate {
             });
   }
 
-  /** Gets the SpectatorCameraManager from the current phase if available. */
-  private SpectatorCameraManager getSpectatorManager(Lobby lobby) {
-    try {
-      if (lobby.getMatch() != null
-          && lobby.getMatch().getCurrentPhase() instanceof CTFPVPPhase phase) {
-        return phase.getSpectatorCameraManager();
-      }
-    } catch (Exception e) {
-      // Silently handle if phase is not CTFPVPPhase
-    }
-    return null;
-  }
 }

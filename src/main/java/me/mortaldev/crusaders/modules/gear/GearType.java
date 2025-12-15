@@ -8,6 +8,9 @@ public enum GearType implements MenuData.IDisplayName {
   // Weapons
   SWORD(Material.WOODEN_SWORD, null, "Sword"),
   BOW(Material.BOW, null, "Bow"),
+  SHIELD(Material.SHIELD, null, "Shield"),
+  TRIDENT(Material.TRIDENT, null, "Trident"),
+  CROSSBOW(Material.CROSSBOW, null, "Crossbow"),
 
   // Tools
   PICKAXE(Material.WOODEN_PICKAXE, null, "Pickaxe"),
@@ -47,10 +50,16 @@ public enum GearType implements MenuData.IDisplayName {
   }
 
   public boolean isWeapon() {
-    return this == SWORD || this == BOW || this == AXE;
+    return switch (this) {
+      case SWORD, BOW, AXE, SHIELD, TRIDENT, CROSSBOW -> true;
+      default -> false;
+    };
   }
 
   public boolean isTool() {
-    return this == PICKAXE || this == AXE || this == SHOVEL;
+    return switch (this) {
+      case PICKAXE, AXE, SHOVEL -> true;
+      default -> false;
+    };
   }
 }

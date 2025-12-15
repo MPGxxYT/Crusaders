@@ -132,20 +132,40 @@ public class Keraunos extends Ability implements Listen {
     // Check if player has this ability active
     Set<UUID> activePlayers = lobbyActivePlayers.get(lobby);
     if (activePlayers == null || !activePlayers.contains(player.getUniqueId())) {
+      Main.debugLog("&cKeraunos: Player " + player.getName() + " not in active players");
       return;
     }
 
+    Main.debugLog("&eKeraunos: Player right-clicked, checking item...");
+
     // Check if holding Keraunos sword
-    if (event.getItem() == null
-        || !event.getItem().hasItemMeta()
-        || !event
+    if (event.getItem() == null) {
+      Main.debugLog("&cKeraunos: Item is null");
+      return;
+    }
+
+    if (!event.getItem().hasItemMeta()) {
+      Main.debugLog("&cKeraunos: Item has no meta");
+      return;
+    }
+
+    Main.debugLog("&eKeraunos: Item type: " + event.getItem().getType());
+    Main.debugLog("&eKeraunos: PDC keys: " + event.getItem().getItemMeta().getPersistentDataContainer().getKeys().size());
+
+    for (org.bukkit.NamespacedKey key : event.getItem().getItemMeta().getPersistentDataContainer().getKeys()) {
+      Main.debugLog("&eKeraunos: Found key: " + key.getKey());
+    }
+
+    if (!event
             .getItem()
             .getItemMeta()
             .getPersistentDataContainer()
             .has(KERAUNOS_TAG, PersistentDataType.BYTE)) {
+      Main.debugLog("&cKeraunos: Item does not have KERAUNOS_TAG (key: " + KERAUNOS_TAG.getKey() + ")");
       return;
     }
 
+    Main.debugLog("&aKeraunos: Executing ability!");
     execute(event);
   }
 
@@ -392,8 +412,6 @@ public class Keraunos extends Ability implements Listen {
         // Get current velocity to account for it
         Vector currentVelocity = target.getVelocity();
 
-        System.out.println("currentVelocity BEFORE = " + currentVelocity);
-
         // Create knockback: horizontal component + vertical component
         // Set horizontal knockback (override existing horizontal velocity)
         Vector knockback =
@@ -448,7 +466,7 @@ public class Keraunos extends Ability implements Listen {
   @Override
   public LoadoutItem getLoadoutItem() {
     LoadoutItem item =
-        new LoadoutItem(Material.STONE_SWORD)
+        new LoadoutItem(Material.WOODEN_SWORD)
             .setDisplayName(
                 "&#D7D7D7&lK&#C7CECD&le&#B7C6C4&lr&#A7BDBA&la&#98B5B0&lu&#88ACA6&ln&#78A49D&lo&#689B93&ls")
             .setDescription(

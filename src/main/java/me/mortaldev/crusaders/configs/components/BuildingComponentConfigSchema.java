@@ -30,7 +30,7 @@ public class BuildingComponentConfigSchema extends ConfigSchema {
         .intValue("max-height", 320, Validator.min(1), "Maximum build height")
         .intValue("min-height", -64, null, "Minimum build height")
         .header("Build Protection")
-        .boolValue("protect-team-blocks", true, "Prevent enemies from breaking team blocks")
+        .boolValue("protect-team-blocks", false, "Prevent enemies from breaking team blocks")
         .header("Dividing Wall")
         .boolValue("wall-enabled", true, "Spawn dividing wall?")
         .stringList(

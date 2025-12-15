@@ -6,8 +6,10 @@ import java.util.Set;
 import me.mortaldev.crusaders.modules.lobby.Lobby;
 import me.mortaldev.crusaders.modules.lobby.LobbyManager;
 import me.mortaldev.crusaders.modules.match.components.MatchStatsComponent;
+import me.mortaldev.crusaders.modules.match.components.TeamComponent;
 import me.mortaldev.crusaders.modules.match.components.flag.FlagComponent;
 import me.mortaldev.crusaders.modules.match.core.Match;
+import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.Tag;
 import org.bukkit.block.Block;
@@ -16,9 +18,12 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
+import org.bukkit.event.entity.EntityDamageEvent;
+import org.bukkit.event.entity.EntityRegainHealthEvent;
 import org.bukkit.event.player.PlayerChangedWorldEvent;
 import org.bukkit.event.player.PlayerMoveEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.event.player.PlayerRespawnEvent;
 
 public class MatchListener implements Listener {
 
@@ -137,5 +142,80 @@ public class MatchListener implements Listener {
         .getContext()
         .<FlagComponent<?, ?>>getComponent("flag")
         .ifPresent(flagComponent -> flagComponent.dropFlag(player));
+  }
+
+  @EventHandler
+  public void onEntityDamage(EntityDamageEvent event) {
+    if (!(event.getEntity() instanceof Player player)) {
+      return;
+    }
+
+    Lobby lobby = LobbyManager.getInstance().getLobbyByPlayer(player);
+    if (lobby == null || lobby.getMatch() == null) {
+      return;
+    }
+
+    // Schedule health update for next tick after damage is applied
+    Bukkit.getScheduler()
+        .runTask(
+            me.mortaldev.crusaders.Main.getInstance(),
+            () -> {
+              Match<?> match = lobby.getMatch();
+              if (match != null) {
+                match
+                    .getContext()
+                    .<TeamComponent<?, ?>>getComponent("team")
+                    .ifPresent(teamComponent -> teamComponent.updatePlayerHealthDisplay(player, lobby));
+              }
+            });
+  }
+
+  @EventHandler
+  public void onEntityRegainHealth(EntityRegainHealthEvent event) {
+    if (!(event.getEntity() instanceof Player player)) {
+      return;
+    }
+
+    Lobby lobby = LobbyManager.getInstance().getLobbyByPlayer(player);
+    if (lobby == null || lobby.getMatch() == null) {
+      return;
+    }
+
+    // Schedule health update for next tick after health is regained
+    Bukkit.getScheduler()
+        .runTask(
+            me.mortaldev.crusaders.Main.getInstance(),
+            () -> {
+              Match<?> match = lobby.getMatch();
+              if (match != null) {
+                match
+                    .getContext()
+                    .<TeamComponent<?, ?>>getComponent("team")
+                    .ifPresent(teamComponent -> teamComponent.updatePlayerHealthDisplay(player, lobby));
+              }
+            });
+  }
+
+  @EventHandler
+  public void onPlayerRespawn(PlayerRespawnEvent event) {
+    Player player = event.getPlayer();
+    Lobby lobby = LobbyManager.getInstance().getLobbyByPlayer(player);
+    if (lobby == null || lobby.getMatch() == null) {
+      return;
+    }
+
+    // Schedule health update for next tick after respawn
+    Bukkit.getScheduler()
+        .runTask(
+            me.mortaldev.crusaders.Main.getInstance(),
+            () -> {
+              Match<?> match = lobby.getMatch();
+              if (match != null) {
+                match
+                    .getContext()
+                    .<TeamComponent<?, ?>>getComponent("team")
+                    .ifPresent(teamComponent -> teamComponent.updatePlayerHealthDisplay(player, lobby));
+              }
+            });
   }
 }

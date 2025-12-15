@@ -7,6 +7,7 @@ import co.aikar.commands.annotation.Default;
 import co.aikar.commands.annotation.Subcommand;
 import me.mortaldev.crusaders.menus.basicmenu.MenuData;
 import me.mortaldev.crusaders.menus.skins.SkinCollectionMenu;
+import me.mortaldev.crusaders.menus.skins.SkinsAdminMenu;
 import me.mortaldev.crusaders.modules.gear.GearType;
 import me.mortaldev.crusaders.modules.profile.Profile;
 import me.mortaldev.crusaders.modules.profile.ProfileManager;
@@ -124,5 +125,11 @@ public class SkinsCommand extends BaseCommand {
 
     SkinRegistry.getInstance().unregister(id);
     player.sendMessage(TextUtil.format("&aUnregistered skin '&f" + id + "&a'."));
+  }
+
+  @Subcommand("admin")
+  @CommandPermission("crusaders.admin")
+  public void openAdmin(Player player) {
+    GUIManager.getInstance().openGUI(new SkinsAdminMenu(new MenuData()), player);
   }
 }

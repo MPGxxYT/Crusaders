@@ -32,6 +32,7 @@ public class DummyEntityMenu extends InventoryGUI {
 
   @Override
   protected Inventory createInventory() {
+    allowBottomInventoryClick(true);
     return Bukkit.createInventory(null, 6 * 9, TextUtil.format("&8Dummy: &6" + dummy.getId()));
   }
 

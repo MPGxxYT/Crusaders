@@ -36,6 +36,46 @@ public class LocationDeserializer extends JsonDeserializer<Location> {
       return null;
     }
 
-    return Location.deserialize(serializedLocation);
+    // Try to deserialize normally first
+    try {
+      return Location.deserialize(serializedLocation);
+    } catch (IllegalArgumentException e) {
+      // If world doesn't exist, manually create Location with null world
+      if (e.getMessage() != null && e.getMessage().contains("unknown world")) {
+        return deserializeWithoutWorld(serializedLocation);
+      }
+      throw e;
+    }
+  }
+
+  /**
+   * Manually deserializes a Location when the world doesn't exist yet. Creates a Location with
+   * null world that can be set later.
+   */
+  private Location deserializeWithoutWorld(Map<String, Object> data) {
+    double x = getDouble(data, "x", 0.0);
+    double y = getDouble(data, "y", 0.0);
+    double z = getDouble(data, "z", 0.0);
+    float yaw = getFloat(data, "yaw", 0.0f);
+    float pitch = getFloat(data, "pitch", 0.0f);
+
+    // Create location with null world - can be set later via getPointWithWorld()
+    return new Location(null, x, y, z, yaw, pitch);
+  }
+
+  private double getDouble(Map<String, Object> data, String key, double defaultValue) {
+    Object value = data.get(key);
+    if (value instanceof Number) {
+      return ((Number) value).doubleValue();
+    }
+    return defaultValue;
+  }
+
+  private float getFloat(Map<String, Object> data, String key, float defaultValue) {
+    Object value = data.get(key);
+    if (value instanceof Number) {
+      return ((Number) value).floatValue();
+    }
+    return defaultValue;
   }
 }

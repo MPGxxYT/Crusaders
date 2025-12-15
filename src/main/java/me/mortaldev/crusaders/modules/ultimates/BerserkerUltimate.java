@@ -6,6 +6,7 @@ import me.mortaldev.crusaders.modules.lobby.LobbyManager;
 import me.mortaldev.crusaders.modules.match.SpectatorCameraManager;
 import me.mortaldev.crusaders.modules.match.components.TeamComponent;
 import me.mortaldev.crusaders.modules.match.ctf.CTFPVPPhase;
+import me.mortaldev.crusaders.modules.spectator.SpectatorManager;
 import me.mortaldev.crusaders.utils.TextUtil;
 import me.mortaldev.crusaders.utils.Utils;
 import org.bukkit.Bukkit;
@@ -55,7 +56,7 @@ public class BerserkerUltimate extends Ultimate {
     TeamComponent<?, ?> teamComponent = teamOptional.get();
 
     // Get spectator manager to filter out dead/spectating players
-    SpectatorCameraManager spectatorManager = getSpectatorManager(lobby);
+    SpectatorManager spectatorManager = SpectatorManager.getInstance();
 
     // Activation sound and animation
     player.getWorld().playSound(player.getLocation(), Sound.ENTITY_RAVAGER_ROAR, 1.5f, 0.8f);
@@ -69,7 +70,7 @@ public class BerserkerUltimate extends Ultimate {
 
     PotionEffect potionEffect =
         new PotionEffect(
-            PotionEffectType.STRENGTH, getDuration() * 20, getAmplifier(), false, false);
+            PotionEffectType.STRENGTH, getDuration() * 20, getAmplifier()-1, false, false);
 
     // Filter team players to only include alive players in the lobby world
     Set<Player> teamPlayers =
@@ -181,19 +182,6 @@ public class BerserkerUltimate extends Ultimate {
   }
 
   private static int getAmplifier() {
-    return UltimatesWrapper.Berserker.amplifier() - 1;
-  }
-
-  /** Gets the SpectatorCameraManager from the current phase if available. */
-  private SpectatorCameraManager getSpectatorManager(Lobby lobby) {
-    try {
-      if (lobby.getMatch() != null
-          && lobby.getMatch().getCurrentPhase() instanceof CTFPVPPhase phase) {
-        return phase.getSpectatorCameraManager();
-      }
-    } catch (Exception e) {
-      // Silently handle if phase is not CTFPVPPhase
-    }
-    return null;
+    return UltimatesWrapper.Berserker.amplifier();
   }
 }

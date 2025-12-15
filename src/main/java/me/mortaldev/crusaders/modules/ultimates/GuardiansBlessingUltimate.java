@@ -13,6 +13,8 @@ import me.mortaldev.crusaders.modules.lobby.LobbyManager;
 import me.mortaldev.crusaders.modules.match.SpectatorCameraManager;
 import me.mortaldev.crusaders.modules.match.components.TeamComponent;
 import me.mortaldev.crusaders.modules.match.ctf.CTFPVPPhase;
+import me.mortaldev.crusaders.modules.spectator.SpectatorManager;
+import me.mortaldev.crusaders.utils.TextUtil;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Particle;
@@ -32,7 +34,7 @@ public class GuardiansBlessingUltimate extends Ultimate {
     super(
         "guardians_blessing",
         "Guardian's Blessing",
-        "Supply your team with 2 extra hearts.",
+        "Bless your team with 2 extra hearts.",
         Material.GOLDEN_APPLE);
   }
 
@@ -54,13 +56,32 @@ public class GuardiansBlessingUltimate extends Ultimate {
     TeamComponent<?, ?> teamComponent = teamOptional.get();
 
     // Get spectator manager to filter out dead/spectating players
-    SpectatorCameraManager spectatorManager = getSpectatorManager(lobby);
+    SpectatorManager spectatorManager = SpectatorManager.getInstance();
+
+    // Debug: Log all team players and their worlds
+    Set<Player> allTeamPlayers = teamComponent.getTeamPlayers(player);
+    Main.info("Guardian's Blessing - Team players before filter: " + allTeamPlayers.size());
+    for (Player p : allTeamPlayers) {
+      Main.info("  - " + p.getName() + ": world=" + p.getWorld().getName() +
+                ", spectating=" + (spectatorManager != null && spectatorManager.isSpectating(p)));
+    }
 
     // Filter team players to only include alive players in the lobby world
-    Set<Player> players = teamComponent.getTeamPlayers(player).stream()
+    Set<Player> players = allTeamPlayers.stream()
         .filter(p -> p.getWorld().equals(lobbyWorld))
         .filter(p -> spectatorManager == null || !spectatorManager.isSpectating(p))
         .collect(Collectors.toSet());
+
+    Main.info("Guardian's Blessing - Team players after filter: " + players.size());
+
+    if (players.isEmpty()) {
+      Main.warn("Guardian's Blessing - No valid players to apply blessing to!");
+      Main.warn("  - Player: " + player.getName());
+      Main.warn("  - Lobby World: " + lobbyWorld.getName());
+      Main.warn("  - Is spectating: " + (spectatorManager != null && spectatorManager.isSpectating(player)));
+      player.sendMessage(TextUtil.format("&cCould not apply Guardian's Blessing - no valid teammates!"));
+      return;
+    }
 
     // Play activation sound to all players in game (getPlayers() already filters by world)
     for (Player lobbyPlayer : lobby.getPlayers()) {
@@ -69,7 +90,9 @@ public class GuardiansBlessingUltimate extends Ultimate {
 
     for (Player playerIteration : players) {
       double absorptionHealth = getAbsorptionHearts() * 2.0;
+      Main.info("Setting absorption for " + playerIteration.getName() + " to " + absorptionHealth + " (" + getAbsorptionHearts() + " hearts)");
       playerIteration.setAbsorptionAmount(absorptionHealth);
+      Main.info("Absorption set! Current value: " + playerIteration.getAbsorptionAmount());
 
       // Play individual blessing sound
       playerIteration.playSound(playerIteration.getLocation(), Sound.BLOCK_ENCHANTMENT_TABLE_USE, 0.8f, 1.8f);
@@ -161,17 +184,4 @@ public class GuardiansBlessingUltimate extends Ultimate {
     return UltimatesWrapper.GuardiansBlessing.absorptionHearts();
   }
 
-  /**
-   * Gets the SpectatorCameraManager from the current phase if available.
-   */
-  private SpectatorCameraManager getSpectatorManager(Lobby lobby) {
-    try {
-      if (lobby.getMatch() != null && lobby.getMatch().getCurrentPhase() instanceof CTFPVPPhase phase) {
-        return phase.getSpectatorCameraManager();
-      }
-    } catch (Exception e) {
-      // Silently handle if phase is not CTFPVPPhase
-    }
-    return null;
-  }
 }

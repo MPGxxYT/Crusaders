@@ -230,7 +230,6 @@ public class GlobalListener implements Listener {
       }
       Lobby lobby = LobbyManager.getInstance().getLobbyByPlayer(event.getPlayer());
       if (lobby == null || lobby.getStatus() != LobbyStatus.ACTIVE) {
-        System.out.println("global");
         event.setCancelled(true);
       }
     } catch (Exception e) {

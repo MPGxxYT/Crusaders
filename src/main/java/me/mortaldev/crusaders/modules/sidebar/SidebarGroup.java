@@ -19,7 +19,19 @@ public class SidebarGroup {
   }
 
   public void clear() {
-    playerSidebars.forEach((player, sidebar) -> SidebarManager.getInstance().removePlayer(player));
+    playerSidebars.forEach(
+        (player, sidebar) -> {
+          // Only clear the player's scoreboard if they're still in THIS SidebarGroup
+          // This prevents clearing scoreboards for players who have moved to other lobbies/matches
+          SidebarManager.getInstance()
+              .getSidebarGroup(player)
+              .ifPresent(
+                  currentGroup -> {
+                    if (currentGroup == this) {
+                      SidebarManager.getInstance().removePlayer(player);
+                    }
+                  });
+        });
     playerSidebars.clear();
   }
 

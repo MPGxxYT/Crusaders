@@ -62,14 +62,6 @@ public final class FlagComponentWrapper {
             return section().getDouble("display-height");
         }
 
-        public static boolean dropOnDeath() {
-            return section().getBoolean("drop-on-death");
-        }
-
-        public static boolean dropOnDisconnect() {
-            return section().getBoolean("drop-on-disconnect");
-        }
-
         private static ConfigSection section() {
             if (section == null) {
                 section = ConfigManager.getInstance().getSection(CONFIG_NAME, "flags");

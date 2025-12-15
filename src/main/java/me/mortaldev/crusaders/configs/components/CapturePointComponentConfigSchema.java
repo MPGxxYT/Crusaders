@@ -57,7 +57,7 @@ public class CapturePointComponentConfigSchema extends ConfigSchema {
             "duration", 25, Validator.min(1), "Ticks (slightly longer than 1 second for refresh)")
         .parent()
         .section("resistance")
-        .boolValue("enabled", false, "Enable resistance buff")
+        .boolValue("enabled", true, "Enable resistance buff")
         .intValue("amplifier", 0, Validator.min(0), "Potion effect level (0 = Resistance I)")
         .intValue(
             "duration", 25, Validator.min(1), "Ticks (slightly longer than 1 second for refresh)");

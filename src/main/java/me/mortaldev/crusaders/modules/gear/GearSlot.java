@@ -12,7 +12,9 @@ public class GearSlot implements CRUD.Identifiable {
   private String displayName;
   private String description;
   private AttributeSet attributes;
+  private EnchantmentSet enchantments;
   private String defaultSkinId;
+  private boolean lockedSkin; // If true, players cannot change the skin from defaultSkinId
   private int inventorySlot;
   private String abilityType; // If non-null, this GearSlot is managed by an ability
 
@@ -23,7 +25,9 @@ public class GearSlot implements CRUD.Identifiable {
       @JsonProperty("displayName") String displayName,
       @JsonProperty("description") String description,
       @JsonProperty("attributes") AttributeSet attributes,
+      @JsonProperty("enchantments") EnchantmentSet enchantments,
       @JsonProperty("defaultSkinId") String defaultSkinId,
+      @JsonProperty("lockedSkin") Boolean lockedSkin,
       @JsonProperty("inventorySlot") int inventorySlot,
       @JsonProperty("abilityType") String abilityType) {
     this.id = id;
@@ -31,7 +35,9 @@ public class GearSlot implements CRUD.Identifiable {
     this.displayName = displayName;
     this.description = description;
     this.attributes = attributes != null ? attributes : new AttributeSet();
+    this.enchantments = enchantments != null ? enchantments : new EnchantmentSet();
     this.defaultSkinId = defaultSkinId;
+    this.lockedSkin = lockedSkin != null ? lockedSkin : false;
     this.inventorySlot = inventorySlot;
     this.abilityType = abilityType;
   }
@@ -43,7 +49,9 @@ public class GearSlot implements CRUD.Identifiable {
         gearType.getDisplayName(),
         "No description set.",
         new AttributeSet(),
+        new EnchantmentSet(),
         null,
+        false, // Not locked by default
         -1,  // Default to auto-slot
         null // Not ability-managed
     );
@@ -77,7 +85,9 @@ public class GearSlot implements CRUD.Identifiable {
         displayName,
         "Ability weapon",
         new AttributeSet(),
+        new EnchantmentSet(),
         null,
+        false, // Not locked by default
         -1,  // Default to auto-slot
         abilityType
     );
@@ -131,12 +141,28 @@ public class GearSlot implements CRUD.Identifiable {
     this.attributes = attributes;
   }
 
+  public EnchantmentSet getEnchantments() {
+    return enchantments;
+  }
+
+  public void setEnchantments(EnchantmentSet enchantments) {
+    this.enchantments = enchantments;
+  }
+
   public String getDefaultSkinId() {
     return defaultSkinId;
   }
 
   public void setDefaultSkinId(String defaultSkinId) {
     this.defaultSkinId = defaultSkinId;
+  }
+
+  public boolean isLockedSkin() {
+    return lockedSkin;
+  }
+
+  public void setLockedSkin(boolean lockedSkin) {
+    this.lockedSkin = lockedSkin;
   }
 
   public int getInventorySlot() {

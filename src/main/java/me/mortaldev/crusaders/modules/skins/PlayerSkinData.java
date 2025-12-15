@@ -96,4 +96,109 @@ public class PlayerSkinData {
         .filter(skin -> skin != null && skin.getGearType() == gearType)
         .collect(Collectors.toList());
   }
+
+  @JsonIgnore
+  public boolean ownsSet(String setId) {
+    SkinSetRegistry setRegistry = SkinSetRegistry.getInstance();
+    SkinSet set = setRegistry.get(setId);
+    if (set == null) {
+      return false;
+    }
+
+    // Check if player owns all pieces in the set
+    for (String skinId : set.getPieces().values()) {
+      if (!ownsSkin(skinId)) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  @JsonIgnore
+  public boolean ownsSet(SkinSet set) {
+    if (set == null) {
+      return false;
+    }
+
+    // Check if player owns all pieces in the set
+    for (String skinId : set.getPieces().values()) {
+      if (!ownsSkin(skinId)) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  @JsonIgnore
+  public int getSetPieceCount(String setId) {
+    SkinSetRegistry setRegistry = SkinSetRegistry.getInstance();
+    SkinSet set = setRegistry.get(setId);
+    if (set == null) {
+      return 0;
+    }
+
+    int count = 0;
+    for (String skinId : set.getPieces().values()) {
+      if (ownsSkin(skinId)) {
+        count++;
+      }
+    }
+    return count;
+  }
+
+  @JsonIgnore
+  public int getSetPieceCount(SkinSet set) {
+    if (set == null) {
+      return 0;
+    }
+
+    int count = 0;
+    for (String skinId : set.getPieces().values()) {
+      if (ownsSkin(skinId)) {
+        count++;
+      }
+    }
+    return count;
+  }
+
+  public void equipSet(String setId) {
+    SkinSetRegistry setRegistry = SkinSetRegistry.getInstance();
+    SkinSet set = setRegistry.get(setId);
+    if (set == null || !ownsSet(set)) {
+      return;
+    }
+
+    // Equip all pieces from the set
+    for (Map.Entry<GearType, String> entry : set.getPieces().entrySet()) {
+      equipSkin(entry.getKey(), entry.getValue());
+    }
+  }
+
+  public void equipSet(SkinSet set) {
+    if (set == null || !ownsSet(set)) {
+      return;
+    }
+
+    // Equip all pieces from the set
+    for (Map.Entry<GearType, String> entry : set.getPieces().entrySet()) {
+      equipSkin(entry.getKey(), entry.getValue());
+    }
+  }
+
+  @JsonIgnore
+  public List<SkinSet> getOwnedSets() {
+    SkinSetRegistry setRegistry = SkinSetRegistry.getInstance();
+    return setRegistry.getSet().stream()
+        .filter(this::ownsSet)
+        .collect(Collectors.toList());
+  }
+
+  @JsonIgnore
+  public List<SkinSet> getOwnedSetsByClass(String classId) {
+    SkinSetRegistry setRegistry = SkinSetRegistry.getInstance();
+    return setRegistry.getSet().stream()
+        .filter(set -> set.getClassId().equals(classId))
+        .filter(this::ownsSet)
+        .collect(Collectors.toList());
+  }
 }

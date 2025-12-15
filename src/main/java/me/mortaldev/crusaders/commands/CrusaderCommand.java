@@ -8,6 +8,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import me.mortaldev.AbstractConfig;
 import me.mortaldev.config2.ConfigManager;
 import me.mortaldev.crusaders.Main;
+import me.mortaldev.crusaders.configs.wrappers.*;
 import me.mortaldev.crusaders.menus.AdminMenu;
 import me.mortaldev.crusaders.menus.basicmenu.MenuData;
 import me.mortaldev.crusaders.menus.classes.ClassesManageMenu;
@@ -98,14 +99,34 @@ public class CrusaderCommand extends BaseCommand {
   public void reload(CommandSender sender, String config) {
     if (config == null || config.isBlank() || config.equalsIgnoreCase("all")) {
       ConfigManager.getInstance().reloadAll();
+      reloadAllWrappers();
       sender.sendMessage("Reloaded all configs");
       return;
     }
     try {
       ConfigManager.getInstance().reload(config);
+      reloadWrapper(config);
       sender.sendMessage("Reloaded config: " + config);
     } catch (Exception ignore) {
       sender.sendMessage("Failed to reload config: " + config);
+    }
+  }
+
+  private void reloadAllWrappers() {
+    AbilitiesWrapper.reload();
+    PassivesWrapper.reload();
+    UltimatesWrapper.reload();
+    PhaseWrapper.reload();
+    SidebarWrapper.reload();
+  }
+
+  private void reloadWrapper(String configName) {
+    switch (configName.toLowerCase()) {
+      case "abilities" -> AbilitiesWrapper.reload();
+      case "passives" -> PassivesWrapper.reload();
+      case "ultimates" -> UltimatesWrapper.reload();
+      case "phase" -> PhaseWrapper.reload();
+      case "sidebar" -> SidebarWrapper.reload();
     }
   }
 

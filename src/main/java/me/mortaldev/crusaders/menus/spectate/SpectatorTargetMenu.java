@@ -1,7 +1,6 @@
-package me.mortaldev.crusaders.menus;
+package me.mortaldev.crusaders.menus.spectate;
 
 import java.util.*;
-import java.util.stream.Collectors;
 
 import me.mortaldev.crusaders.Main;
 import me.mortaldev.crusaders.modules.classes.Classes;

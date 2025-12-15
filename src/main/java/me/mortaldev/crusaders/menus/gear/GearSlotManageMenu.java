@@ -49,6 +49,9 @@ public class GearSlotManageMenu extends InventoryGUI {
     // Description button
     addButton(11, descriptionButton());
 
+    // Enchantments button
+    addButton(12, enchantmentsButton());
+
     // Attributes button
     addButton(13, attributesButton());
 
@@ -58,7 +61,12 @@ public class GearSlotManageMenu extends InventoryGUI {
     }
 
     // Default skin button
-    addButton(16, defaultSkinButton());
+    addButton(15, defaultSkinButton());
+
+    // Lock skin button (only show if default skin is set)
+    if (gearSlot.getDefaultSkinId() != null) {
+      addButton(16, lockSkinButton());
+    }
 
     // Preview item
     addButton(31, previewButton());
@@ -159,6 +167,43 @@ public class GearSlotManageMenu extends InventoryGUI {
             });
   }
 
+  private InventoryButton enchantmentsButton() {
+    return new InventoryButton()
+        .creator(
+            player -> {
+              ItemStackHelper.Builder builder =
+                  ItemStackHelper.builder(Material.ENCHANTED_BOOK)
+                      .name("&5&lEnchantments")
+                      .addLore("&7Add enchantments to this item.")
+                      .addLore();
+
+              if (gearSlot.getEnchantments().isEmpty()) {
+                builder.addLore("&7No enchantments set.");
+              } else {
+                builder.addLore("&7Current enchantments:");
+                gearSlot.getEnchantments().getEnchantmentsMap().forEach((enchant, level) -> {
+                  String name = enchant.getKey().getKey().replace("_", " ");
+                  String[] words = name.split(" ");
+                  StringBuilder formatted = new StringBuilder();
+                  for (String word : words) {
+                    if (formatted.length() > 0) formatted.append(" ");
+                    formatted.append(word.substring(0, 1).toUpperCase());
+                    formatted.append(word.substring(1).toLowerCase());
+                  }
+                  builder.addLore("&5  " + formatted + " " + level);
+                });
+              }
+
+              return builder.addLore().addLore("&7( click to edit )").build();
+            })
+        .consumer(
+            event -> {
+              Player player = (Player) event.getWhoClicked();
+              GUIManager.getInstance()
+                  .openGUI(new EnchantmentEditMenu(menuData, classes, gearSlot), player);
+            });
+  }
+
   private InventoryButton attributesButton() {
     return new InventoryButton()
         .creator(
@@ -234,48 +279,68 @@ public class GearSlotManageMenu extends InventoryGUI {
     return new InventoryButton()
         .creator(
             player -> {
-              String skinName = "None";
+              String skinName = "None (Vanilla)";
               if (gearSlot.getDefaultSkinId() != null) {
                 Skin skin = SkinRegistry.getInstance().get(gearSlot.getDefaultSkinId());
                 skinName = skin != null ? skin.getDisplayName() : gearSlot.getDefaultSkinId();
               }
 
-              return ItemStackHelper.builder(Material.LEATHER_CHESTPLATE)
+              return ItemStackHelper.builder(Material.PAINTING)
                   .name("&3&lDefault Skin")
-                  .addLore("&7The fallback skin when player has none.")
+                  .addLore("&7The default cosmetic appearance.")
                   .addLore()
                   .addLore("&3Current: &f" + skinName)
                   .addLore()
                   .addLore("&7( click to change )")
-                  .addLore("&7( type 'none' to clear )")
                   .build();
             })
         .consumer(
             event -> {
               Player player = (Player) event.getWhoClicked();
-              new AnvilGUI.Builder()
-                  .plugin(Main.getInstance())
-                  .title("Default Skin ID")
-                  .itemLeft(
-                      ItemStackHelper.builder(Material.LEATHER_CHESTPLATE)
-                          .name(gearSlot.getDefaultSkinId() != null ? gearSlot.getDefaultSkinId() : "none")
-                          .build())
-                  .onClick(
-                      (slot, stateSnapshot) -> {
-                        if (slot == 2) {
-                          String textEntry = stateSnapshot.getText().trim();
-                          if (textEntry.equalsIgnoreCase("none") || textEntry.isEmpty()) {
-                            gearSlot.setDefaultSkinId(null);
-                          } else {
-                            gearSlot.setDefaultSkinId(textEntry);
-                          }
-                          ClassesManager.getInstance().update(classes);
-                          GUIManager.getInstance()
-                              .openGUI(new GearSlotManageMenu(menuData, classes, gearSlot), player);
-                        }
-                        return Collections.emptyList();
-                      })
-                  .open(player);
+              GUIManager.getInstance().openGUI(new DefaultSkinSelectionMenu(menuData, classes, gearSlot), player);
+            });
+  }
+
+  private InventoryButton lockSkinButton() {
+    return new InventoryButton()
+        .creator(
+            player -> {
+              boolean isLocked = gearSlot.isLockedSkin();
+              Material material = isLocked ? Material.IRON_BARS : Material.TRIPWIRE_HOOK;
+
+              ItemStackHelper.Builder builder = ItemStackHelper.builder(material)
+                  .name(isLocked ? "&c&lSkin Locked" : "&a&lSkin Unlocked")
+                  .addLore("&7Prevents players from changing")
+                  .addLore("&7this gear's cosmetic skin.")
+                  .addLore();
+
+              if (isLocked) {
+                builder.addLore("&c&l✖ Players CANNOT customize")
+                    .addLore("&7Skin is forced to default")
+                    .addLore()
+                    .addLore("&7( click to unlock )");
+              } else {
+                builder.addLore("&a&l✔ Players CAN customize")
+                    .addLore("&7Players can choose their skin")
+                    .addLore()
+                    .addLore("&7( click to lock )");
+              }
+
+              return builder.build();
+            })
+        .consumer(
+            event -> {
+              Player player = (Player) event.getWhoClicked();
+              gearSlot.setLockedSkin(!gearSlot.isLockedSkin());
+              ClassesManager.getInstance().update(classes);
+
+              String message = gearSlot.isLockedSkin()
+                  ? "&cSkin locked! Players cannot change this skin."
+                  : "&aSkin unlocked! Players can now customize this skin.";
+              player.sendMessage(TextUtil.format(message));
+
+              // Refresh menu
+              GUIManager.getInstance().openGUI(new GearSlotManageMenu(menuData, classes, gearSlot), player);
             });
   }
 

@@ -32,6 +32,7 @@ public class Classes implements CRUD.Identifiable {
   private int cost;
   private final List<ConfiguredTrait> abilities;
   private final List<ConfiguredTrait> passives;
+  private String defaultSkinSetId; // Default skin set for this class
 
   @JsonCreator
   public Classes(
@@ -40,17 +41,19 @@ public class Classes implements CRUD.Identifiable {
       @JsonProperty("gear") List<GearSlot> gear,
       @JsonProperty("globalAttributes") AttributeSet globalAttributes,
       @JsonProperty("abilities") List<ConfiguredTrait> abilities,
-      @JsonProperty("passives") List<ConfiguredTrait> passives) {
+      @JsonProperty("passives") List<ConfiguredTrait> passives,
+      @JsonProperty("defaultSkinSetId") String defaultSkinSetId) {
     this.id = id;
     this.loadout = loadout == null ? new HashSet<>() : loadout;
     this.gear = gear == null ? new ArrayList<>() : gear;
     this.globalAttributes = globalAttributes == null ? new AttributeSet() : globalAttributes;
     this.abilities = abilities == null ? new ArrayList<>() : abilities;
     this.passives = passives == null ? new ArrayList<>() : passives;
+    this.defaultSkinSetId = defaultSkinSetId;
   }
 
   public static Classes create(String id) {
-    Classes classes = new Classes(id, new HashSet<>(), new ArrayList<>(), new AttributeSet(), new ArrayList<>(), new ArrayList<>());
+    Classes classes = new Classes(id, new HashSet<>(), new ArrayList<>(), new AttributeSet(), new ArrayList<>(), new ArrayList<>(), null);
     classes.setName(id);
     classes.setDescription("Default description.");
     classes.setIcon(Material.NETHER_STAR);
@@ -281,5 +284,13 @@ public class Classes implements CRUD.Identifiable {
    */
   public void addPassive(ConfiguredTrait configuredTrait) {
     passives.add(configuredTrait);
+  }
+
+  public String getDefaultSkinSetId() {
+    return defaultSkinSetId;
+  }
+
+  public void setDefaultSkinSetId(String defaultSkinSetId) {
+    this.defaultSkinSetId = defaultSkinSetId;
   }
 }

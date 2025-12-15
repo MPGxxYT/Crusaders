@@ -3,7 +3,7 @@ package me.mortaldev.crusaders.menus.gear;
 import java.util.*;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
-import me.mortaldev.crusaders.Main;
+
 import me.mortaldev.crusaders.menus.basicmenu.BasicMenu;
 import me.mortaldev.crusaders.menus.basicmenu.EnumFilter;
 import me.mortaldev.crusaders.menus.basicmenu.MenuConfig;
@@ -18,18 +18,13 @@ import me.mortaldev.crusaders.modules.gear.GearType;
 import me.mortaldev.crusaders.utils.ItemStackHelper;
 import me.mortaldev.crusaders.utils.TextUtil;
 import me.mortaldev.menuapi.GUIManager;
-import me.mortaldev.menuapi.InventoryButton;
-import net.wesjd.anvilgui.AnvilGUI;
-import org.bukkit.Material;
 import org.bukkit.Sound;
 import org.bukkit.entity.Player;
-import org.bukkit.event.inventory.ClickType;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.inventory.ItemStack;
 
 public class GearListMenu extends BasicMenu<GearSlot> {
 
-  public static final int CREATE_SLOT = 6;
   public static final int ORDER_SLOT = 7;
   public static final int BACK_SLOT = 0;
   private final Classes classes;

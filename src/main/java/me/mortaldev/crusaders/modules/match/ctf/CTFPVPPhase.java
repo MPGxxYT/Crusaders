@@ -207,7 +207,7 @@ public class CTFPVPPhase implements MatchPhase<CTFContext>, ISidebarContext {
     }
 
     // Register capture points from configuration
-    List<Map<String, Object>> points = new ArrayList<>();
+    List<Map<String, Object>> points = CapturePointComponentWrapper.CapturePoints.points();
     Collections.shuffle(buffs);
     Queue<PotionEffect> buffsQueue = new ArrayDeque<>(buffs);
     for (Map<String, Object> pointMap : points) {
@@ -518,16 +518,25 @@ public class CTFPVPPhase implements MatchPhase<CTFContext>, ISidebarContext {
         Placeholder.CAPTURE_POINT_STATUS_1, getCapturePointStatusString(capturePoint1));
     placeholderData.updateData(
         Placeholder.CAPTURE_POINT_STATUS_2, getCapturePointStatusString(capturePoint2));
-    placeholderData.updateData(Placeholder.CAPTURE_POINT_TYPE_1, capturePoint1.getBuffName());
-    placeholderData.updateData(Placeholder.CAPTURE_POINT_TYPE_2, capturePoint2.getBuffName());
+
+    if (capturePoint1 != null) {
+      placeholderData.updateData(Placeholder.CAPTURE_POINT_TYPE_1, capturePoint1.getBuffName());
+    }
+    if (capturePoint2 != null) {
+      placeholderData.updateData(Placeholder.CAPTURE_POINT_TYPE_2, capturePoint2.getBuffName());
+    }
   }
 
   public void updateCapturePointStatus(CapturePointComponent<CTFTeam, CTFContext> captureComp) {
     CapturePoint<CTFTeam, CTFContext> capturePoint1 = captureComp.getCapturePoint("capturePoint1");
     CapturePoint<CTFTeam, CTFContext> capturePoint2 = captureComp.getCapturePoint("capturePoint2");
 
-    updateCapturePointHologram(captureComp, capturePoint1);
-    updateCapturePointHologram(captureComp, capturePoint2);
+    if (capturePoint1 != null) {
+      updateCapturePointHologram(captureComp, capturePoint1);
+    }
+    if (capturePoint2 != null) {
+      updateCapturePointHologram(captureComp, capturePoint2);
+    }
 
     String status1 = getCapturePointStatusString(capturePoint1);
     String status2 = getCapturePointStatusString(capturePoint2);
@@ -554,6 +563,9 @@ public class CTFPVPPhase implements MatchPhase<CTFContext>, ISidebarContext {
   }
 
   private String getCapturePointStatusString(CapturePoint<CTFTeam, CTFContext> point) {
+    if (point == null) {
+      return "&7N/A";
+    }
     CTFTeam controllingTeam = point.getControllingTeam();
     return controllingTeam == null
         ? "&fUncapped"
