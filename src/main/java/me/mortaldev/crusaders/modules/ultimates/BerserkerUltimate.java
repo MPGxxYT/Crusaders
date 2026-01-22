@@ -1,11 +1,10 @@
 package me.mortaldev.crusaders.modules.ultimates;
 
+import me.mortaldev.crusaders.Main;
 import me.mortaldev.crusaders.configs.wrappers.UltimatesWrapper;
 import me.mortaldev.crusaders.modules.lobby.Lobby;
 import me.mortaldev.crusaders.modules.lobby.LobbyManager;
-import me.mortaldev.crusaders.modules.match.SpectatorCameraManager;
 import me.mortaldev.crusaders.modules.match.components.TeamComponent;
-import me.mortaldev.crusaders.modules.match.ctf.CTFPVPPhase;
 import me.mortaldev.crusaders.modules.spectator.SpectatorManager;
 import me.mortaldev.crusaders.utils.TextUtil;
 import me.mortaldev.crusaders.utils.Utils;
@@ -46,7 +45,7 @@ public class BerserkerUltimate extends Ultimate {
   @Override
   public void execute(PlayerInteractEvent event) {
     Player player = event.getPlayer();
-    Lobby lobby = LobbyManager.getInstance().getLobbyByPlayer(player);
+    Lobby lobby = Main.getInstance().getServices().lobbyManager().getLobbyByPlayer(player);
     World lobbyWorld = lobby.getWorld();
 
     Optional<TeamComponent<?, ?>> teamOptional = lobby.getMatch().getContext().getComponent("team");
@@ -56,7 +55,7 @@ public class BerserkerUltimate extends Ultimate {
     TeamComponent<?, ?> teamComponent = teamOptional.get();
 
     // Get spectator manager to filter out dead/spectating players
-    SpectatorManager spectatorManager = SpectatorManager.getInstance();
+    SpectatorManager spectatorManager = Main.getInstance().getServices().require(SpectatorManager.class);
 
     // Activation sound and animation
     player.getWorld().playSound(player.getLocation(), Sound.ENTITY_RAVAGER_ROAR, 1.5f, 0.8f);

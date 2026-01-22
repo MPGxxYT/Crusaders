@@ -125,6 +125,20 @@ public class ButtonManager {
     playerButtons.remove(player.getUniqueId());
   }
 
+  /**
+   * Gives a button to a player at the specified inventory slot.
+   * Automatically tracks the button for updates.
+   *
+   * @param player The player to give the button to
+   * @param buttonId The local button ID
+   * @param slot The inventory slot (0-8 for hotbar)
+   */
+  public void giveButton(Player player, String buttonId, int slot) {
+    ItemStack icon = getIcon(buttonId, player);
+    player.getInventory().setItem(slot, icon);
+    trackButton(player, buttonId);
+  }
+
   public void updateButton(String buttonId) {
     // Create snapshot to avoid ConcurrentModificationException
     List<Map.Entry<UUID, Set<String>>> snapshot = new ArrayList<>(playerButtons.entrySet());

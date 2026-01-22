@@ -29,6 +29,8 @@ import org.bukkit.inventory.ItemStack;
 public class ArmorSetCreationMenu extends InventoryGUI {
 
   private final MenuData menuData;
+  private final ClassesManager classesManager = Main.getInstance().getServices().classesManager();
+  private final SkinRegistry skinRegistry = Main.getInstance().getServices().require(SkinRegistry.class);
   private String formatString = "{class}_default_{gear}";
   private String selectedClassId = null;
   private Rarity selectedRarity = Rarity.COMMON;
@@ -164,7 +166,7 @@ public class ArmorSetCreationMenu extends InventoryGUI {
                 builder.addLore("&7Current: &c&lNone Selected");
               } else {
                 String className =
-                    ClassesManager.getInstance()
+                    classesManager
                         .getByID(selectedClassId)
                         .map(Classes::getName)
                         .orElse(selectedClassId);
@@ -180,7 +182,7 @@ public class ArmorSetCreationMenu extends InventoryGUI {
               Player player = (Player) event.getWhoClicked();
 
               List<Classes> allClasses =
-                  ClassesManager.getInstance().getSet().stream()
+                  classesManager.getSet().stream()
                       .sorted(Comparator.comparing(Classes::getName))
                       .toList();
 
@@ -287,7 +289,7 @@ public class ArmorSetCreationMenu extends InventoryGUI {
 
               if (selectedClassId != null) {
                 String className =
-                    ClassesManager.getInstance()
+                    classesManager
                         .getByID(selectedClassId)
                         .map(Classes::getName)
                         .orElse(selectedClassId);
@@ -295,7 +297,7 @@ public class ArmorSetCreationMenu extends InventoryGUI {
               }
 
               // Check if it already exists
-              if (SkinRegistry.getInstance().exists(previewId)) {
+              if (skinRegistry.exists(previewId)) {
                 builder.addLore("").addLore("&c&l⚠ Already exists!");
               }
 
@@ -316,7 +318,7 @@ public class ArmorSetCreationMenu extends InventoryGUI {
                       GearType.HELMET, GearType.CHESTPLATE, GearType.LEGGINGS, GearType.BOOTS)) {
                 String gearName = gearType.name().toLowerCase();
                 String id = applyFormat(formatString, selectedClassId, gearName);
-                if (SkinRegistry.getInstance().exists(id)) {
+                if (skinRegistry.exists(id)) {
                   existingCount++;
                   conflicts.add(id);
                 }
@@ -355,7 +357,7 @@ public class ArmorSetCreationMenu extends InventoryGUI {
               int skipped = 0;
 
               String className =
-                  ClassesManager.getInstance()
+                  classesManager
                       .getByID(selectedClassId)
                       .map(Classes::getName)
                       .orElse(selectedClassId);
@@ -367,14 +369,14 @@ public class ArmorSetCreationMenu extends InventoryGUI {
                 String id = applyFormat(formatString, selectedClassId, gearName);
                 String displayName = className + " " + gearType.getDisplayName();
 
-                if (SkinRegistry.getInstance().exists(id)) {
+                if (skinRegistry.exists(id)) {
                   skipped++;
                   continue;
                 }
 
                 Skin skin = new Skin(id, displayName, gearType, id, selectedRarity, selectedClassId);
-                SkinRegistry.getInstance().add(skin);
-                SkinRegistry.getInstance().update(skin);
+                skinRegistry.add(skin);
+                skinRegistry.update(skin);
                 created++;
               }
 

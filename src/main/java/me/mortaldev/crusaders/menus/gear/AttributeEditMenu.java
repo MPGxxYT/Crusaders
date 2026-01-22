@@ -197,18 +197,19 @@ public class AttributeEditMenu extends InventoryGUI {
             })
         .consumer(
             event -> {
+              ClassesManager classesManager = Main.getInstance().getServices().classesManager();
               Player player = (Player) event.getWhoClicked();
               if (event.getClick().isShiftClick()) {
                 if (gearSlot.getAttributes().has(attr)) {
                   gearSlot.getAttributes().toggleVisibility(attr);
-                  ClassesManager.getInstance().update(classes);
+                  classesManager.update(classes);
                   GUIManager.getInstance()
                       .openGUI(new AttributeEditMenu(menuData, classes, gearSlot), player);
                 }
               } else if (event.isRightClick()) {
                 // Remove attribute
                 gearSlot.getAttributes().remove(attr);
-                ClassesManager.getInstance().update(classes);
+                classesManager.update(classes);
                 GUIManager.getInstance()
                     .openGUI(new AttributeEditMenu(menuData, classes, gearSlot), player);
 
@@ -243,7 +244,7 @@ public class AttributeEditMenu extends InventoryGUI {
                                     player.getLocation(), Sound.BLOCK_NOTE_BLOCK_BASS, 1, 1);
                               } else {
                                 gearSlot.getAttributes().set(attr, value);
-                                ClassesManager.getInstance().update(classes);
+                                classesManager.update(classes);
                               }
                             } catch (NumberFormatException e) {
                               player.sendMessage(TextUtil.format("&cPlease enter a valid number."));

@@ -33,10 +33,15 @@ public class ClassesManageMenu extends InventoryGUI {
 
   private final MenuData menuData;
   private final Classes classes;
+  private final ClassesManager classesManager;
+  private final SkinSetRegistry skinSetRegistry;
+
 
   public ClassesManageMenu(MenuData menuData, Classes classes) {
     this.menuData = menuData;
     this.classes = classes;
+    this.classesManager = Main.getInstance().getServices().require(ClassesManager.class);
+    this.skinSetRegistry = Main.getInstance().getServices().require(SkinSetRegistry.class);
   }
 
   @Override
@@ -109,7 +114,7 @@ public class ClassesManageMenu extends InventoryGUI {
                             try {
                               Material material = Material.valueOf(textEntry.toUpperCase());
                               classes.setIcon(material);
-                              ClassesManager.getInstance().update(classes);
+                              classesManager.update(classes);
                             } catch (IllegalArgumentException e) {
                               player.playSound(player.getLocation(), Sound.BLOCK_NOTE_BLOCK_BASS, 1, 1);
                             }
@@ -154,7 +159,7 @@ public class ClassesManageMenu extends InventoryGUI {
                     30 * 20L,
                     string -> {
                       classes.setName(string);
-                      ClassesManager.getInstance().update(classes);
+                      classesManager.update(classes);
                       GUIManager.getInstance()
                           .openGUI(new ClassesManageMenu(menuData, classes), player);
                     });
@@ -172,7 +177,7 @@ public class ClassesManageMenu extends InventoryGUI {
                             String textEntry = stateSnapshot.getText().trim();
                             if (!textEntry.isEmpty()) {
                               classes.setDescription(textEntry);
-                              ClassesManager.getInstance().update(classes);
+                              classesManager.update(classes);
                             }
                             GUIManager.getInstance()
                                 .openGUI(new ClassesManageMenu(menuData, classes), player);
@@ -215,7 +220,7 @@ public class ClassesManageMenu extends InventoryGUI {
                           Matcher matcher = regex.matcher(textEntry);
                           if (matcher.matches() && !textEntry.isBlank()) {
                             classes.setCost(Integer.parseInt(textEntry));
-                            ClassesManager.getInstance().update(classes);
+                            classesManager.update(classes);
                           } else {
                             player.sendMessage(TextUtil.format("&cPlease enter a valid number."));
                             player.playSound(player.getLocation(), Sound.BLOCK_NOTE_BLOCK_BASS, 1, 1);
@@ -359,7 +364,7 @@ public class ClassesManageMenu extends InventoryGUI {
             player -> {
               String setName = "None";
               if (classes.getDefaultSkinSetId() != null) {
-                SkinSet skinSet = SkinSetRegistry.getInstance().get(classes.getDefaultSkinSetId());
+                SkinSet skinSet = skinSetRegistry.get(classes.getDefaultSkinSetId());
                 setName = skinSet != null ? skinSet.getDisplayName() : classes.getDefaultSkinSetId();
               }
 

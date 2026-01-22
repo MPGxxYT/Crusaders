@@ -61,7 +61,7 @@ public class Scavenge extends Passive implements Listen {
     Main.debugLog("Scavenge: Player " + player.getName() + " broke a block");
 
     // Get lobby and verify match exists
-    Lobby lobby = LobbyManager.getInstance().getLobbyByPlayer(player);
+    Lobby lobby = Main.getInstance().getServices().lobbyManager().getLobbyByPlayer(player);
     if (lobby == null || lobby.getMatch() == null) {
       Main.debugLog("Scavenge: No lobby or match found for player");
       return;

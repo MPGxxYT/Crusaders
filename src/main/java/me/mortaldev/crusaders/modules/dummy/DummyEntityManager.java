@@ -15,18 +15,8 @@ import org.bukkit.entity.Entity;
  */
 public class DummyEntityManager {
 
-  private static class Singleton {
-    private static final DummyEntityManager INSTANCE = new DummyEntityManager();
-  }
-
-  public static DummyEntityManager getInstance() {
-    return Singleton.INSTANCE;
-  }
-
   private final Map<String, DummyEntity> dummiesById = new HashMap<>();
   private final Map<UUID, DummyEntity> dummiesByEntityUUID = new HashMap<>();
-
-  private DummyEntityManager() {}
 
   /**
    * Spawns a new dummy entity at the specified location.

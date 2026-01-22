@@ -22,10 +22,17 @@ import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.ItemStack;
 
 public class ClassSelectionMenu extends InventoryGUI {
+  
 
-  private final Set<Classes> classes =
-      ClassesManager.getInstance()
-          .getSet(); // TODO: change to only pick completely working classes.
+  private final ClassesManager classesManager;
+  private final ProfileManager profileManager;
+  private final Set<Classes> classes;
+
+  public ClassSelectionMenu() {
+    this.classesManager = Main.getInstance().getServices().require(ClassesManager.class);
+    this.profileManager = Main.getInstance().getServices().require(ProfileManager.class);
+    this.classes = classesManager.getValidClasses();
+  }
 
   @Override
   protected Inventory createInventory() {
@@ -61,13 +68,13 @@ public class ClassSelectionMenu extends InventoryGUI {
   }
 
   private InventoryButton SelectClassesButton(Classes data) {
-    ItemStack itemStack = ClassesManager.getInstance().getItemStack(data);
+    ItemStack itemStack = classesManager.getItemStack(data);
     AtomicBoolean isAlreadySelected = new AtomicBoolean(false);
     return new InventoryButton()
         .creator(
             player -> {
               Profile profile =
-                  ProfileManager.getInstance().getByIDCreate(player.getUniqueId().toString());
+                  profileManager.getByIDCreate(player.getUniqueId().toString());
               isAlreadySelected.set(profile.getClassesID().equals(data.getId()));
               return ItemStackHelper.builder(itemStack)
                   .removeLastLore(1)
@@ -84,9 +91,9 @@ public class ClassSelectionMenu extends InventoryGUI {
                 return;
               }
               Profile profile =
-                  ProfileManager.getInstance().getByIDCreate(player.getUniqueId().toString());
+                  profileManager.getByIDCreate(player.getUniqueId().toString());
               profile.setClassesID(data.getId());
-              ProfileManager.getInstance().update(profile);
+              profileManager.update(profile);
               player.sendMessage(
                   TextUtil.format("&fYou have selected the &3&l" + data.getName() + " &fclass!"));
               GUIManager.getInstance().openGUI(new ClassSelectionMenu(), player);

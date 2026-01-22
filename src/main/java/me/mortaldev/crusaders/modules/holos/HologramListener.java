@@ -16,6 +16,12 @@ import org.bukkit.event.world.ChunkUnloadEvent;
  * Manages button clicks, player join/quit, and chunk loading.
  */
 public class HologramListener implements Listener {
+  
+  private final HologramManager hologramManager;
+
+  public HologramListener(HologramManager hologramManager) {
+    this.hologramManager = hologramManager;
+  }
 
   /**
    * Handles player interaction with hologram buttons (Interaction entities).
@@ -27,7 +33,7 @@ public class HologramListener implements Listener {
     }
 
     Player player = event.getPlayer();
-    HologramManager manager = HologramManager.getInstance();
+    HologramManager manager = hologramManager;
 
     // Find the hologram associated with this interaction
     manager.getHologramByInteraction(event.getRightClicked().getUniqueId())
@@ -49,7 +55,7 @@ public class HologramListener implements Listener {
     // Delay slightly to ensure player is fully loaded
     event.getPlayer().getScheduler().runDelayed(
         me.mortaldev.crusaders.Main.getInstance(),
-        task -> HologramManager.getInstance().onPlayerJoin(event.getPlayer()),
+        task -> hologramManager.onPlayerJoin(event.getPlayer()),
         null,
         5L
     );
@@ -60,7 +66,7 @@ public class HologramListener implements Listener {
    */
   @EventHandler(priority = EventPriority.MONITOR)
   public void onPlayerQuit(PlayerQuitEvent event) {
-    HologramManager.getInstance().onPlayerQuit(event.getPlayer());
+    hologramManager.onPlayerQuit(event.getPlayer());
   }
 
   /**
@@ -69,7 +75,7 @@ public class HologramListener implements Listener {
   @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
   public void onChunkLoad(ChunkLoadEvent event) {
     // Check if any persistent holograms should be in this chunk
-    for (Hologram hologram : HologramManager.getInstance().getSet()) {
+    for (Hologram hologram : hologramManager.getSet()) {
       if (!hologram.isPersistent()) {
         continue;
       }
@@ -89,7 +95,7 @@ public class HologramListener implements Listener {
       if (holoChunkX == event.getChunk().getX() && holoChunkZ == event.getChunk().getZ()) {
         // Check if not already spawned
         if (hologram.getTextDisplayUUID() == null) {
-          HologramManager.getInstance().spawn(hologram);
+          hologramManager.spawn(hologram);
         }
       }
     }
@@ -100,7 +106,7 @@ public class HologramListener implements Listener {
    */
   @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
   public void onChunkUnload(ChunkUnloadEvent event) {
-    for (Hologram hologram : HologramManager.getInstance().getAllActive()) {
+    for (Hologram hologram : hologramManager.getAllActive()) {
       if (hologram.getLocation() == null) {
         continue;
       }
@@ -120,7 +126,7 @@ public class HologramListener implements Listener {
           hologram.setTextDisplayUUID(null);
         } else {
           // For transient holograms, fully despawn
-          HologramManager.getInstance().despawn(hologram.getId());
+          hologramManager.despawn(hologram.getId());
         }
       }
     }

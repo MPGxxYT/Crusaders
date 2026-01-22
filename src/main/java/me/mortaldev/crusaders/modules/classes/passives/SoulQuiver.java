@@ -60,7 +60,7 @@ public class SoulQuiver extends Passive implements Listen {
     Main.debugLog("SoulQuiver: Player died - " + victim.getName());
 
     // Get the lobby and match
-    Lobby lobby = LobbyManager.getInstance().getLobbyByPlayer(victim);
+    Lobby lobby = Main.getInstance().getServices().lobbyManager().getLobbyByPlayer(victim);
     if (lobby == null || lobby.getMatch() == null) {
       Main.debugLog("SoulQuiver: No lobby or match found");
       return;

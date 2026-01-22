@@ -1,36 +1,31 @@
 package me.mortaldev.crusaders.modules.skins;
 
 import java.util.List;
+import java.util.logging.Logger;
 import java.util.stream.Collectors;
 import me.mortaldev.crudapi.CRUD;
 import me.mortaldev.crudapi.CRUDManager;
 import me.mortaldev.crudapi.loading.AutoRegister;
 import me.mortaldev.crudapi.loading.CRUDRegistry;
-import me.mortaldev.crusaders.Main;
 
 @AutoRegister
 public class SkinSetRegistry extends CRUDManager<SkinSet> {
 
-  private static class Singleton {
-    private static final SkinSetRegistry INSTANCE = new SkinSetRegistry();
-  }
+  private final Logger logger;
 
-  public static SkinSetRegistry getInstance() {
-    return Singleton.INSTANCE;
-  }
-
-  private SkinSetRegistry() {
-    CRUDRegistry.getInstance().register(this);
+  public SkinSetRegistry(CRUD<SkinSet> crud, CRUDRegistry registry, Logger logger) {
+    super(crud, registry);
+    this.logger = logger;
   }
 
   @Override
-  public SkinSet getNewInstance(String id) {
-    return SkinSet.create(id, "default_class", Rarity.COMMON);
+  public SkinSet getNewInstance(String string) {
+    return SkinSet.create(string, "default_class", Rarity.COMMON);
   }
 
   @Override
-  public void load() {
-    super.load();
+  public void log(String string) {
+    logger.info(string);
   }
 
   public SkinSet get(String id) {
@@ -48,25 +43,10 @@ public class SkinSetRegistry extends CRUDManager<SkinSet> {
   }
 
   public List<SkinSet> getByRarity(Rarity rarity) {
-    return getSet().stream()
-        .filter(set -> set.getRarity() == rarity)
-        .collect(Collectors.toList());
+    return getSet().stream().filter(set -> set.getRarity() == rarity).collect(Collectors.toList());
   }
 
   public List<String> getAllIds() {
-    return getSet().stream()
-        .map(SkinSet::getId)
-        .sorted()
-        .collect(Collectors.toList());
-  }
-
-  @Override
-  public CRUD<SkinSet> getCRUD() {
-    return SkinSetCRUD.getInstance();
-  }
-
-  @Override
-  public void log(String string) {
-    Main.log(string);
+    return getSet().stream().map(SkinSet::getId).sorted().collect(Collectors.toList());
   }
 }

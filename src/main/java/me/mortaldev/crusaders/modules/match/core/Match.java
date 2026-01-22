@@ -6,10 +6,10 @@ import java.util.List;
 import java.util.Set;
 import me.mortaldev.crusaders.Main;
 import me.mortaldev.crusaders.modules.lobby.Lobby;
-import me.mortaldev.crusaders.modules.match.SpectatorCameraManager;
 import me.mortaldev.crusaders.modules.match.components.BuildingComponent;
 import me.mortaldev.crusaders.modules.match.components.SpawnComponent;
 import me.mortaldev.crusaders.modules.match.ctf.CTFPVPPhase;
+import me.mortaldev.crusaders.modules.spectator.SpectatorManager;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.block.Block;
@@ -153,14 +153,10 @@ public class Match<T extends MatchContext> {
         currentPhase.handlePlayerRejoin(player, context);
       }
 
-      Main.debugLog(
-          "Player " + player.getName() + " has rejoined match in lobby " + lobby.getId());
+      Main.debugLog("Player " + player.getName() + " has rejoined match in lobby " + lobby.getId());
     } catch (Exception e) {
       Main.severe(
-          "Error handling player rejoin for "
-              + player.getName()
-              + " in lobby "
-              + lobby.getId());
+          "Error handling player rejoin for " + player.getName() + " in lobby " + lobby.getId());
       e.printStackTrace();
     }
   }
@@ -219,11 +215,8 @@ public class Match<T extends MatchContext> {
         @SuppressWarnings("unchecked")
         BuildingComponent<?, T> buildingComponent = (BuildingComponent<?, T>) component;
 
-        if (currentPhase instanceof CTFPVPPhase phase) {
-          if (phase.getSpectatorCameraManager() != null
-              && phase.getSpectatorCameraManager().isSpectating(player)) {
-            return false;
-          }
+        if (Main.getInstance().getServices().require(SpectatorManager.class).isSpectating(player)) {
+          return false;
         }
 
         if (buildingComponent.canPlaceBlock(player, block)) {
@@ -254,14 +247,10 @@ public class Match<T extends MatchContext> {
     // Try to find BuildingComponent
     for (IMatchComponent<T> component : components) {
       if (component.getComponentId().equals("building") && component.isEnabled()) {
-        @SuppressWarnings("unchecked")
         BuildingComponent<?, T> buildingComponent = (BuildingComponent<?, T>) component;
 
-        if (currentPhase instanceof CTFPVPPhase phase) {
-          if (phase.getSpectatorCameraManager() != null
-              && phase.getSpectatorCameraManager().isSpectating(player)) {
-            return false;
-          }
+        if (Main.getInstance().getServices().require(SpectatorManager.class).isSpectating(player)) {
+          return false;
         }
 
         if (buildingComponent.canBreakBlock(player, block)) {
@@ -290,8 +279,7 @@ public class Match<T extends MatchContext> {
     for (IMatchComponent<T> component : components) {
       if (component.getComponentId().equals("spawn") && component.isEnabled()) {
         @SuppressWarnings("unchecked")
-        SpawnComponent<?, T> spawnComponent =
-            (SpawnComponent<?, T>) component;
+        SpawnComponent<?, T> spawnComponent = (SpawnComponent<?, T>) component;
 
         spawnComponent.handleDeathFloorFall(player, isAllowPVP());
         return;

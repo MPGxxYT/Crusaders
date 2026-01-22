@@ -16,7 +16,7 @@ import me.mortaldev.crusaders.modules.lobby.LobbyManager;
 import me.mortaldev.crusaders.modules.match.components.TeamComponent;
 import me.mortaldev.crusaders.modules.match.ctf.CTFContext;
 import me.mortaldev.crusaders.modules.match.ctf.CTFMatch;
-import me.mortaldev.crusaders.modules.match.ctf.CTFTeam;
+import me.mortaldev.crusaders.modules.match.BaseTeams;
 import me.mortaldev.crusaders.utils.TextUtil;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -46,11 +46,13 @@ public class Medkit extends Ability implements Listen {
     return Singleton.INSTANCE;
   }
 
-  private Medkit() {}
+  private Medkit() {
+    lobbyManager = Main.getInstance().getServices().require(LobbyManager.class);
+    lobbyCharges = new ConcurrentHashMap<>();
+  }
 
-  // Lobby-scoped charge tracking: prevents memory leaks
-  private static final ConcurrentHashMap<Lobby, Map<UUID, Integer>> lobbyCharges =
-      new ConcurrentHashMap<>();
+  private final ConcurrentHashMap<Lobby, Map<UUID, Integer>> lobbyCharges;
+  private final LobbyManager lobbyManager;
 
   public ConfigSection getConfig() {
     return ConfigManager.getInstance().getSection("abilities", "medkit");
@@ -150,7 +152,7 @@ public class Medkit extends Ability implements Listen {
       return;
     }
 
-    Lobby lobby = LobbyManager.getInstance().getLobbyByPlayer(caster);
+    Lobby lobby = lobbyManager.getLobbyByPlayer(caster);
     if (lobby == null) {
       return;
     }
@@ -191,16 +193,16 @@ public class Medkit extends Ability implements Listen {
       }
 
       // Teammate check
-      Lobby lobby = LobbyManager.getInstance().getLobbyByPlayer(caster);
+      Lobby lobby = lobbyManager.getLobbyByPlayer(caster);
       if (lobby == null) {
         return;
       }
 
-      CTFTeam casterTeam = CTFTeam.RED;
+      BaseTeams casterTeam = BaseTeams.RED;
       if (lobby.getMatch() instanceof CTFMatch ctfMatch) {
-        TeamComponent<CTFTeam, CTFContext> teamComponent = ctfMatch.getTeamComponent();
+        TeamComponent<BaseTeams, CTFContext> teamComponent = ctfMatch.getTeamComponent();
         casterTeam = teamComponent.getPlayerTeam(caster);
-        CTFTeam targetTeam = teamComponent.getPlayerTeam(target);
+        BaseTeams targetTeam = teamComponent.getPlayerTeam(target);
         if (targetTeam != casterTeam) {
           caster.sendMessage(TextUtil.format("&cYou can only heal your teammates!"));
           Main.playDenySound(caster);
@@ -279,7 +281,7 @@ public class Medkit extends Ability implements Listen {
     // Apply the 1-second visual and functional cooldown
     caster.setCooldown(getLoadoutItem().getItemStack().getType(), getCooldown());
 
-    Lobby lobby = LobbyManager.getInstance().getLobbyByPlayer(caster);
+    Lobby lobby = lobbyManager.getLobbyByPlayer(caster);
     if (lobby == null) {
       return;
     }

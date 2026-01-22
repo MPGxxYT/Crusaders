@@ -46,7 +46,7 @@ public class TailwindUltimate extends Ultimate {
   @Override
   public void execute(PlayerInteractEvent event) {
     Player player = event.getPlayer();
-    Lobby lobby = LobbyManager.getInstance().getLobbyByPlayer(player);
+    Lobby lobby = Main.getInstance().getServices().lobbyManager().getLobbyByPlayer(player);
     World lobbyWorld = lobby.getWorld();
 
     Optional<TeamComponent<?, ?>> teamOptional = lobby.getMatch().getContext().getComponent("team");
@@ -56,7 +56,7 @@ public class TailwindUltimate extends Ultimate {
     TeamComponent<?, ?> teamComponent = teamOptional.get();
 
     // Get spectator manager to filter out dead/spectating players
-    SpectatorManager spectatorManager = SpectatorManager.getInstance();
+    SpectatorManager spectatorManager = Main.getInstance().getServices().require(SpectatorManager.class);
 
     // Filter team players to only include alive players in the lobby world
     Set<Player> players =

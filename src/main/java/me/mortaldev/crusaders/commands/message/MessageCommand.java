@@ -11,6 +11,13 @@ import org.bukkit.entity.Player;
 @CommandAlias("message||pm||msg||dm")
 public class MessageCommand extends BaseCommand {
 
+  private final MessageManager messageManager;
+
+  public MessageCommand(MessageManager messageManager) {
+    this.messageManager = messageManager;
+  }
+
+
   @Default
   @CommandCompletion("@allPlayers @nothing")
   public void onMessage(Player sender, OfflinePlayer receiver, String message) {
@@ -18,6 +25,6 @@ public class MessageCommand extends BaseCommand {
       sender.sendMessage("&c" + receiver.getName() + " is not online.");
       return;
     }
-    MessageManager.getInstance().sendMessage(sender, receiver.getPlayer(), message);
+    messageManager.sendMessage(sender, receiver.getPlayer(), message);
   }
 }

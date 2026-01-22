@@ -1,27 +1,15 @@
 package me.mortaldev.crusaders.modules.template;
 
-import java.io.File;
 import me.mortaldev.crudapi.CRUD;
 import me.mortaldev.crudapi.CRUDAdapters;
 import me.mortaldev.crudapi.handlers.Jackson;
-import me.mortaldev.crusaders.Main;
 
 public class TemplateCRUD extends CRUD<Template> {
+  private final String storagePath;
 
-  private static final String PATH =
-      Main.getInstance().getDataFolder() + File.separator + "templates" + File.separator;
-  private static final CRUDAdapters ADAPTERS = new CRUDAdapters();
-
-  private static class Singleton {
-    private static final TemplateCRUD INSTANCE = new TemplateCRUD();
-  }
-
-  public static TemplateCRUD getInstance() {
-    return Singleton.INSTANCE;
-  }
-
-  private TemplateCRUD() {
-    super(Jackson.getInstance());
+  public TemplateCRUD(String storagePath, Jackson handler) {
+    super(handler);
+    this.storagePath = storagePath;
   }
 
   @Override
@@ -31,11 +19,11 @@ public class TemplateCRUD extends CRUD<Template> {
 
   @Override
   public CRUDAdapters getCRUDAdapters() {
-    return ADAPTERS;
+    return new CRUDAdapters();
   }
 
   @Override
   public String getPath() {
-    return PATH;
+    return storagePath;
   }
 }

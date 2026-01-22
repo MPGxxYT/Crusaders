@@ -20,8 +20,9 @@ import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.inventory.ItemStack;
 
 public class ClassesMenu extends BasicMenu<Classes> {
+
   public ClassesMenu(MenuData menuData) {
-    super(menuData, ClassesManager.getInstance().getSet());
+    super(menuData, Main.getInstance().getServices().require(ClassesManager.class).getSet());
   }
 
   @Override
@@ -43,18 +44,8 @@ public class ClassesMenu extends BasicMenu<Classes> {
   }
 
   @Override
-  public boolean hasCreateButton() {
-    return false;
-  }
-
-  @Override
   public Runnable createNewData(String textEntry, InventoryClickEvent event, MenuData menuData) {
     return null;
-  }
-
-  @Override
-  public boolean isDuplicate(String id) {
-    return false;
   }
 
   @Override
@@ -64,7 +55,7 @@ public class ClassesMenu extends BasicMenu<Classes> {
 
   @Override
   public ItemStack getDataButtonDisplayStack(Classes data, Player player) {
-    return ClassesManager.getInstance().getItemStack(data);
+    return Main.getInstance().getServices().require(ClassesManager.class).getItemStack(data);
   }
 
   @Override
@@ -76,11 +67,6 @@ public class ClassesMenu extends BasicMenu<Classes> {
       }
       GUIManager.getInstance().openGUI(new ClassesManageMenu(menuData, data), player);
     };
-  }
-
-  @Override
-  public Sound getDenySound() {
-    return Sound.BLOCK_NOTE_BLOCK_BASS;
   }
 
   @Override

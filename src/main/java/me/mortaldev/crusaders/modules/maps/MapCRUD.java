@@ -6,19 +6,11 @@ import me.mortaldev.crudapi.handlers.Jackson;
 import me.mortaldev.crusaders.Main;
 
 public class MapCRUD extends CRUD<Map> {
+  private final String storagePath;
 
-  private static final String PATH = Main.getInstance().getDataFolder() + "/maps/";
-
-  private static class Singleton {
-    private static final MapCRUD INSTANCE = new MapCRUD();
-  }
-
-  public static MapCRUD getInstance() {
-    return Singleton.INSTANCE;
-  }
-
-  private MapCRUD() {
-    super(Jackson.getInstance());
+  public MapCRUD(String storagePath, Jackson handler) {
+    super(handler);
+    this.storagePath = storagePath;
   }
 
   @Override
@@ -33,6 +25,6 @@ public class MapCRUD extends CRUD<Map> {
 
   @Override
   public String getPath() {
-    return PATH;
+    return storagePath;
   }
 }

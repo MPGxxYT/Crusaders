@@ -1,13 +1,11 @@
 package me.mortaldev.crusaders.listeners;
 
-import me.mortaldev.crusaders.modules.lobby.Lobby;
 import me.mortaldev.crusaders.modules.lobby.LobbyManager;
 import me.mortaldev.crusaders.modules.lobby.LobbyStatus;
 import me.mortaldev.crusaders.modules.match.core.Match;
 import me.mortaldev.crusaders.modules.match.core.MatchPhase;
 import me.mortaldev.crusaders.modules.match.ctf.CTFMatch;
-import me.mortaldev.crusaders.modules.match.ctf.CTFPVPPhase;
-import me.mortaldev.crusaders.modules.match.ctf.CTFTeam;
+import me.mortaldev.crusaders.modules.match.BaseTeams;
 import me.mortaldev.crusaders.modules.match.components.TeamComponent;
 import me.mortaldev.crusaders.modules.rejoin.RejoinManager;
 import me.mortaldev.crusaders.modules.spectator.SpectatorManager;
@@ -20,6 +18,16 @@ import org.bukkit.event.player.PlayerChangedWorldEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 
 public class LobbyListener implements Listener {
+  
+  private final LobbyManager lobbyManager;
+  private final RejoinManager rejoinManager;
+  private final SpectatorManager spectatorManager;
+
+  public LobbyListener(LobbyManager lobbyManager, RejoinManager rejoinManager, SpectatorManager spectatorManager) {
+    this.lobbyManager = lobbyManager;
+    this.rejoinManager = rejoinManager;
+    this.spectatorManager = spectatorManager;
+  }
 
   /**
    * Handles players joining and leaving lobbies when they change worlds. - If a player leaves a
@@ -35,7 +43,7 @@ public class LobbyListener implements Listener {
     World toWorld = player.getWorld();
 
     // Find the lobby associated with the world the player is leaving.
-    LobbyManager.getInstance()
+    lobbyManager
         .getLobbyByWorld(fromWorld)
         .ifPresent(
             lobby -> {
@@ -45,14 +53,14 @@ public class LobbyListener implements Listener {
                   && !lobby.getMatch().isEnded()) {
 
                 // Get player's team if in a CTF match
-                CTFTeam team = null;
+                BaseTeams team = null;
                 if (lobby.getMatch() instanceof CTFMatch ctfMatch) {
-                  TeamComponent<CTFTeam, ?> teamComponent = ctfMatch.getTeamComponent();
+                  TeamComponent<BaseTeams, ?> teamComponent = ctfMatch.getTeamComponent();
                   team = teamComponent.getPlayerTeam(player);
                 }
 
                 // Track leaving for rejoin (whether they're disconnecting or going to spawn)
-                RejoinManager.getInstance().trackDisconnect(player, lobby, team);
+                rejoinManager.trackDisconnect(player, lobby, team);
               }
 
               // Remove player from lobby
@@ -60,7 +68,7 @@ public class LobbyListener implements Listener {
             });
 
     // Find the lobby associated with the world the player is entering.
-    LobbyManager.getInstance()
+    lobbyManager
         .getLobbyByWorld(toWorld)
         .ifPresent(
             lobby -> {
@@ -88,7 +96,7 @@ public class LobbyListener implements Listener {
                 // Player is not part of the match - check if match is active
                 if (lobby.getStatus() == LobbyStatus.ACTIVE && match != null && !match.isEnded()) {
                   // Start spectating as NON_PARTICIPANT
-                  SpectatorManager.getInstance().spectateAsNonParticipant(player, match);
+                  spectatorManager.spectateAsNonParticipant(player, match);
                   player.sendMessage(
                       TextUtil.format(
                           "&7You are now spectating this match. &eF &7for player menu, &7Shift &7to switch players."));
@@ -123,8 +131,8 @@ public class LobbyListener implements Listener {
     // For CTF matches, check if player has a team
     if (match instanceof CTFMatch ctfMatch) {
       @SuppressWarnings("unchecked")
-      TeamComponent<CTFTeam, ?> teamComponent =
-          (TeamComponent<CTFTeam, ?>) ctfMatch.getContext().getComponent("team").orElse(null);
+      TeamComponent<BaseTeams, ?> teamComponent =
+          (TeamComponent<BaseTeams, ?>) ctfMatch.getContext().getComponent("team").orElse(null);
       if (teamComponent != null) {
         return teamComponent.getPlayerTeam(player) != null;
       }
@@ -148,7 +156,7 @@ public class LobbyListener implements Listener {
     World world = player.getWorld();
 
     // Find the lobby associated with the world the player was in
-    LobbyManager.getInstance()
+    lobbyManager
         .getLobbyByWorld(world)
         .ifPresent(
             lobby -> {
@@ -158,14 +166,14 @@ public class LobbyListener implements Listener {
                   && !lobby.getMatch().isEnded()) {
 
                 // Get player's team if in a CTF match
-                CTFTeam team = null;
+                BaseTeams team = null;
                 if (lobby.getMatch() instanceof CTFMatch ctfMatch) {
-                  TeamComponent<CTFTeam, ?> teamComponent = ctfMatch.getTeamComponent();
+                  TeamComponent<BaseTeams, ?> teamComponent = ctfMatch.getTeamComponent();
                   team = teamComponent.getPlayerTeam(player);
                 }
 
                 // Track disconnect for rejoin
-                RejoinManager.getInstance().trackDisconnect(player, lobby, team);
+                rejoinManager.trackDisconnect(player, lobby, team);
               }
 
               // Remove player from lobby

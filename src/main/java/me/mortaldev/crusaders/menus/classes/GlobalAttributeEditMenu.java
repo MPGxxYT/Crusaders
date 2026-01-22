@@ -125,11 +125,12 @@ public class GlobalAttributeEditMenu extends InventoryGUI {
         .consumer(
             event -> {
               Player player = (Player) event.getWhoClicked();
+              ClassesManager classesManager = Main.getInstance().getServices().require(ClassesManager.class);
 
               if (event.isRightClick()) {
                 // Remove attribute
                 classes.getGlobalAttributes().remove(attr);
-                ClassesManager.getInstance().update(classes);
+                classesManager.update(classes);
                 GUIManager.getInstance()
                     .openGUI(new GlobalAttributeEditMenu(menuData, classes), player);
               } else if (event.isLeftClick()) {
@@ -163,7 +164,7 @@ public class GlobalAttributeEditMenu extends InventoryGUI {
                                     player.getLocation(), Sound.BLOCK_NOTE_BLOCK_BASS, 1, 1);
                               } else {
                                 classes.getGlobalAttributes().set(attr, value);
-                                ClassesManager.getInstance().update(classes);
+                                classesManager.update(classes);
                               }
                             } catch (NumberFormatException e) {
                               player.sendMessage(TextUtil.format("&cPlease enter a valid number."));

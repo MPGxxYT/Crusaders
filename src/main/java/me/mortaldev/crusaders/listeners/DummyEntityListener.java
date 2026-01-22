@@ -18,6 +18,12 @@ import org.bukkit.event.player.PlayerInteractAtEntityEvent;
  */
 public class DummyEntityListener implements Listener {
 
+  private final DummyEntityManager manager;
+
+  public DummyEntityListener(DummyEntityManager dummyEntityManager) {
+    this.manager = dummyEntityManager;
+  }
+
   /**
    * Handles right-click interaction with dummy entities to open the edit menu.
    */
@@ -29,7 +35,6 @@ public class DummyEntityListener implements Listener {
       return;
     }
 
-    DummyEntityManager manager = DummyEntityManager.getInstance();
     manager.getByEntity(entity).ifPresent(dummy -> {
       event.setCancelled(true);
       Player player = event.getPlayer();
@@ -49,7 +54,6 @@ public class DummyEntityListener implements Listener {
       return;
     }
 
-    DummyEntityManager manager = DummyEntityManager.getInstance();
     manager.getByEntity(entity).ifPresent(dummy -> {
       // Get base damage from the event - this includes critical hits
       double baseDamage = event.getDamage();

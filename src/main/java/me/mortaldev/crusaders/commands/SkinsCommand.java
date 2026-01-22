@@ -20,6 +20,14 @@ import org.bukkit.entity.Player;
 
 @CommandAlias("skins")
 public class SkinsCommand extends BaseCommand {
+  
+  private final SkinRegistry skinRegistry;
+  private final ProfileManager profileManager;
+
+  public SkinsCommand(SkinRegistry skinRegistry, ProfileManager profileManager) {
+    this.skinRegistry = skinRegistry;
+    this.profileManager = profileManager;
+  }
 
   @Default
   public void openSkins(Player player) {
@@ -28,14 +36,14 @@ public class SkinsCommand extends BaseCommand {
 
   @Subcommand("give")
   public void giveSkin(Player player, String skinId) {
-    Skin skin = SkinRegistry.getInstance().get(skinId);
+    Skin skin = skinRegistry.get(skinId);
     if (skin == null) {
       player.sendMessage(TextUtil.format("&cSkin '" + skinId + "' not found."));
-      player.sendMessage(TextUtil.format("&7Available skins: " + String.join(", ", SkinRegistry.getInstance().getAllIds())));
+      player.sendMessage(TextUtil.format("&7Available skins: " + String.join(", ", skinRegistry.getAllIds())));
       return;
     }
 
-    Profile profile = ProfileManager.getInstance().getByIDCreate(player.getUniqueId().toString());
+    Profile profile = profileManager.getByIDCreate(player.getUniqueId().toString());
     if (profile == null) {
       player.sendMessage(TextUtil.format("&cProfile not found."));
       return;
@@ -48,7 +56,7 @@ public class SkinsCommand extends BaseCommand {
     }
 
     skinData.addSkin(skinId);
-    ProfileManager.getInstance().update(profile);
+    profileManager.update(profile);
     player.sendMessage(TextUtil.format("&aYou received the &f" + skin.getDisplayName() + " &askin!"));
   }
 
@@ -56,7 +64,7 @@ public class SkinsCommand extends BaseCommand {
   public void listSkins(Player player) {
     player.sendMessage(TextUtil.format("&3Available Skins:"));
     for (GearType type : GearType.values()) {
-      var skins = SkinRegistry.getInstance().getByType(type);
+      var skins = skinRegistry.getByType(type);
       if (!skins.isEmpty()) {
         StringBuilder sb = new StringBuilder();
         sb.append("&7").append(type.getDisplayName()).append(": ");
@@ -71,7 +79,7 @@ public class SkinsCommand extends BaseCommand {
 
   @Subcommand("owned")
   public void ownedSkins(Player player) {
-    Profile profile = ProfileManager.getInstance().getByIDCreate(player.getUniqueId().toString());
+    Profile profile = profileManager.getByIDCreate(player.getUniqueId().toString());
     if (profile == null) {
       player.sendMessage(TextUtil.format("&cProfile not found."));
       return;
@@ -98,7 +106,7 @@ public class SkinsCommand extends BaseCommand {
   @Subcommand("register")
   @CommandPermission("crusaders.admin")
   public void registerSkin(Player player, String id, GearType gearType, String customStackId) {
-    if (SkinRegistry.getInstance().exists(id)) {
+    if (skinRegistry.exists(id)) {
       player.sendMessage(TextUtil.format("&cSkin '" + id + "' is already registered."));
       return;
     }
@@ -108,7 +116,7 @@ public class SkinsCommand extends BaseCommand {
     displayName = displayName.substring(0, 1).toUpperCase() + displayName.substring(1);
 
     Skin skin = new Skin(id, displayName, gearType, customStackId);
-    SkinRegistry.getInstance().register(skin);
+    skinRegistry.register(skin);
 
     player.sendMessage(TextUtil.format("&aRegistered skin '&f" + id + "&a' (" + gearType.getDisplayName() + ")"));
     player.sendMessage(TextUtil.format("&7CustomStack ID: &f" + customStackId));
@@ -117,13 +125,13 @@ public class SkinsCommand extends BaseCommand {
   @Subcommand("unregister")
   @CommandPermission("crusaders.admin")
   public void unregisterSkin(Player player, String id) {
-    if (!SkinRegistry.getInstance().exists(id)) {
+    if (!skinRegistry.exists(id)) {
       player.sendMessage(TextUtil.format("&cSkin '" + id + "' is not registered."));
-      player.sendMessage(TextUtil.format("&7Available skins: " + String.join(", ", SkinRegistry.getInstance().getAllIds())));
+      player.sendMessage(TextUtil.format("&7Available skins: " + String.join(", ", skinRegistry.getAllIds())));
       return;
     }
 
-    SkinRegistry.getInstance().unregister(id);
+    skinRegistry.unregister(id);
     player.sendMessage(TextUtil.format("&aUnregistered skin '&f" + id + "&a'."));
   }
 

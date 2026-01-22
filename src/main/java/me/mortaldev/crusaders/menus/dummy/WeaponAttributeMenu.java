@@ -293,7 +293,7 @@ public class WeaponAttributeMenu extends InventoryGUI {
     GearSlot tempSlot = GearSlot.create("temp_weapon", GearType.SWORD);
 
     // Build a new item using GearBuilder - this will create it from GearType's base material
-    ItemStack template = GearBuilder.build(tempSlot);
+    ItemStack template = Main.getInstance().getServices().gearBuilder().build(tempSlot);
 
     // Copy the attribute component data from the template to our item
     // This preserves the item's material while applying GearBuilder's attributes

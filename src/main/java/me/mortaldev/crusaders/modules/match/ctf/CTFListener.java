@@ -8,6 +8,7 @@ import me.mortaldev.crusaders.Main;
 import me.mortaldev.crusaders.configs.wrappers.CTFWrapper;
 import me.mortaldev.crusaders.modules.lobby.Lobby;
 import me.mortaldev.crusaders.modules.lobby.LobbyManager;
+import me.mortaldev.crusaders.modules.match.BaseTeams;
 import me.mortaldev.crusaders.modules.match.MatchListener;
 import me.mortaldev.crusaders.modules.match.components.*;
 import me.mortaldev.crusaders.modules.match.components.flag.FlagComponent;
@@ -39,8 +40,15 @@ import org.bukkit.potion.PotionEffectType;
 public class CTFListener implements Listener {
 
   // Track last block interaction to prevent accidental flag placement
+  private final SpectatorManager spectatorManager;
+  private final LobbyManager lobbyManager;
   private final Map<UUID, Long> lastBlockInteraction = new HashMap<>();
   private static final long BLOCK_INTERACTION_COOLDOWN = 250; // milliseconds
+
+  public CTFListener(SpectatorManager spectatorManager, LobbyManager lobbyManager) {
+    this.spectatorManager = spectatorManager;
+    this.lobbyManager = lobbyManager;
+  }
 
   // ========== Flag Interaction ==========
 
@@ -60,7 +68,7 @@ public class CTFListener implements Listener {
     if (phase == null) {
       return;
     }
-    if (SpectatorManager.getInstance().isSpectating(player)) {
+    if (spectatorManager.isSpectating(player)) {
       event.setCancelled(true);
       return;
     }
@@ -79,27 +87,27 @@ public class CTFListener implements Listener {
       return;
     }
 
-    FlagComponent<CTFTeam, CTFContext> flagComp = match.getFlagComponent();
-    TeamComponent<CTFTeam, CTFContext> teamComp = match.getTeamComponent();
-    CTFTeam playerTeam = teamComp.getPlayerTeam(player);
+    FlagComponent<BaseTeams, CTFContext> flagComp = match.getFlagComponent();
+    TeamComponent<BaseTeams, CTFContext> teamComp = match.getTeamComponent();
+    BaseTeams playerTeam = teamComp.getPlayerTeam(player);
 
     // Handle flag pickup
     if (blockType == Material.BLUE_BANNER) {
-      if (playerTeam == CTFTeam.BLUE) {
+      if (playerTeam == BaseTeams.BLUE) {
         // Friendlies can't click their own flag - they must sneak to return it
         return;
       } else {
         // Pick up enemy flag
-        flagComp.pickupFlag(player, CTFTeam.BLUE);
+        flagComp.pickupFlag(player, BaseTeams.BLUE);
         clickedBlock.setType(Material.AIR);
       }
     } else if (blockType == Material.RED_BANNER) {
-      if (playerTeam == CTFTeam.RED) {
+      if (playerTeam == BaseTeams.RED) {
         // Friendlies can't click their own flag - they must sneak to return it
         return;
       } else {
         // Pick up enemy flag
-        flagComp.pickupFlag(player, CTFTeam.RED);
+        flagComp.pickupFlag(player, BaseTeams.RED);
         clickedBlock.setType(Material.AIR);
       }
     } else {
@@ -121,7 +129,7 @@ public class CTFListener implements Listener {
   }
 
   private void handleFlagReturn(
-      Player player, CTFTeam team, Location flagLoc, FlagComponent<CTFTeam, CTFContext> flagComp) {
+      Player player, BaseTeams team, Location flagLoc, FlagComponent<BaseTeams, CTFContext> flagComp) {
     // Check if flag is dropped at this location
     if (flagComp.getFlagStatus(team) == FlagComponent.FlagStatus.DROPPED) {
       Location droppedLoc = flagComp.getDroppedFlagLocation(team);
@@ -141,11 +149,11 @@ public class CTFListener implements Listener {
       Block clickedBlock,
       BlockFace blockFace,
       CTFMatch match,
-      FlagComponent<CTFTeam, CTFContext> flagComp) {
+      FlagComponent<BaseTeams, CTFContext> flagComp) {
 
     // Check if player is holding a flag
-    Optional<CTFTeam> heldFlag = Optional.empty();
-    for (CTFTeam team : CTFTeam.values()) {
+    Optional<BaseTeams> heldFlag = Optional.empty();
+    for (BaseTeams team : BaseTeams.values()) {
       if (flagComp.getFlagHolder(team).isPresent()) {
         heldFlag = Optional.of(team);
         break;
@@ -185,7 +193,7 @@ public class CTFListener implements Listener {
     }
 
     // Check if player is spectating
-    if (SpectatorManager.getInstance().isSpectating(player)) {
+    if (spectatorManager.isSpectating(player)) {
       event.setCancelled(true);
       return;
     }
@@ -223,7 +231,7 @@ public class CTFListener implements Listener {
     }
 
     // Cancel damage to spectators
-    if (SpectatorManager.getInstance().isSpectating(victim)) {
+    if (spectatorManager.isSpectating(victim)) {
       event.setCancelled(true);
     }
   }
@@ -245,7 +253,7 @@ public class CTFListener implements Listener {
     }
 
     // Cancel damage to/from spectators
-    if (SpectatorManager.getInstance().isSpectating(victim)) {
+    if (spectatorManager.isSpectating(victim)) {
       event.setCancelled(true);
       return;
     }
@@ -261,16 +269,16 @@ public class CTFListener implements Listener {
     }
 
     // Check if attacker is spectating
-    if (attacker != null && SpectatorManager.getInstance().isSpectating(attacker)) {
+    if (attacker != null && spectatorManager.isSpectating(attacker)) {
       event.setCancelled(true);
       return;
     }
 
     // Prevent friendly fire
     if (attacker != null && !CTFWrapper.Game.allowFriendlyFire()) {
-      TeamComponent<CTFTeam, CTFContext> teamComponent = match.getTeamComponent();
-      CTFTeam attackerTeam = teamComponent.getPlayerTeam(attacker);
-      CTFTeam victimTeam = teamComponent.getPlayerTeam(victim);
+      TeamComponent<BaseTeams, CTFContext> teamComponent = match.getTeamComponent();
+      BaseTeams attackerTeam = teamComponent.getPlayerTeam(attacker);
+      BaseTeams victimTeam = teamComponent.getPlayerTeam(victim);
 
       if (attackerTeam != null && attackerTeam == victimTeam) {
         event.setCancelled(true);
@@ -304,12 +312,12 @@ public class CTFListener implements Listener {
       return;
     }
 
-    FlagComponent<CTFTeam, CTFContext> flagComp = match.getFlagComponent();
+    FlagComponent<BaseTeams, CTFContext> flagComp = match.getFlagComponent();
 
     // Check if player is carrying a flag
     boolean carryingFlag = false;
-    CTFTeam carriedFlagTeam = null;
-    for (CTFTeam team : CTFTeam.values()) {
+    BaseTeams carriedFlagTeam = null;
+    for (BaseTeams team : BaseTeams.values()) {
       if (flagComp.getFlagHolder(team).isPresent()
           && flagComp.getFlagHolder(team).get().equals(player)) {
         carryingFlag = true;
@@ -323,7 +331,7 @@ public class CTFListener implements Listener {
     }
 
     // Schedule flag display update for next tick to ensure potion effect is applied
-    CTFTeam finalCarriedFlagTeam = carriedFlagTeam;
+    BaseTeams finalCarriedFlagTeam = carriedFlagTeam;
     Bukkit.getScheduler()
         .scheduleSyncDelayedTask(
             Main.getInstance(),
@@ -339,7 +347,7 @@ public class CTFListener implements Listener {
   @EventHandler
   public void onPlayerDeath(PlayerDeathEvent event) {
     Player player = event.getEntity();
-    Lobby lobby = LobbyManager.getInstance().getLobbyByPlayer(player);
+    Lobby lobby = lobbyManager.getLobbyByPlayer(player);
     CTFMatch match = getCTFMatch(player);
     if (match == null) {
       return;
@@ -374,8 +382,8 @@ public class CTFListener implements Listener {
     // if no attacker or assist, they died from natural causes
     Player killer = match.getDamageComponent().getKiller(player);
     Player assist = match.getDamageComponent().getAssist(player);
-    CTFTeam killerTeam = match.getTeamComponent().getPlayerTeam(killer);
-    CTFTeam victimTeam = match.getTeamComponent().getPlayerTeam(player);
+    BaseTeams killerTeam = match.getTeamComponent().getPlayerTeam(killer);
+    BaseTeams victimTeam = match.getTeamComponent().getPlayerTeam(player);
 
     // Record stats
     MatchStatsComponent<CTFContext> statsComponent = match.getMatchStatsComponent();
@@ -439,15 +447,15 @@ public class CTFListener implements Listener {
 
     if (match.getCurrentPhase() instanceof CTFPVPPhase) {
       // Calculate respawn time using SpawnComponent (includes dynamic scaling)
-      SpawnComponent<CTFTeam, CTFContext> spawnComponent = match.getSpawnComponent();
+      SpawnComponent<BaseTeams, CTFContext> spawnComponent = match.getSpawnComponent();
       int respawnTimeSeconds = spawnComponent.calculateRespawnDelay();
       int respawnTimeTicks = respawnTimeSeconds * 20; // Convert to ticks
 
       // Get player's team for spectator restrictions
-      CTFTeam playerTeam = match.getTeamComponent().getPlayerTeam(player);
+      BaseTeams playerTeam = match.getTeamComponent().getPlayerTeam(player);
 
       // Start spectator mode as DEAD_PLAYER (restricted to teammates)
-      SpectatorManager.getInstance()
+      spectatorManager
           .spectateAsDeadPlayer(player, match, playerTeam, respawnTimeSeconds);
 
       // Teleport to spawn location
@@ -465,7 +473,7 @@ public class CTFListener implements Listener {
                         Main.getInstance(),
                         () -> {
                           match.getDamageComponent().clearDamage(player);
-                          SpectatorManager.getInstance().stopSpectating(player);
+                          spectatorManager.stopSpectating(player);
                           match.getSpawnComponent().respawnPlayer(player);
                         },
                         1);
@@ -477,7 +485,7 @@ public class CTFListener implements Listener {
   // ========== Helper Methods ==========
 
   private CTFMatch getCTFMatch(Player player) {
-    Lobby lobby = LobbyManager.getInstance().getLobbyByPlayer(player);
+    Lobby lobby = lobbyManager.getLobbyByPlayer(player);
     if (lobby == null || !(lobby.getMatch() instanceof CTFMatch)) {
       return null;
     }

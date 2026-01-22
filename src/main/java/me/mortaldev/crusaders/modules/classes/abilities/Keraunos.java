@@ -14,7 +14,7 @@ import me.mortaldev.crusaders.modules.lobby.LobbyManager;
 import me.mortaldev.crusaders.modules.match.components.TeamComponent;
 import me.mortaldev.crusaders.modules.match.ctf.CTFContext;
 import me.mortaldev.crusaders.modules.match.ctf.CTFMatch;
-import me.mortaldev.crusaders.modules.match.ctf.CTFTeam;
+import me.mortaldev.crusaders.modules.match.BaseTeams;
 import me.mortaldev.crusaders.utils.TextUtil;
 import org.bukkit.*;
 import org.bukkit.block.data.BlockData;
@@ -124,7 +124,7 @@ public class Keraunos extends Ability implements Listen {
     }
 
     Player player = event.getPlayer();
-    Lobby lobby = LobbyManager.getInstance().getLobbyByPlayer(player);
+    Lobby lobby = Main.getInstance().getServices().lobbyManager().getLobbyByPlayer(player);
     if (lobby == null) {
       return;
     }
@@ -349,10 +349,10 @@ public class Keraunos extends Ability implements Listen {
     double tolerance = 0.7; // How close to the ring radius they need to be
 
     // Get caster's lobby and team for friendly fire check
-    Lobby lobby = LobbyManager.getInstance().getLobbyByPlayer(caster);
-    CTFTeam casterTeam = null;
+    Lobby lobby = Main.getInstance().getServices().lobbyManager().getLobbyByPlayer(caster);
+    BaseTeams casterTeam = null;
     if (lobby != null && lobby.getMatch() instanceof CTFMatch ctfMatch) {
-      TeamComponent<CTFTeam, CTFContext> teamComponent = ctfMatch.getTeamComponent();
+      TeamComponent<BaseTeams, CTFContext> teamComponent = ctfMatch.getTeamComponent();
       casterTeam = teamComponent.getPlayerTeam(caster);
     }
 
@@ -375,8 +375,8 @@ public class Keraunos extends Ability implements Listen {
 
       // Check for friendly fire - skip teammates
       if (casterTeam != null && lobby.getMatch() instanceof CTFMatch ctfMatch) {
-        TeamComponent<CTFTeam, CTFContext> teamComponent = ctfMatch.getTeamComponent();
-        CTFTeam targetTeam = teamComponent.getPlayerTeam(target);
+        TeamComponent<BaseTeams, CTFContext> teamComponent = ctfMatch.getTeamComponent();
+        BaseTeams targetTeam = teamComponent.getPlayerTeam(target);
 
         if (targetTeam != null && targetTeam == casterTeam) {
           continue; // Skip teammates

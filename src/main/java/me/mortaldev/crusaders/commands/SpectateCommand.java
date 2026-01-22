@@ -29,6 +29,14 @@ import org.bukkit.entity.Player;
  */
 @CommandAlias("spectate||spec")
 public class SpectateCommand extends BaseCommand {
+  
+  private final LobbyManager lobbyManager;
+  private final SpectatorManager spectatorManager;
+
+  public SpectateCommand(LobbyManager lobbyManager, SpectatorManager spectatorManager) {
+    this.lobbyManager = lobbyManager;
+    this.spectatorManager = spectatorManager;
+  }
 
   /**
    * Spectate a specific player.
@@ -42,14 +50,14 @@ public class SpectateCommand extends BaseCommand {
       spectator.sendMessage(TextUtil.format("&cThat player is not online."));
       return;
     }
-    Lobby specLobby = LobbyManager.getInstance().getLobbyByPlayer(spectator);
+    Lobby specLobby = lobbyManager.getLobbyByPlayer(spectator);
     if (specLobby != null) {
       spectator.sendMessage(TextUtil.format("&cYou cannot spectate a match you are already a part of."));
       return;
     }
 
     Player targetPlayer = offlinePlayer.getPlayer();
-    Lobby lobby = LobbyManager.getInstance().getLobbyByPlayer(targetPlayer);
+    Lobby lobby = lobbyManager.getLobbyByPlayer(targetPlayer);
 
     if (lobby == null || lobby.getMatch() == null) {
       spectator.sendMessage(TextUtil.format("&cThat player is not currently in a match."));
@@ -60,14 +68,14 @@ public class SpectateCommand extends BaseCommand {
 
     // Check if spectator is already in this match as a participant
     if (lobby.getPlayers().contains(spectator)
-        && !SpectatorManager.getInstance().isSpectating(spectator)) {
+        && !spectatorManager.isSpectating(spectator)) {
       spectator.sendMessage(TextUtil.format("&cYou are already in this match!"));
       return;
     }
 
 
     spectator.closeInventory();
-    SpectatorManager.getInstance().spectateAsExternal(spectator, targetPlayer, 10);
+    spectatorManager.spectateAsExternal(spectator, targetPlayer, 10);
   }
 
   /**
@@ -87,18 +95,18 @@ public class SpectateCommand extends BaseCommand {
    */
   @Subcommand("stop")
   public void onStop(Player player) {
-    if (!SpectatorManager.getInstance().isSpectating(player)) {
+    if (!spectatorManager.isSpectating(player)) {
       player.sendMessage(TextUtil.format("&cYou are not spectating."));
       return;
     }
 
-    var session = SpectatorManager.getInstance().getSession(player);
+    var session = spectatorManager.getSession(player);
     if (session != null && !session.canLeaveEarly()) {
       player.sendMessage(TextUtil.format("&cYou must wait until you respawn!"));
       return;
     }
 
-    SpectatorManager.getInstance().stopSpectating(player);
+    spectatorManager.stopSpectating(player);
     player.sendMessage(TextUtil.format("&7Stopped spectating."));
   }
 }

@@ -9,7 +9,7 @@ import me.mortaldev.crusaders.modules.lobby.LobbyStatus;
 import me.mortaldev.crusaders.modules.match.components.TeamComponent;
 import me.mortaldev.crusaders.modules.match.ctf.CTFContext;
 import me.mortaldev.crusaders.modules.match.ctf.CTFMatch;
-import me.mortaldev.crusaders.modules.match.ctf.CTFTeam;
+import me.mortaldev.crusaders.modules.match.BaseTeams;
 import org.bukkit.GameMode;
 import org.bukkit.Material;
 import org.bukkit.Tag;
@@ -28,6 +28,7 @@ import java.util.HashSet;
 import java.util.Set;
 
 public class GlobalListener implements Listener {
+  private final LobbyManager lobbyManager;
   public static final String IDEAS_WORLD_NAME = "ideas";
   public static final Set<Material> BLACKLISTED_INTERACTION_BLOCKS =
       new HashSet<>() {
@@ -35,6 +36,10 @@ public class GlobalListener implements Listener {
           addAll(Tag.TRAPDOORS.getValues());
         }
       };
+
+  public GlobalListener(LobbyManager lobbyManager) {
+    this.lobbyManager = lobbyManager;
+  }
 
   @EventHandler
   public void onFireSpread(BlockIgniteEvent event) {
@@ -86,10 +91,7 @@ public class GlobalListener implements Listener {
     EntityRegainHealthEvent.RegainReason regainReason = event.getRegainReason();
 
     switch (regainReason) {
-      case SATIATED:
-        event.setCancelled(true);
-        break;
-      case REGEN:
+      case SATIATED, REGEN:
         event.setCancelled(true);
         break;
     }
@@ -145,7 +147,7 @@ public class GlobalListener implements Listener {
       if (event.getPlayer().getGameMode() == GameMode.CREATIVE) {
         return;
       }
-      Lobby lobby = LobbyManager.getInstance().getLobbyByPlayer(event.getPlayer());
+      Lobby lobby = lobbyManager.getLobbyByPlayer(event.getPlayer());
       if (lobby == null || lobby.getStatus() != LobbyStatus.ACTIVE) {
         event.setCancelled(true);
       }
@@ -169,7 +171,7 @@ public class GlobalListener implements Listener {
         return;
       }
 
-      Lobby lobby = LobbyManager.getInstance().getLobbyByPlayer(victim);
+      Lobby lobby = lobbyManager.getLobbyByPlayer(victim);
 
       if (lobby == null
           || lobby.getStatus() != LobbyStatus.ACTIVE
@@ -194,7 +196,7 @@ public class GlobalListener implements Listener {
         return;
       }
 
-      Lobby lobby = LobbyManager.getInstance().getLobbyByPlayer(victim);
+      Lobby lobby = lobbyManager.getLobbyByPlayer(victim);
       if (lobby == null) {
         return;
       }
@@ -205,7 +207,7 @@ public class GlobalListener implements Listener {
 
       // Prevent friendly fire
       if (lobby.getMatch() instanceof CTFMatch ctfMatch) {
-        TeamComponent<CTFTeam, CTFContext> teamComponent = ctfMatch.getTeamComponent();
+        TeamComponent<BaseTeams, CTFContext> teamComponent = ctfMatch.getTeamComponent();
         if (teamComponent.getPlayerTeam(attacker) == teamComponent.getPlayerTeam(victim)) {
           event.setCancelled(true);
         }
@@ -224,7 +226,7 @@ public class GlobalListener implements Listener {
       if (event.getPlayer().getGameMode() == GameMode.CREATIVE) {
         return;
       }
-      Lobby lobby = LobbyManager.getInstance().getLobbyByPlayer(event.getPlayer());
+      Lobby lobby = lobbyManager.getLobbyByPlayer(event.getPlayer());
       if (lobby == null || lobby.getStatus() != LobbyStatus.ACTIVE) {
         event.setCancelled(true);
       }
@@ -241,7 +243,7 @@ public class GlobalListener implements Listener {
       if (event.getPlayer().getGameMode() == GameMode.CREATIVE) {
         return;
       }
-      Lobby lobby = LobbyManager.getInstance().getLobbyByPlayer(event.getPlayer());
+      Lobby lobby = lobbyManager.getLobbyByPlayer(event.getPlayer());
       if (lobby == null || lobby.getStatus() != LobbyStatus.ACTIVE) {
         event.setCancelled(true);
         event.setDropItems(true);
@@ -261,7 +263,7 @@ public class GlobalListener implements Listener {
       if (event.getPlayer().getWorld().getName().equalsIgnoreCase(IDEAS_WORLD_NAME)) {
         return;
       }
-      Lobby lobby = LobbyManager.getInstance().getLobbyByPlayer(event.getPlayer());
+      Lobby lobby = lobbyManager.getLobbyByPlayer(event.getPlayer());
       if (lobby == null
           || lobby.getStatus() != LobbyStatus.ACTIVE
           || lobby.getMatch() == null

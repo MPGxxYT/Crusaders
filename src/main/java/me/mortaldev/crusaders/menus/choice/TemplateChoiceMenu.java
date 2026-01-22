@@ -3,6 +3,8 @@ package me.mortaldev.crusaders.menus.choice;
 import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
+
+import me.mortaldev.crusaders.Main;
 import me.mortaldev.crusaders.menus.basicmenu.*;
 import me.mortaldev.crusaders.modules.template.Template;
 import me.mortaldev.crusaders.modules.template.TemplateManager;
@@ -21,7 +23,7 @@ public class TemplateChoiceMenu extends BasicMenu<Template> {
       Consumer<Template> templateConsumer, Template currentTemplate, MenuData menuData) {
     super(
         menuData,
-        TemplateManager.getInstance().getSet(),
+        Main.getInstance().getServices().require(TemplateManager.class).getSet(),
         MenuConfig.disabledConfig().toBuilder()
             .enableBack(true)
             .enableSearch(true)

@@ -2,35 +2,23 @@ package me.mortaldev.crusaders.modules.lobby;
 
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.Executors;
-import java.util.concurrent.ScheduledExecutorService;
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
 import me.mortaldev.crudapi.CRUD;
 import me.mortaldev.crusaders.Main;
-import me.mortaldev.crusaders.configs.wrappers.MainWrapper;
 import me.mortaldev.crusaders.configs.wrappers.SidebarWrapper;
-import me.mortaldev.crusaders.menus.classes.ClassSelectionMenu;
-import me.mortaldev.crusaders.menus.ultimates.UltimateSelectionMenu;
 import me.mortaldev.crusaders.modules.Gamemode;
-import me.mortaldev.crusaders.modules.buttons.Button;
 import me.mortaldev.crusaders.modules.buttons.ButtonManager;
-import me.mortaldev.crusaders.modules.itemsadder.ItemsAdderAPI;
 import me.mortaldev.crusaders.modules.maps.Map;
 import me.mortaldev.crusaders.modules.match.core.Match;
-import me.mortaldev.crusaders.modules.match.ctf.CTFTeam;
+import me.mortaldev.crusaders.modules.match.BaseTeams;
 import me.mortaldev.crusaders.modules.profile.Profile;
 import me.mortaldev.crusaders.modules.profile.ProfileManager;
 import me.mortaldev.crusaders.modules.rejoin.RejoinManager;
 import me.mortaldev.crusaders.modules.sidebar.*;
 import me.mortaldev.crusaders.modules.spawn.SpawnManager;
-import me.mortaldev.crusaders.utils.ItemStackHelper;
 import me.mortaldev.crusaders.utils.TextUtil;
-import me.mortaldev.menuapi.GUIManager;
-import net.kyori.adventure.text.Component;
 import org.bukkit.*;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.PlayerInventory;
@@ -38,7 +26,6 @@ import org.bukkit.inventory.PlayerInventory;
 public class Lobby implements CRUD.Identifiable, ISidebarContext {
 
   // Constants
-  private static final int COUNTDOWN_FREQUENT_ANNOUNCE_THRESHOLD = 5;
   private static final int SLOT_TEAM_RED = 0;
   private static final int SLOT_TEAM_BLUE = 1;
   private static final int SLOT_ULTIMATE_SELECTOR = 3;
@@ -54,8 +41,6 @@ public class Lobby implements CRUD.Identifiable, ISidebarContext {
   // Thread-safe state management
   private volatile LobbyStatus status = LobbyStatus.LOADING;
   private final ConcurrentHashMap<UUID, Profile> profiles = new ConcurrentHashMap<>();
-  private final LinkedHashMap<Player, CTFTeam> preferredTeam = new LinkedHashMap<>();
-  private volatile ScheduledExecutorService scheduler;
   private volatile Match<?> match = null;
 
   // UI components
@@ -65,8 +50,13 @@ public class Lobby implements CRUD.Identifiable, ISidebarContext {
   // Managers
   private final LobbyManager lobbyManager;
   private final ProfileManager profileManager;
-  private final SpawnManager spawnManager;
   private final RejoinManager rejoinManager;
+
+  // Gamemode-specific behavior
+  private final IGamemodeHandler gamemodeHandler;
+
+  // Lobby Components
+  private final LobbyCountdown lobbyCountdown;
 
   public Lobby(
       String id,
@@ -76,7 +66,8 @@ public class Lobby implements CRUD.Identifiable, ISidebarContext {
       LobbyManager lobbyManager,
       ProfileManager profileManager,
       SpawnManager spawnManager,
-      RejoinManager rejoinManager) {
+      RejoinManager rejoinManager,
+      IGamemodeHandler gamemodeHandler) {
     this.id = id;
     this.gamemode = gamemode;
     this.map = map;
@@ -85,23 +76,20 @@ public class Lobby implements CRUD.Identifiable, ISidebarContext {
     this.buttonManager = new ButtonManager("lobby:" + id);
     this.lobbyManager = lobbyManager;
     this.profileManager = profileManager;
-    this.spawnManager = spawnManager;
     this.rejoinManager = rejoinManager;
+    this.gamemodeHandler = gamemodeHandler;
 
-    // Register lobby-specific buttons
-    buttonManager.registerButton(createTeamButton(CTFTeam.RED));
-    buttonManager.registerButton(createTeamButton(CTFTeam.BLUE));
-    buttonManager.registerButton(createLeaveButton());
-    buttonManager.registerButton(createClassSelectorButton());
-    buttonManager.registerButton(createUltimateSelectorButton());
-  }
+    // Lobby Components
+    this.lobbyCountdown = new LobbyCountdown(this);
+    LobbyButtonFactory lobbyButtonFactory = new LobbyButtonFactory(spawnManager);
 
-  /**
-   * Returns a copy of the preferred team map to preserve insertion order. Note: Not thread-safe for
-   * modifications, but safe for reading during team sorting.
-   */
-  public synchronized LinkedHashMap<Player, CTFTeam> getPreferredTeam() {
-    return new LinkedHashMap<>(preferredTeam);
+    // Register global buttons (class, ultimate, leave)
+    buttonManager.registerButton(lobbyButtonFactory.createLeaveButton());
+    buttonManager.registerButton(lobbyButtonFactory.createClassSelectorButton());
+    buttonManager.registerButton(lobbyButtonFactory.createUltimateSelectorButton());
+
+    // Delegate gamemode-specific button registration to handler
+    gamemodeHandler.registerButtons(buttonManager, this);
   }
 
   /**
@@ -124,30 +112,38 @@ public class Lobby implements CRUD.Identifiable, ISidebarContext {
     profiles.put(uuid, profile);
 
     // Teleport to lobby spawn
-    try {
-      Location lobbySpawn = map.getTemplate().getPointWithWorld("lobbySpawn", world).getLocation();
-      if (lobbySpawn == null) {
-        Main.warn("Lobby spawn location is null for lobby " + id);
-        return;
-      }
-      player.teleport(lobbySpawn);
-    } catch (Exception e) {
-      Main.severe("Failed to teleport player " + player.getName() + " to lobby " + id);
-      e.printStackTrace();
-      profiles.remove(uuid);
-      return;
-    }
+    if (setupPlayer(player, uuid)) return;
 
     // Announce join
-    broadcastMessage("&2&l" + player.getName() + "&2 has joined the lobby.");
+    broadcast("&2&l" + player.getName() + "&2 has joined the lobby.");
+
+    // Delegate to gamemode handler
+    gamemodeHandler.handlePlayerJoin(player);
 
     // Setup UI
     sidebarGroup.addPlayer(player);
-    giveLobbyItems(player);
+    gamemodeHandler.giveLobbyItems(player, buttonManager);
     lobbyManager.addPlayerToLobby(player, this);
 
     // Check if we can start
     lobbyCheck();
+  }
+
+  private boolean setupPlayer(Player player, UUID uuid) {
+    try {
+      Location lobbySpawn = map.getTemplate().getPointWithWorld("lobbySpawn", world).getLocation();
+      if (lobbySpawn == null) {
+        Main.warn("Lobby spawn location is null for lobby " + id);
+        return true;
+      }
+      player.teleport(lobbySpawn);
+    } catch (Exception e) {
+      Main.severe("Failed to teleport player " + player.getName() + " to lobby " + id);
+      Main.info(e.toString());
+      profiles.remove(uuid);
+      return true;
+    }
+    return false;
   }
 
   /**
@@ -160,8 +156,8 @@ public class Lobby implements CRUD.Identifiable, ISidebarContext {
     player.closeInventory();
     inventory.clear();
 
-    String redTeamButtonId = getTeamButtonId(CTFTeam.RED);
-    String blueTeamButtonId = getTeamButtonId(CTFTeam.BLUE);
+    String redTeamButtonId = getTeamButtonId(BaseTeams.RED);
+    String blueTeamButtonId = getTeamButtonId(BaseTeams.BLUE);
     String leaveButtonId = getLeaveButtonId();
 
     // Team selection buttons
@@ -184,7 +180,7 @@ public class Lobby implements CRUD.Identifiable, ISidebarContext {
   }
 
   /** Helper method to generate consistent team button IDs */
-  private String getTeamButtonId(CTFTeam team) {
+  private String getTeamButtonId(BaseTeams team) {
     return "team_" + team.name().toLowerCase();
   }
 
@@ -193,122 +189,14 @@ public class Lobby implements CRUD.Identifiable, ISidebarContext {
     return "leave";
   }
 
-  /**
-   * Creates a team selection button for a specific team.
-   *
-   * @param team The team this button represents
-   * @return Configured Button instance
-   */
-  private Button createTeamButton(CTFTeam team) {
-    String id =
-        switch (team) {
-          case BLUE -> "blue_team";
-          case RED -> "red_team";
-        };
-    return new Button(getTeamButtonId(team))
-        .creator(
-            player -> {
-              long teamSize = getTeamPreferenceCount(team);
-              return ItemStackHelper.builder(
-                      ItemsAdderAPI.getCustomStack(id, team.getItemMaterial()))
-                  .name(team.getColorCode() + "Join " + "&l" + team.getDisplayName() + " Team")
-                  .addLore(
-                      "&7Click to join "
-                          + team.getColorCode()
-                          + "&l"
-                          + team.getDisplayName()
-                          + " Team.")
-                  .addLore("&7Teams will auto balance if uneven.")
-                  .addLore("")
-                  .addLore("&fPlayers: " + team.getColorCode() + teamSize)
-                  .build();
-            })
-        .consumer(event -> handleTeamSelection(event.getPlayer(), team));
-  }
-
-  /**
-   * Handles team selection logic when a player clicks a team button.
-   *
-   * @param player The player selecting the team
-   * @param team The team being selected
-   */
-  private synchronized void handleTeamSelection(Player player, CTFTeam team) {
-    CTFTeam currentTeam = preferredTeam.get(player);
-
-    if (team.equals(currentTeam)) {
-      player.sendMessage(
-          TextUtil.format(
-              "&7You're already on the "
-                  + team.getColorCode()
-                  + "&l"
-                  + team.getDisplayName()
-                  + " Team&7."));
-      return;
-    }
-
-    // Update team preference (LinkedHashMap preserves insertion order)
-    preferredTeam.put(player, team);
-
-    player.sendMessage(
-        TextUtil.format(team.getColorCode() + "You joined &l" + team.getDisplayName() + " Team!"));
-    player.sendMessage(TextUtil.format("&7Teams will auto balance if uneven."));
-
-    // Update both team buttons for all players
-    buttonManager.updateButton(getTeamButtonId(CTFTeam.RED));
-    buttonManager.updateButton(getTeamButtonId(CTFTeam.BLUE));
-  }
-
-  /** Helper method to count players who prefer a specific team */
-  private long getTeamPreferenceCount(CTFTeam team) {
-    synchronized (preferredTeam) {
-      return preferredTeam.values().stream().filter(t -> t == team).count();
-    }
-  }
-
-  private Button createLeaveButton() {
-    return new Button("leave")
-        .creator(
-            player ->
-                ItemStackHelper.builder(ItemsAdderAPI.getCustomStack("exit", Material.RED_BED))
-                    .name("&c&lLeave Lobby")
-                    .addLore("&7Click to leave and return to spawn.")
-                    .build())
-        .consumer(
-            event -> {
-              spawnManager.teleportSpawn(event.getPlayer());
-            });
-  }
-
-  private Button createClassSelectorButton() {
-    return new Button("class_selector")
-        .creator(
-            player ->
-                ItemStackHelper.builder(Material.NETHER_STAR)
-                    .name("&9&lClasses")
-                    .addLore("&7Select your class.")
-                    .build())
-        .consumer(
-            event -> GUIManager.getInstance().openGUI(new ClassSelectionMenu(), event.getPlayer()));
-  }
-
-  private Button createUltimateSelectorButton() {
-    return new Button("ultimate_selector")
-        .creator(
-            player ->
-                ItemStackHelper.builder(Material.DIAMOND)
-                    .name("&1&lUltimates")
-                    .addLore("&7Select your ultimate.")
-                    .addLore("&cThis cannot be changed once a game has begun!")
-                    .build())
-        .consumer(
-            event ->
-                GUIManager.getInstance().openGUI(new UltimateSelectionMenu(), event.getPlayer()));
-  }
-
   public void clearLobbyItems(Player player) {
     player.closeInventory();
     player.getInventory().clear();
     buttonManager.untrackButton(player);
+  }
+
+  public IGamemodeHandler getGamemodeHandler() {
+    return gamemodeHandler;
   }
 
   /**
@@ -341,7 +229,7 @@ public class Lobby implements CRUD.Identifiable, ISidebarContext {
    * @param player The player rejoining
    * @param team The team they were originally on (can be null)
    */
-  public void rejoin(Player player, CTFTeam team) {
+  public void rejoin(Player player, BaseTeams team) {
     UUID uuid = player.getUniqueId();
 
     // Prevent duplicate joins
@@ -357,28 +245,14 @@ public class Lobby implements CRUD.Identifiable, ISidebarContext {
 
     // Set their team preference if they had one
     if (team != null) {
-      synchronized (preferredTeam) {
-        preferredTeam.put(player, team);
-      }
+      gamemodeHandler.setTeamPreference(player, team);
     }
 
     // Teleport to lobby spawn (match will handle proper spawning)
-    try {
-      Location lobbySpawn = map.getTemplate().getPointWithWorld("lobbySpawn", world).getLocation();
-      if (lobbySpawn == null) {
-        Main.warn("Lobby spawn location is null for lobby " + id);
-        return;
-      }
-      player.teleport(lobbySpawn);
-    } catch (Exception e) {
-      Main.severe("Failed to teleport player " + player.getName() + " to lobby " + id);
-      e.printStackTrace();
-      profiles.remove(uuid);
-      return;
-    }
+    if (setupPlayer(player, uuid)) return;
 
     // Announce rejoin
-    broadcastMessage("&2&l" + player.getName() + "&2 has rejoined the match.");
+    broadcast("&2&l" + player.getName() + "&2 has rejoined the match.");
 
     // Setup UI
     sidebarGroup.addPlayer(player);
@@ -411,26 +285,13 @@ public class Lobby implements CRUD.Identifiable, ISidebarContext {
     lobbyManager.removePlayerFromLobby(player);
 
     // Announce leave
-    broadcastMessage("&7&l" + player.getName() + "&7 has left the lobby.");
+    broadcast("&7&l" + player.getName() + "&7 has left the lobby.");
 
-    // Update team button if they had a preference
-    CTFTeam team = preferredTeam.remove(player);
-    if (team != null) {
-      buttonManager.updateButton(getTeamButtonId(team));
-    }
+    // Delegate to gamemode handler
+    gamemodeHandler.handlePlayerLeave(player);
 
     // Check if lobby should still run
     lobbyCheck();
-  }
-
-  /**
-   * Broadcasts a formatted message to all players in the lobby.
-   *
-   * @param message The message to broadcast (supports color codes)
-   */
-  private void broadcastMessage(String message) {
-    Component formatted = TextUtil.format(message);
-    getPlayers().forEach(p -> p.sendMessage(formatted));
   }
 
   private void lobbyCheck() {
@@ -439,70 +300,17 @@ public class Lobby implements CRUD.Identifiable, ISidebarContext {
     }
     sidebarGroup.updateAll(Placeholder.PLAYER_COUNT, String.valueOf(profiles.size()));
     if (profiles.size() >= gamemode.getMinPlayers()) {
-      startCountdown();
+      lobbyCountdown.startCountdown();
       return;
     }
-    stopCountdown();
+    lobbyCountdown.stopCountdown();
     sidebarGroup.updateAll(
         Placeholder.UPDATING_MESSAGE,
         "&7Waiting for " + (gamemode.getMinPlayers() - profiles.size()) + " player(s)...");
   }
 
-  /** Starts the countdown to match start. Uses ScheduledExecutorService for timing. */
-  public synchronized void startCountdown() {
-    // Prevent multiple countdowns
-    if (scheduler != null && !scheduler.isShutdown()) {
-      return;
-    }
-
-    scheduler = Executors.newScheduledThreadPool(1);
-    AtomicInteger count = new AtomicInteger(MainWrapper.Lobby.countdown());
-
-    // Initial announcement
-    announceCountdown(count.get());
-
-    Runnable countdownTask =
-        () -> {
-          try {
-            int remaining = count.decrementAndGet();
-
-            if (remaining > 0) {
-              announceCountdown(remaining);
-            } else {
-              // Countdown finished - start match on main thread
-              shutdownScheduler();
-              Bukkit.getScheduler().scheduleSyncDelayedTask(Main.getInstance(), this::startMatch);
-            }
-          } catch (Exception e) {
-            Main.severe("Error during lobby countdown for lobby " + id);
-            e.printStackTrace();
-            shutdownScheduler();
-          }
-        };
-
-    scheduler.scheduleAtFixedRate(countdownTask, 1, 1, TimeUnit.SECONDS);
-  }
-
-  /**
-   * Announces the countdown to players based on the remaining time.
-   *
-   * @param remaining Seconds remaining in countdown
-   */
-  private void announceCountdown(int remaining) {
-    String message = "&6Starting in " + remaining + " seconds!";
-    sidebarGroup.updateAll(Placeholder.UPDATING_MESSAGE, message);
-
-    // Announce every second when <= 5 seconds, every 10 seconds otherwise
-    boolean shouldAnnounce =
-        remaining <= COUNTDOWN_FREQUENT_ANNOUNCE_THRESHOLD || remaining % 10 == 0;
-
-    if (shouldAnnounce) {
-      broadcastMessage(message);
-    }
-  }
-
   public void startMatch() {
-    shutdownScheduler(); // precaution
+    lobbyCountdown.shutdownScheduler(); // precaution
     lobbyManager.cancelDeleteTimer(this);
     status = LobbyStatus.ACTIVE;
 
@@ -512,32 +320,8 @@ public class Lobby implements CRUD.Identifiable, ISidebarContext {
       rejoinManager.clearRejoinData(player);
     }
 
-
     match = gamemode.createMatch(this);
     match.start();
-  }
-
-  /** Stops the countdown if it's running. Announces cancellation to players. */
-  public synchronized void stopCountdown() {
-    if (scheduler != null && !scheduler.isShutdown()) {
-      shutdownScheduler();
-      broadcastMessage("&c&lCountdown Cancelled!&f Not enough players.");
-    }
-  }
-
-  /** Safely shuts down the scheduler with proper cleanup. */
-  private void shutdownScheduler() {
-    if (scheduler != null) {
-      try {
-        scheduler.shutdown();
-        if (!scheduler.awaitTermination(1, TimeUnit.SECONDS)) {
-          scheduler.shutdownNow();
-        }
-      } catch (InterruptedException e) {
-        scheduler.shutdownNow();
-        Thread.currentThread().interrupt();
-      }
-    }
   }
 
   public SidebarGroup getSidebarGroup() {

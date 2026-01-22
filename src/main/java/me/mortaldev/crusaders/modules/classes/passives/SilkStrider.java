@@ -58,7 +58,7 @@ public class SilkStrider extends Passive implements Listen {
         }
 
         // Get lobby to verify they're in a match
-        Lobby lobby = LobbyManager.getInstance().getLobbyByPlayer(player);
+        Lobby lobby = Main.getInstance().getServices().lobbyManager().getLobbyByPlayer(player);
         if (lobby == null || lobby.getMatch() == null) {
           continue;
         }

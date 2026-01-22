@@ -474,7 +474,7 @@ public class FlagComponent<
                 FlagCarrier carrier = carriers.get(player.getUniqueId());
 
                 // Prevent spectators from returning flag
-                if (SpectatorManager.getInstance().isSpectating(player)) {
+                if (Main.getInstance().getServices().require(SpectatorManager.class).isSpectating(player)) {
                   continue;
                 }
 

@@ -12,20 +12,28 @@ import org.bukkit.entity.Player;
 
 @CommandAlias("spawn")
 public class SpawnCommand extends BaseCommand {
+  private final LobbyManager lobbyManager;
+  private final SpawnManager spawnManager;
+  private final MainDataCRUD mainDataCRUD;
+
+  public SpawnCommand(
+      LobbyManager lobbyManager, SpawnManager spawnManager, MainDataCRUD mainDataCRUD) {
+    this.lobbyManager = lobbyManager;
+    this.spawnManager = spawnManager;
+    this.mainDataCRUD = mainDataCRUD;
+  }
 
   @Default
   public void spawn(Player player) {
-    LobbyManager.getInstance()
-        .getLobbyByWorld(player.getWorld())
-        .ifPresent(lobby -> lobby.leave(player));
-    SpawnManager.getInstance().teleportSpawn(player);
+    lobbyManager.getLobbyByWorld(player.getWorld()).ifPresent(lobby -> lobby.leave(player));
+    spawnManager.teleportSpawn(player);
   }
 
   @Subcommand("set")
   @CommandPermission("crusaders.admin")
   public void setSpawn(Player player) {
-    MainDataCRUD.getInstance().get().setSpawn(player.getLocation());
-    MainDataCRUD.getInstance().save(MainDataCRUD.getInstance().get());
+    mainDataCRUD.get().setSpawn(player.getLocation());
+    mainDataCRUD.save(mainDataCRUD.get());
     player.sendMessage("Spawn set!");
   }
 }

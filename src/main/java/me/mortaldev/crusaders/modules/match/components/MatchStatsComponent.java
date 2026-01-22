@@ -3,6 +3,8 @@ package me.mortaldev.crusaders.modules.match.components;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
+
+import me.mortaldev.crusaders.Main;
 import me.mortaldev.crusaders.modules.Gamemode;
 import me.mortaldev.crusaders.modules.match.core.AbstractMatchComponent;
 import me.mortaldev.crusaders.modules.match.core.MatchContext;
@@ -285,7 +287,7 @@ public class MatchStatsComponent<T extends MatchContext> extends AbstractMatchCo
    * Merges all tracked match stats into player profiles. Should be called when the match ends.
    */
   public void mergeToProfiles() {
-    ProfileManager profileManager = ProfileManager.getInstance();
+    ProfileManager profileManager = Main.getInstance().getServices().profiles();
 
     for (Map.Entry<UUID, StatHolder> entry : playerStats.entrySet()) {
       UUID playerId = entry.getKey();
@@ -318,7 +320,7 @@ public class MatchStatsComponent<T extends MatchContext> extends AbstractMatchCo
       return;
     }
 
-    ProfileManager profileManager = ProfileManager.getInstance();
+    ProfileManager profileManager = Main.getInstance().getServices().profiles();
     UUID playerId = player.getUniqueId();
     StatHolder matchStats = playerStats.get(playerId);
 

@@ -51,8 +51,6 @@ import org.bukkit.scheduler.BukkitTask;
 import org.bukkit.util.Vector;
 
 public class SpawnManager implements ISidebarContext, Listener {
-
-  public static final MainData MAIN_DATA = MainDataCRUD.getInstance().get();
   private static final int SLING_MAX_CHARGE_TICKS = 60; // 3 seconds at 20 ticks/second
   private static final long SLING_COOLDOWN_MS = 1000; // 1 second cooldown
 
@@ -61,7 +59,10 @@ public class SpawnManager implements ISidebarContext, Listener {
   private final Map<UUID, SlingChargeData> chargingPlayers = new ConcurrentHashMap<>();
   private final Map<UUID, Long> slingCooldowns = new ConcurrentHashMap<>();
   private final ProtocolManager protocolManager = ProtocolLibrary.getProtocolManager();
+
+  // DI Managers
   public final ProfileManager profileManager;
+  private final MainDataCRUD mainDataCRUD;
 
   private static class SlingChargeData {
     BukkitTask task;
@@ -73,8 +74,9 @@ public class SpawnManager implements ISidebarContext, Listener {
     }
   }
 
-  public SpawnManager(ProfileManager profileManager) {
+  public SpawnManager(ProfileManager profileManager, MainDataCRUD mainDataCRUD) {
     this.profileManager = profileManager;
+    this.mainDataCRUD = mainDataCRUD;
   }
 
   public void init() {
@@ -153,7 +155,8 @@ public class SpawnManager implements ISidebarContext, Listener {
   @EventHandler
   public void onJoin(PlayerJoinEvent event) {
     event.joinMessage(Component.empty());
-    MAIN_DATA
+    mainDataCRUD
+        .get()
         .getSpawnWorld()
         .sendMessage(TextUtil.format("&e" + event.getPlayer().getName() + "&7 has entered CTF."));
     event.getPlayer().sendMessage(TextUtil.format("&fWelcome to &6&lCrusaders. &7&o(PRE-ALPHA)"));
@@ -164,7 +167,7 @@ public class SpawnManager implements ISidebarContext, Listener {
   @EventHandler
   public void onQuit(PlayerQuitEvent event) {
     event.quitMessage(Component.empty());
-    MainDataCRUD.getInstance()
+    mainDataCRUD
         .get()
         .getSpawnWorld()
         .sendMessage(TextUtil.format("&e" + event.getPlayer().getName() + "&7 left CTF."));
@@ -175,7 +178,7 @@ public class SpawnManager implements ISidebarContext, Listener {
 
   @EventHandler
   public void onWorldChange(PlayerChangedWorldEvent event) {
-    if (event.getFrom() == MAIN_DATA.getSpawnWorld()) {
+    if (event.getFrom() == mainDataCRUD.get().getSpawnWorld()) {
       sidebarGroup.removePlayer(event.getPlayer());
       slingCooldowns.remove(event.getPlayer().getUniqueId());
       stopCharging(event.getPlayer(), false);
@@ -188,7 +191,7 @@ public class SpawnManager implements ISidebarContext, Listener {
       return;
     }
     Entity entity = event.getEntity();
-    Location spawn = MainDataCRUD.getInstance().get().getSpawn();
+    Location spawn = mainDataCRUD.get().getSpawn();
     if (!entity.getWorld().equals(spawn.getWorld())) {
       return;
     }
@@ -202,7 +205,7 @@ public class SpawnManager implements ISidebarContext, Listener {
   }
 
   public void teleportSpawn(Player player) {
-    Location spawn = MainDataCRUD.getInstance().get().getSpawn();
+    Location spawn = mainDataCRUD.get().getSpawn();
     player.teleport(spawn);
 
     // Clear team names from scoreboard
@@ -271,7 +274,7 @@ public class SpawnManager implements ISidebarContext, Listener {
   @EventHandler
   public void onSlingUse(PlayerInteractEvent event) {
     Player player = event.getPlayer();
-    if (!player.getWorld().equals(MAIN_DATA.getSpawnWorld())) {
+    if (!player.getWorld().equals(mainDataCRUD.get().getSpawnWorld())) {
       return;
     }
 

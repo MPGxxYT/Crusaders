@@ -38,6 +38,19 @@ import org.bukkit.entity.Player;
 @CommandPermission("crusaders.admin")
 public class CrusaderCommand extends BaseCommand {
 
+  private final LobbyManager lobbyManager;
+  private final MapManager mapManager;
+  private final ClassesManager classesManager;
+  private final TemplateManager templateManager;
+
+  public CrusaderCommand(
+      LobbyManager lobbyManager, MapManager mapManager, ClassesManager classesManager, TemplateManager templateManager) {
+    this.lobbyManager = lobbyManager;
+    this.mapManager = mapManager;
+    this.classesManager = classesManager;
+    this.templateManager = templateManager;
+  }
+
   @Default
   public void adminMenu(Player player) {
     GUIManager.getInstance().openGUI(new AdminMenu(), player);
@@ -52,7 +65,7 @@ public class CrusaderCommand extends BaseCommand {
   @CommandCompletion("@nothing")
   @Description("Force starts your match when in the lobby.")
   public void startMatch(Player player) {
-    Lobby lobby = LobbyManager.getInstance().getLobbyByPlayer(player);
+    Lobby lobby = lobbyManager.getLobbyByPlayer(player);
     if (lobby == null) {
       return;
     }
@@ -66,7 +79,7 @@ public class CrusaderCommand extends BaseCommand {
   @CommandCompletion("@nothing")
   @Description("Ends the current phase and starts the next phase of your current lobby.")
   public void nextPhase(Player player) {
-    Lobby lobby = LobbyManager.getInstance().getLobbyByPlayer(player);
+    Lobby lobby = lobbyManager.getLobbyByPlayer(player);
     if (lobby == null) {
       return;
     }
@@ -84,13 +97,13 @@ public class CrusaderCommand extends BaseCommand {
       player.sendMessage(TextUtil.format("&cNo map specified!"));
       return;
     }
-    Optional<Map> mapOptional = MapManager.getInstance().getByID(maps[0]);
+    Optional<Map> mapOptional = mapManager.getByID(maps[0]);
     if (mapOptional.isEmpty()) {
       player.sendMessage(TextUtil.format("&cMap by id " + maps[0] + " not found!"));
       return;
     }
     Map map = mapOptional.get();
-    Lobby lobby = LobbyManager.getInstance().forceGenerateLobby(map, Gamemode.CTF);
+    Lobby lobby = lobbyManager.forceGenerateLobby(map, Gamemode.CTF);
     player.sendMessage(TextUtil.format("&eLobby created:&f " + lobby.getId()));
   }
 
@@ -170,7 +183,7 @@ public class CrusaderCommand extends BaseCommand {
         player.sendMessage(TextUtil.format("&cNo class specified!"));
         return;
       }
-      Optional<Classes> dataOptional = ClassesManager.getInstance().getByID(args[0]);
+      Optional<Classes> dataOptional = classesManager.getByID(args[0]);
       if (dataOptional.isEmpty()) {
         player.sendMessage(TextUtil.format("&cClass by id " + args[0] + " not found!"));
         return;
@@ -196,7 +209,7 @@ public class CrusaderCommand extends BaseCommand {
         player.sendMessage(TextUtil.format("&cNo map specified!"));
         return;
       }
-      Optional<Map> mapOptional = MapManager.getInstance().getByID(maps[0]);
+      Optional<Map> mapOptional = mapManager.getByID(maps[0]);
       if (mapOptional.isEmpty()) {
         player.sendMessage(TextUtil.format("&cMap by id " + maps[0] + " not found!"));
         return;
@@ -221,7 +234,7 @@ public class CrusaderCommand extends BaseCommand {
         player.sendMessage(TextUtil.format("&cNo template specified!"));
         return;
       }
-      Optional<Template> templateOptional = TemplateManager.getInstance().getByID(datas[0]);
+      Optional<Template> templateOptional = templateManager.getByID(datas[0]);
       if (templateOptional.isEmpty()) {
         player.sendMessage(TextUtil.format("&cMap by id " + datas[0] + " not found!"));
         return;

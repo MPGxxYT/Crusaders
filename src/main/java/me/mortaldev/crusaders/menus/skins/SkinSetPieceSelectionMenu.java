@@ -8,6 +8,8 @@ import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
+
+import me.mortaldev.crusaders.Main;
 import me.mortaldev.crusaders.menus.basicmenu.BasicMenu;
 import me.mortaldev.crusaders.menus.basicmenu.EnumFilter;
 import me.mortaldev.crusaders.menus.basicmenu.MenuData;
@@ -27,14 +29,13 @@ import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.inventory.ItemStack;
 
 public class SkinSetPieceSelectionMenu extends BasicMenu<Skin> {
-
   private final SkinSet skinSet;
   private final GearType gearType;
 
   public SkinSetPieceSelectionMenu(MenuData menuData, SkinSet skinSet, GearType gearType) {
     super(
         menuData,
-        SkinRegistry.getInstance().getSet().stream()
+        Main.getInstance().getServices().skins().getSet().stream()
             .filter(skin -> skin.getGearType() == gearType)
             .collect(Collectors.toSet()));
     this.skinSet = skinSet;
@@ -116,9 +117,11 @@ public class SkinSetPieceSelectionMenu extends BasicMenu<Skin> {
               skinSet.getClassId(),
               skinSet.getRarity(),
               newPieces);
-      SkinSetRegistry.getInstance().remove(skinSet);
-      SkinSetRegistry.getInstance().add(updated);
-      SkinSetRegistry.getInstance().update(updated);
+      SkinSetRegistry skinSetRegistry =
+          Main.getInstance().getServices().require(SkinSetRegistry.class);
+      skinSetRegistry.remove(skinSet);
+      skinSetRegistry.add(updated);
+      skinSetRegistry.update(updated);
 
       player.playSound(player.getLocation(), Sound.UI_BUTTON_CLICK, 1f, 1f);
       GUIManager.getInstance().openGUI(new SkinSetEditMenu(menuData, updated), player);

@@ -26,7 +26,7 @@
 **Priority**: CRITICAL
 **Effort**: Medium
 
-- [ ] `Main.java:436-452` - Store and cancel world controller task
+- [X] `Main.java:436-452` - Store and cancel world controller task
 - [ ] `Lobby.java:473` - Increase ScheduledExecutorService await termination time or track tasks
 - [ ] Audit all 133 scheduler invocations (115 cancellations found)
 - [ ] Create central TaskManager for tracking all BukkitTasks
@@ -45,10 +45,10 @@
 **Priority**: CRITICAL
 **Effort**: Low
 
-- [ ] `Lobby.java:85-87` - Replace LinkedHashMap with ConcurrentHashMap or synchronize all access
-- [ ] `Lobby.java:225` - Verify `handleTeamSelection()` synchronization is sufficient
-- [ ] `Lobby.java:252-256` - Fix `getTeamPreferenceCount()` to sync on `this` not `preferredTeam`
-- [ ] `Lobby.java:442-473` - Make `startCountdown()` atomic check-and-set for scheduler
+- [X] `Lobby.java:85-87` - Replace LinkedHashMap with ConcurrentHashMap or synchronize all access
+- [X] `Lobby.java:225` - Verify `handleTeamSelection()` synchronization is sufficient
+- [X] `Lobby.java:252-256` - Fix `getTeamPreferenceCount()` to sync on `this` not `preferredTeam`
+- [X] `Lobby.java:442-473` - Make `startCountdown()` atomic check-and-set for scheduler
 
 **How to Fix**:
 ```java
@@ -70,7 +70,7 @@ public synchronized Map<UUID, CTFTeam> getPreferredTeam() {
 **Priority**: CRITICAL
 **Effort**: Medium
 
-- [ ] `LobbyManager.java:325-336` - Add verification all players left before world unload
+- [X] `LobbyManager.java:325-336` - Add verification all players left before world unload
 - [ ] Add force chunk unload before world deletion
 - [ ] Implement retry logic for failed world deletions
 - [ ] Add delayed cleanup task if immediate deletion fails
@@ -161,7 +161,7 @@ try {
 **Effort**: Medium
 
 - [ ] `Lobby.java:41-46` - Extract slot constants: `TEAM_SELECT_SLOT`, `CLASS_SELECT_SLOT`, etc.
-- [ ] `Main.java:116, 123, 130` - Extract sound pitch constants with descriptive names
+- [X] `Main.java:116, 123, 130` - Extract sound pitch constants with descriptive names
 - [ ] `LobbyManager.java:159, 160` - Document why 20*15 ticks (explain in constant name)
 - [ ] `BuildingComponent.java:82` - Add height limit validation
 - [ ] Search for numeric literals and extract to constants or config
@@ -460,7 +460,7 @@ public static void checkArgument(boolean condition, String message) {
 - [ ] `Lobby.java` - Use factory pattern for Match creation
 - [ ] `GlobalListener` - Remove specific imports for CTFContext, CTFTeam
 - [ ] Introduce event bus for component communication
-- [ ] Use dependency injection
+- [X] Use dependency injection
 
 **How to Fix**:
 ```java
@@ -818,8 +818,8 @@ record BlockPosition(int x, int y, int z, String world) {
 **Priority**: LOW
 **Effort**: Low
 
-- [ ] `Main.java:73-92` - Move config schema registration to explicit method
-- [ ] Call from onEnable() with proper error handling
+- [X] `Main.java:73-92` - Move config schema registration to explicit method
+- [X] Call from onEnable() with proper error handling
 - [ ] Document initialization order
 
 **How to Fix**:
@@ -1076,7 +1076,7 @@ try {
 - [ ] Introduce interfaces for managers
 - [ ] Use constructor injection instead of getInstance()
 - [ ] Create Bukkit API wrappers/abstractions
-- [ ] Add dependency injection framework
+- [X] Add dependency injection framework
 - [ ] Make methods testable (pure functions where possible)
 
 **How to Fix**:
@@ -1294,7 +1294,7 @@ These require significant effort but will greatly improve maintainability:
 1. **Implement test suite** - Start with business logic (2-4 weeks)
 2. **Refactor Main.java** - Extract managers (1 week)
 3. **Complete TDM/KOTH** or remove unfinished features (2-4 weeks)
-4. **Introduce dependency injection** - Reduce singleton usage (2-3 weeks)
+4. ~~**Introduce dependency injection** - Reduce singleton usage (2-3 weeks)~~
 5. **Fix tight coupling** - Use interfaces and events (1-2 weeks)
 6. **Performance profiling** - Profile and optimize hot paths (1 week)
 7. **Async world generation** - Non-blocking world operations (3-5 days)

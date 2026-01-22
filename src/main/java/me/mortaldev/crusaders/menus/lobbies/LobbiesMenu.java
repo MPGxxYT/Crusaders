@@ -1,34 +1,39 @@
 package me.mortaldev.crusaders.menus.lobbies;
 
-import java.util.Comparator;
-import java.util.List;
-import java.util.Set;
+import java.util.*;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
+
+import com.destroystokyo.paper.MaterialTags;
+import me.mortaldev.crusaders.Main;
 import me.mortaldev.crusaders.menus.AdminMenu;
+import me.mortaldev.crusaders.menus.QuickSelectionMenu;
 import me.mortaldev.crusaders.menus.basicmenu.*;
 import me.mortaldev.crusaders.menus.factories.ConfirmMenu;
 import me.mortaldev.crusaders.modules.Gamemode;
 import me.mortaldev.crusaders.modules.lobby.Lobby;
 import me.mortaldev.crusaders.modules.lobby.LobbyManager;
 import me.mortaldev.crusaders.modules.lobby.LobbyStatus;
+import me.mortaldev.crusaders.modules.maps.MapManager;
 import me.mortaldev.crusaders.utils.ItemStackHelper;
 import me.mortaldev.menuapi.GUIManager;
-import org.bukkit.Sound;
+import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.inventory.ItemStack;
 
 public class LobbiesMenu extends BasicMenu<Lobby> {
+  private final LobbyManager lobbyManager;
 
   public LobbiesMenu(MenuData menuData) {
     super(
         menuData,
-        LobbyManager.getInstance().getLobbies(),
+        Main.getInstance().getServices().lobbyManager().getLobbies(),
         MenuConfig.defaultConfig().toBuilder()
             .enableAutoRefresh(true)
             .autoRefreshIntervalTicks(20L)
             .build());
+    this.lobbyManager = Main.getInstance().getServices().lobbyManager();
   }
 
   @Override
@@ -38,8 +43,7 @@ public class LobbiesMenu extends BasicMenu<Lobby> {
 
   @Override
   public boolean isDuplicate(String id) {
-    return LobbyManager.getInstance().getLobbies().stream()
-        .anyMatch(lobby -> lobby.getId().equals(id));
+    return lobbyManager.getLobbies().stream().anyMatch(lobby -> lobby.getId().equals(id));
   }
 
   @Override
@@ -61,18 +65,47 @@ public class LobbiesMenu extends BasicMenu<Lobby> {
   }
 
   @Override
-  public boolean hasCreateButton() {
-    return false;
+  public Runnable createNewData(String textEntry, InventoryClickEvent event, MenuData menuData) {
+    return () -> {
+      MapManager mapManager = Main.getInstance().getServices().get(MapManager.class).orElseThrow();
+      QuickSelectionMenu.builder(Arrays.stream(Gamemode.values()).toList())
+          .title("Select Gamemode")
+          .toItemStack(
+              gamemode ->
+                  ItemStackHelper.builder(gamemode.getDisplayMaterial())
+                      .name(gamemode.getDisplayName())
+                      .addLore("&7" + gamemode.getDescription())
+                      .build())
+          .onSelect(
+              (gamemode, player) ->
+                  QuickSelectionMenu.builder(mapManager.getByGamemode(gamemode))
+                      .title("Select Map")
+                      .toItemStack(
+                          map -> {
+                            ArrayList<Material> dyes =
+                                new ArrayList<>(MaterialTags.DYES.getValues());
+                            int nextInt = new Random().nextInt(dyes.size());
+                            return ItemStack.of(dyes.get(nextInt));
+                          })
+                      .onSelect(
+                          (map, player1) -> {
+                            Lobby lobby = lobbyManager.forceGenerateLobby(map, gamemode);
+                            lobby.join(player1);
+                          })
+                      .open(player))
+          .returnTo((player) -> {})
+          .build();
+    };
   }
 
   @Override
-  public Runnable createNewData(String textEntry, InventoryClickEvent event, MenuData menuData) {
-    return null;
+  public boolean hasCreateButton() {
+    return true;
   }
 
   @Override
   public ItemStack getDataButtonDisplayStack(Lobby data, Player player) {
-    return LobbyManager.getInstance().getLobbyDisplayStack(data);
+    return lobbyManager.getLobbyDisplayStack(data);
   }
 
   @Override
@@ -80,29 +113,26 @@ public class LobbiesMenu extends BasicMenu<Lobby> {
     return event -> {
       Player player = (Player) event.getWhoClicked();
       if (event.isLeftClick()) {
-        LobbyManager.getInstance().joinLobby(player, data);
+        lobbyManager.joinLobby(player, data);
       } else if (event.isRightClick()) {
         ItemStack stack =
-            ItemStackHelper.builder(LobbyManager.getInstance().getLobbyDisplayStack(data))
+            ItemStackHelper.builder(lobbyManager.getLobbyDisplayStack(data))
                 .removeLastLore(2)
                 .build();
         ConfirmMenu confirmMenu =
-            new ConfirmMenu(
-                "Kill lobby?",
-                stack,
-                (plr) -> {
-                  LobbyManager.getInstance().closeLobby(data);
-                  GUIManager.getInstance().openGUI(new LobbiesMenu(menuData), player);
-                },
-                (plr) -> GUIManager.getInstance().openGUI(new LobbiesMenu(menuData), player));
+            ConfirmMenu.builder()
+                .prompt("Kill lobby?")
+                .centerItem(stack)
+                .confirm(
+                    plr -> {
+                      lobbyManager.closeLobby(data);
+                      GUIManager.getInstance().openGUI(new LobbiesMenu(menuData), player);
+                    })
+                .cancel(plr -> GUIManager.getInstance().openGUI(new LobbiesMenu(menuData), player))
+                .build();
         GUIManager.getInstance().openGUI(confirmMenu, player);
       }
     };
-  }
-
-  @Override
-  public Sound getDenySound() {
-    return Sound.BLOCK_NOTE_BLOCK_BASS;
   }
 
   @Override

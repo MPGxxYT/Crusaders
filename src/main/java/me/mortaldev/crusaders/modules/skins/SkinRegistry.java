@@ -2,6 +2,7 @@ package me.mortaldev.crusaders.modules.skins;
 
 import java.util.List;
 import java.util.Set;
+import java.util.logging.Logger;
 import java.util.stream.Collectors;
 import me.mortaldev.crudapi.CRUD;
 import me.mortaldev.crudapi.CRUDManager;
@@ -11,26 +12,27 @@ import me.mortaldev.crusaders.Main;
 import me.mortaldev.crusaders.modules.gear.GearType;
 import me.mortaldev.crusaders.modules.itemsadder.ItemsAdderAPI;
 import me.mortaldev.crusaders.utils.ItemStackHelper;
+import org.apache.commons.logging.Log;
 import org.bukkit.inventory.ItemStack;
 
 @AutoRegister
 public class SkinRegistry extends CRUDManager<Skin> {
 
-  private static class Singleton {
-    private static final SkinRegistry INSTANCE = new SkinRegistry();
-  }
+  private final Logger logger;
 
-  public static SkinRegistry getInstance() {
-    return Singleton.INSTANCE;
-  }
-
-  private SkinRegistry() {
-    CRUDRegistry.getInstance().register(this);
+  public SkinRegistry(CRUD<Skin> crud, CRUDRegistry registry, Logger logger) {
+    super(crud, registry);
+    this.logger = logger;
   }
 
   @Override
-  public Skin getNewInstance(String id) {
-    return new Skin(id, id, GearType.SWORD, null);
+  public void log(String string) {
+    logger.info(string);
+  }
+
+  @Override
+  public Skin getNewInstance(String string) {
+    return null;
   }
 
   @Override
@@ -101,15 +103,5 @@ public class SkinRegistry extends CRUDManager<Skin> {
         .map(Skin::getId)
         .sorted()
         .collect(Collectors.toList());
-  }
-
-  @Override
-  public CRUD<Skin> getCRUD() {
-    return SkinCRUD.getInstance();
-  }
-
-  @Override
-  public void log(String string) {
-    Main.log(string);
   }
 }

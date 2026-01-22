@@ -5,6 +5,8 @@ import java.util.List;
 import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
+
+import me.mortaldev.crusaders.Main;
 import me.mortaldev.crusaders.listeners.TemplatePointPrompt;
 import me.mortaldev.crusaders.menus.basicmenu.BasicMenu;
 import me.mortaldev.crusaders.menus.basicmenu.EnumFilter;
@@ -111,19 +113,23 @@ public class TemplateManageMenu extends BasicMenu<TemplatePoint> {
                 .removeLastLore(2)
                 .build();
         ConfirmMenu confirmMenu =
-            new ConfirmMenu(
-                "Delete Point: " + data.getId(),
-                centerItem,
-                (player2) -> {
-                  template.removePoint(data);
-                  TemplateManager.getInstance().update(template);
-                  GUIManager.getInstance()
-                      .openGUI(new TemplateManageMenu(menuData, template), player);
-                },
-                (player2) -> {
-                  GUIManager.getInstance()
-                      .openGUI(new TemplateManageMenu(menuData, template), player);
-                });
+            ConfirmMenu.builder()
+                .prompt("Delete Point: " + data.getId())
+                .centerItem(centerItem)
+                .confirm(
+                    (player1) -> {
+                      Main.getInstance()
+                          .getServices()
+                          .require(TemplateManager.class)
+                          .update(template);
+                      GUIManager.getInstance()
+                          .openGUI(new TemplateManageMenu(menuData, template), player);
+                    })
+                .cancel(
+                    (player1 ->
+                        GUIManager.getInstance()
+                            .openGUI(new TemplateManageMenu(menuData, template), player)))
+                .build();
         GUIManager.getInstance().openGUI(confirmMenu, player);
       }
     };
@@ -149,14 +155,9 @@ public class TemplateManageMenu extends BasicMenu<TemplatePoint> {
                       + ", "
                       + location.getZ()));
           template.addPoint(data);
-          TemplateManager.getInstance().update(template);
+          Main.getInstance().getServices().require(TemplateManager.class).update(template);
           GUIManager.getInstance().openGUI(new TemplateManageMenu(menuData, template), player);
         });
-  }
-
-  @Override
-  public Sound getDenySound() {
-    return Sound.BLOCK_NOTE_BLOCK_BASS;
   }
 
   @Override
@@ -166,10 +167,5 @@ public class TemplateManageMenu extends BasicMenu<TemplatePoint> {
             "alphabetical",
             "Alphabetical",
             Comparator.comparing(TemplatePoint::getId, String.CASE_INSENSITIVE_ORDER)));
-  }
-
-  @Override
-  public List<EnumFilter<TemplatePoint, ?>> getEnumFilters() {
-    return List.of();
   }
 }

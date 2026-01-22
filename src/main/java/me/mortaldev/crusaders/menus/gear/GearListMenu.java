@@ -4,6 +4,7 @@ import java.util.*;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 
+import me.mortaldev.crusaders.Main;
 import me.mortaldev.crusaders.menus.basicmenu.BasicMenu;
 import me.mortaldev.crusaders.menus.basicmenu.EnumFilter;
 import me.mortaldev.crusaders.menus.basicmenu.MenuConfig;
@@ -157,7 +158,7 @@ public class GearListMenu extends BasicMenu<GearSlot> {
                 .confirm(
                     confirmPlayer -> {
                       classes.removeGearSlot(data);
-                      ClassesManager.getInstance().update(classes);
+                      Main.getInstance().getServices().classesManager().update(classes);
                       GUIManager.getInstance()
                           .openGUI(new GearListMenu(menuData, classes), confirmPlayer);
                     })

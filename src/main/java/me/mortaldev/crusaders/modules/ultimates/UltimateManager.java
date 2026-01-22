@@ -76,7 +76,7 @@ public class UltimateManager {
             event -> {
               Player player = event.getPlayer();
               Profile profile =
-                  ProfileManager.getInstance().getByIDCreate(player.getUniqueId().toString());
+                  Main.getInstance().getServices().profiles().getByIDCreate(player.getUniqueId().toString());
               Optional<Ultimate> ultimateOptional =
                   UltimateManager.getInstance().getByID(profile.getUltimateID());
               if (ultimateOptional.isEmpty()) {
@@ -87,7 +87,7 @@ public class UltimateManager {
               }
               ultimateOptional.get().execute(event);
               player.getInventory().setItem(event.getHand(), new ItemStack(Material.AIR));
-              Lobby lobby = LobbyManager.getInstance().getLobbyByPlayer(player);
+              Lobby lobby = Main.getInstance().getServices().lobbyManager().getLobbyByPlayer(player);
               Match<?> match = lobby.getMatch();
               if (match == null) {
                 Main.warn("ultDiamond button error - no match found");

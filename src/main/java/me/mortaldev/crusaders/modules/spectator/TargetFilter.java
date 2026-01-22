@@ -3,6 +3,8 @@ package me.mortaldev.crusaders.modules.spectator;
 import java.util.Collections;
 import java.util.Set;
 import java.util.stream.Collectors;
+
+import me.mortaldev.crusaders.Main;
 import me.mortaldev.crusaders.modules.match.components.TeamComponent;
 import me.mortaldev.crusaders.modules.match.core.Match;
 import org.bukkit.entity.Player;
@@ -103,7 +105,7 @@ public class TargetFilter {
    * @return true if the player is spectating
    */
   private static boolean isSpectating(Player player) {
-    return SpectatorManager.getInstance().isSpectating(player);
+    return Main.getInstance().getServices().require(SpectatorManager.class).isSpectating(player);
   }
 
   /**

@@ -1,5 +1,6 @@
 package me.mortaldev.crusaders.menus.gear;
 
+import me.mortaldev.crusaders.Main;
 import me.mortaldev.crusaders.menus.basicmenu.MenuData;
 import me.mortaldev.crusaders.modules.classes.Classes;
 import me.mortaldev.crusaders.modules.classes.ClassesManager;
@@ -82,10 +83,10 @@ public class GearTypeSelectMenu extends InventoryGUI {
               Player player = (Player) event.getWhoClicked();
 
               // Generate unique ID and create the new gear slot
-              String id = GearBuilder.generateUniqueId(type, classes);
+              String id = Main.getInstance().getServices().gearBuilder().generateUniqueId(type, classes);
               GearSlot newSlot = GearSlot.create(id, type);
               classes.addGearSlot(newSlot);
-              ClassesManager.getInstance().update(classes);
+              Main.getInstance().getServices().classesManager().update(classes);
 
               // Open the edit menu for the new slot
               GUIManager.getInstance()

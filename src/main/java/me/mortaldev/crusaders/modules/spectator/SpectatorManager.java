@@ -5,6 +5,8 @@ import java.util.concurrent.ConcurrentHashMap;
 import me.mortaldev.crusaders.Main;
 import me.mortaldev.crusaders.menus.spectate.SpectatorTargetMenu;
 import me.mortaldev.crusaders.menus.classes.ClassSelectionMenu;
+import me.mortaldev.crusaders.modules.lobby.Lobby;
+import me.mortaldev.crusaders.modules.lobby.LobbyManager;
 import me.mortaldev.crusaders.modules.match.core.Match;
 import me.mortaldev.crusaders.utils.TextUtil;
 import me.mortaldev.menuapi.GUIManager;
@@ -23,8 +25,6 @@ import org.bukkit.scheduler.BukkitTask;
  */
 public class SpectatorManager {
 
-  private static SpectatorManager instance;
-
   // Session tracking (raw type since we manage sessions with different team types)
   @SuppressWarnings("rawtypes")
   private final Map<UUID, SpectatorSession> sessions = new ConcurrentHashMap<>();
@@ -35,16 +35,11 @@ public class SpectatorManager {
 
   // Camera controller
   private final PlayerCameraController cameraController;
+  private final LobbyManager lobbyManager;
 
-  private SpectatorManager() {
-    this.cameraController = new PlayerCameraController();
-  }
-
-  public static SpectatorManager getInstance() {
-    if (instance == null) {
-      instance = new SpectatorManager();
-    }
-    return instance;
+  public SpectatorManager(PlayerCameraController cameraController, LobbyManager lobbyManager) {
+    this.cameraController = cameraController;
+    this.lobbyManager = lobbyManager;
   }
 
   // ========== Session Management ==========
@@ -58,9 +53,10 @@ public class SpectatorManager {
    * @param respawnTimeSeconds Time until respawn in seconds
    */
   @SuppressWarnings({"unchecked", "rawtypes"})
-  public <T extends Enum<T> & me.mortaldev.crusaders.modules.match.components.TeamComponent.ITeamData>
-      void spectateAsDeadPlayer(
-          Player spectator, Match<?> match, T team, int respawnTimeSeconds) {
+  public <
+          T extends
+              Enum<T> & me.mortaldev.crusaders.modules.match.components.TeamComponent.ITeamData>
+      void spectateAsDeadPlayer(Player spectator, Match<?> match, T team, int respawnTimeSeconds) {
     if (spectator == null || match == null) {
       Main.warn("Cannot start spectating: spectator or match is null");
       return;
@@ -88,9 +84,7 @@ public class SpectatorManager {
     if (validTargets.isEmpty()) {
       // No teammates available - use fallback mode
       Main.debugLog(
-          "No teammates available for "
-              + spectator.getName()
-              + ", using fallback spectator mode");
+          "No teammates available for " + spectator.getName() + ", using fallback spectator mode");
       startFallbackMode(spectator, session);
       return;
     }
@@ -237,10 +231,7 @@ public class SpectatorManager {
                 + "&7. Press &eF &7for player menu."));
 
     Main.debugLog(
-        "Started EXTERNAL spectating for "
-            + spectator.getName()
-            + ", target: "
-            + target.getName());
+        "Started EXTERNAL spectating for " + spectator.getName() + ", target: " + target.getName());
   }
 
   /**
@@ -273,8 +264,8 @@ public class SpectatorManager {
   /**
    * Starts spectating as EXTERNAL with a specific target player and match.
    *
-   * <p>This method allows you to specify which player to spectate and which match, with an
-   * optional delay before the camera locks to the target.
+   * <p>This method allows you to specify which player to spectate and which match, with an optional
+   * delay before the camera locks to the target.
    *
    * @param spectator The player who will spectate
    * @param target The player to spectate
@@ -356,9 +347,7 @@ public class SpectatorManager {
             + " ticks)");
   }
 
-  /**
-   * Helper method to set up external spectator after teleportation.
-   */
+  /** Helper method to set up external spectator after teleportation. */
   @SuppressWarnings("rawtypes")
   private void setupExternalSpectator(
       Player spectator, Player target, Match<?> match, SpectatorSession session, int delayTicks) {
@@ -380,8 +369,7 @@ public class SpectatorManager {
                 Set<Player> currentValidTargets = TargetFilter.getValidTargets(session);
                 if (currentValidTargets.contains(target)) {
                   cameraController.lockCamera(spectator, target);
-                  spectator.sendMessage(
-                      TextUtil.format("&7Now spectating: &e" + target.getName()));
+                  spectator.sendMessage(TextUtil.format("&7Now spectating: &e" + target.getName()));
                 } else {
                   // Target no longer valid - find another
                   if (!currentValidTargets.isEmpty()) {
@@ -413,8 +401,7 @@ public class SpectatorManager {
    * @return The match the player is in, or null if not in a match
    */
   private Match<?> getMatchFromPlayer(Player player) {
-    me.mortaldev.crusaders.modules.lobby.Lobby lobby =
-        me.mortaldev.crusaders.modules.lobby.LobbyManager.getInstance().getLobbyByPlayer(player);
+    Lobby lobby = lobbyManager.getLobbyByPlayer(player);
     if (lobby == null) {
       return null;
     }
@@ -478,8 +465,7 @@ public class SpectatorManager {
 
     // Check if player can use this mode
     if (mode == CameraMode.FREE_CAM && !session.canUseFreeCam()) {
-      spectator.sendMessage(
-          TextUtil.format("&cYou cannot use free cam while waiting to respawn!"));
+      spectator.sendMessage(TextUtil.format("&cYou cannot use free cam while waiting to respawn!"));
       return;
     }
 
@@ -501,8 +487,7 @@ public class SpectatorManager {
       if (target != null) {
         cameraController.setupSpectatorMode(spectator);
         cameraController.lockCamera(spectator, target);
-        spectator.sendMessage(
-            TextUtil.format("&7Locked camera to &e" + target.getName()));
+        spectator.sendMessage(TextUtil.format("&7Locked camera to &e" + target.getName()));
       }
 
     } else {
@@ -512,8 +497,7 @@ public class SpectatorManager {
       spectator.sendMessage(TextUtil.format("&d&lFree Cam Mode &aenabled!"));
     }
 
-    Main.debugLog(
-        "Set camera mode for " + spectator.getName() + " to " + mode);
+    Main.debugLog("Set camera mode for " + spectator.getName() + " to " + mode);
   }
 
   // ========== Target Management ==========
@@ -545,8 +529,7 @@ public class SpectatorManager {
     session.setCurrentTarget(target);
     cameraController.lockCamera(spectator, target);
 
-    Main.debugLog(
-        "Set spectate target for " + spectator.getName() + " to " + target.getName());
+    Main.debugLog("Set spectate target for " + spectator.getName() + " to " + target.getName());
   }
 
   /**
@@ -593,10 +576,7 @@ public class SpectatorManager {
     cameraController.lockCamera(spectator, nextTarget);
 
     Main.debugLog(
-        "Switched spectate target for "
-            + spectator.getName()
-            + " to "
-            + nextTarget.getName());
+        "Switched spectate target for " + spectator.getName() + " to " + nextTarget.getName());
   }
 
   // ========== Query Methods ==========
@@ -740,7 +720,8 @@ public class SpectatorManager {
           cameraController.lockCamera(spectator, newTarget);
         }
       }
-    } else if (session.getCameraMode() == CameraMode.FREE_CAM && session.getType() == SpectatorType.DEAD_PLAYER) {
+    } else if (session.getCameraMode() == CameraMode.FREE_CAM
+        && session.getType() == SpectatorType.DEAD_PLAYER) {
       // In FREE_CAM fallback mode - check if teammates became available
       if (!validTargets.isEmpty()) {
         // Teammates available! Switch back to PLAYER_CAM
@@ -812,13 +793,21 @@ public class SpectatorManager {
         var tc = (me.mortaldev.crusaders.modules.match.components.TeamComponent) teamComponent;
         var team = tc.getPlayerTeam(target);
 
-        if (team instanceof me.mortaldev.crusaders.modules.match.components.TeamComponent.ITeamData) {
-          var teamData = (me.mortaldev.crusaders.modules.match.components.TeamComponent.ITeamData) team;
+        if (team
+            instanceof me.mortaldev.crusaders.modules.match.components.TeamComponent.ITeamData) {
+          var teamData =
+              (me.mortaldev.crusaders.modules.match.components.TeamComponent.ITeamData) team;
           String teamColor = teamData.getColorCode();
           String teamName = teamData.getDisplayName();
 
-          message.append(teamColor).append("&l").append(teamName)
-                 .append(teamColor).append(" ").append(target.getName()).append(" &8| ");
+          message
+              .append(teamColor)
+              .append("&l")
+              .append(teamName)
+              .append(teamColor)
+              .append(" ")
+              .append(target.getName())
+              .append(" &8| ");
         } else {
           // No team data - just show player name
           message.append("&e").append(target.getName()).append(" &8| ");

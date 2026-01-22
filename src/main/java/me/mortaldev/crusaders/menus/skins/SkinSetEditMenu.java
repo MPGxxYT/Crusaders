@@ -28,12 +28,14 @@ import org.bukkit.inventory.Inventory;
 
 public class SkinSetEditMenu extends InventoryGUI {
 
+  private final SkinSetRegistry skinSetRegistry;
   private final MenuData menuData;
   private final SkinSet skinSet;
 
   public SkinSetEditMenu(MenuData menuData, SkinSet skinSet) {
     this.menuData = menuData;
     this.skinSet = skinSet;
+    this.skinSetRegistry = Main.getInstance().getServices().require(SkinSetRegistry.class);
   }
 
   @Override
@@ -62,7 +64,8 @@ public class SkinSetEditMenu extends InventoryGUI {
 
   @Override
   protected Inventory createInventory() {
-    return Bukkit.createInventory(null, 9 * 4, TextUtil.format("Edit: " + skinSet.getDisplayName()));
+    return Bukkit.createInventory(
+        null, 9 * 4, TextUtil.format("Edit: " + skinSet.getDisplayName()));
   }
 
   private InventoryButton backButton() {
@@ -90,9 +93,10 @@ public class SkinSetEditMenu extends InventoryGUI {
                     .addLore()
                     .addLore("&3Current: &f" + skinSet.getId())
                     .build())
-        .consumer(event -> {
-          // Read-only
-        });
+        .consumer(
+            event -> {
+              // Read-only
+            });
   }
 
   private InventoryButton displayNameButton() {
@@ -121,17 +125,19 @@ public class SkinSetEditMenu extends InventoryGUI {
                   player,
                   30 * 20L,
                   (string) -> {
-                    SkinSet updated = new SkinSet(
-                        skinSet.getId(),
-                        string,
-                        skinSet.getDescription(),
-                        skinSet.getClassId(),
-                        skinSet.getRarity(),
-                        skinSet.getPieces());
-                    SkinSetRegistry.getInstance().remove(skinSet);
-                    SkinSetRegistry.getInstance().add(updated);
-                    SkinSetRegistry.getInstance().update(updated);
-                    GUIManager.getInstance().openGUI(new SkinSetEditMenu(menuData, updated), player);
+                    SkinSet updated =
+                        new SkinSet(
+                            skinSet.getId(),
+                            string,
+                            skinSet.getDescription(),
+                            skinSet.getClassId(),
+                            skinSet.getRarity(),
+                            skinSet.getPieces());
+                    skinSetRegistry.remove(skinSet);
+                    skinSetRegistry.add(updated);
+                    skinSetRegistry.update(updated);
+                    GUIManager.getInstance()
+                        .openGUI(new SkinSetEditMenu(menuData, updated), player);
                   });
             });
   }
@@ -144,7 +150,11 @@ public class SkinSetEditMenu extends InventoryGUI {
                     .name("&3&lDescription")
                     .addLore("&7The description of this set.")
                     .addLore()
-                    .addLore("&3Current: &f" + (skinSet.getDescription().isEmpty() ? "<none>" : skinSet.getDescription()))
+                    .addLore(
+                        "&3Current: &f"
+                            + (skinSet.getDescription().isEmpty()
+                                ? "<none>"
+                                : skinSet.getDescription()))
                     .addLore()
                     .addLore("&7( click to change )")
                     .build())
@@ -162,17 +172,19 @@ public class SkinSetEditMenu extends InventoryGUI {
                   player,
                   30 * 20L,
                   (string) -> {
-                    SkinSet updated = new SkinSet(
-                        skinSet.getId(),
-                        skinSet.getDisplayName(),
-                        string,
-                        skinSet.getClassId(),
-                        skinSet.getRarity(),
-                        skinSet.getPieces());
-                    SkinSetRegistry.getInstance().remove(skinSet);
-                    SkinSetRegistry.getInstance().add(updated);
-                    SkinSetRegistry.getInstance().update(updated);
-                    GUIManager.getInstance().openGUI(new SkinSetEditMenu(menuData, updated), player);
+                    SkinSet updated =
+                        new SkinSet(
+                            skinSet.getId(),
+                            skinSet.getDisplayName(),
+                            string,
+                            skinSet.getClassId(),
+                            skinSet.getRarity(),
+                            skinSet.getPieces());
+                    skinSetRegistry.remove(skinSet);
+                    skinSetRegistry.add(updated);
+                    skinSetRegistry.update(updated);
+                    GUIManager.getInstance()
+                        .openGUI(new SkinSetEditMenu(menuData, updated), player);
                   });
             });
   }
@@ -194,7 +206,7 @@ public class SkinSetEditMenu extends InventoryGUI {
               Player player = (Player) event.getWhoClicked();
 
               // Open QuickSelectionMenu for class selection
-              QuickSelectionMenu.builder(ClassesManager.getInstance().getSet())
+              QuickSelectionMenu.builder(Main.getInstance().getServices().classesManager().getSet())
                   .title("&3Select Class")
                   .toItemStack(
                       classes ->
@@ -212,13 +224,14 @@ public class SkinSetEditMenu extends InventoryGUI {
                                 classes.getId(),
                                 skinSet.getRarity(),
                                 skinSet.getPieces());
-                        SkinSetRegistry.getInstance().remove(skinSet);
-                        SkinSetRegistry.getInstance().add(updated);
-                        SkinSetRegistry.getInstance().update(updated);
+                        skinSetRegistry.remove(skinSet);
+                        skinSetRegistry.add(updated);
+                        skinSetRegistry.update(updated);
 
                         p.playSound(p.getLocation(), Sound.UI_BUTTON_CLICK, 1f, 1f);
                       })
-                  .returnTo(() -> new SkinSetEditMenu(menuData, SkinSetRegistry.getInstance().get(skinSet.getId())))
+                  .returnTo(
+                      () -> new SkinSetEditMenu(menuData, skinSetRegistry.get(skinSet.getId())))
                   .open(player);
             });
   }
@@ -260,9 +273,7 @@ public class SkinSetEditMenu extends InventoryGUI {
                               case EPIC -> Material.DIAMOND;
                               case LEGENDARY -> Material.NETHERITE_INGOT;
                             };
-                        return ItemStackHelper.builder(mat)
-                            .name("&3&l" + rarity.name())
-                            .build();
+                        return ItemStackHelper.builder(mat).name("&3&l" + rarity.name()).build();
                       })
                   .onSelect(
                       (rarity, p) -> {
@@ -274,13 +285,14 @@ public class SkinSetEditMenu extends InventoryGUI {
                                 skinSet.getClassId(),
                                 rarity,
                                 skinSet.getPieces());
-                        SkinSetRegistry.getInstance().remove(skinSet);
-                        SkinSetRegistry.getInstance().add(updated);
-                        SkinSetRegistry.getInstance().update(updated);
+                        skinSetRegistry.remove(skinSet);
+                        skinSetRegistry.add(updated);
+                        skinSetRegistry.update(updated);
 
                         p.playSound(p.getLocation(), Sound.UI_BUTTON_CLICK, 1f, 1f);
                       })
-                  .returnTo(() -> new SkinSetEditMenu(menuData, SkinSetRegistry.getInstance().get(skinSet.getId())))
+                  .returnTo(
+                      () -> new SkinSetEditMenu(menuData, skinSetRegistry.get(skinSet.getId())))
                   .open(player);
             });
   }
@@ -311,16 +323,17 @@ public class SkinSetEditMenu extends InventoryGUI {
                 Map<GearType, String> newPieces = new HashMap<>(skinSet.getPieces());
                 newPieces.remove(gearType);
 
-                SkinSet updated = new SkinSet(
-                    skinSet.getId(),
-                    skinSet.getDisplayName(),
-                    skinSet.getDescription(),
-                    skinSet.getClassId(),
-                    skinSet.getRarity(),
-                    newPieces);
-                SkinSetRegistry.getInstance().remove(skinSet);
-                SkinSetRegistry.getInstance().add(updated);
-                SkinSetRegistry.getInstance().update(updated);
+                SkinSet updated =
+                    new SkinSet(
+                        skinSet.getId(),
+                        skinSet.getDisplayName(),
+                        skinSet.getDescription(),
+                        skinSet.getClassId(),
+                        skinSet.getRarity(),
+                        newPieces);
+                skinSetRegistry.remove(skinSet);
+                skinSetRegistry.add(updated);
+                skinSetRegistry.update(updated);
 
                 player.sendMessage(TextUtil.format("&aCleared " + gearType.getDisplayName()));
                 player.playSound(player.getLocation(), Sound.BLOCK_NOTE_BLOCK_PLING, 1f, 1f);
@@ -347,7 +360,7 @@ public class SkinSetEditMenu extends InventoryGUI {
         .consumer(
             event -> {
               Player player = (Player) event.getWhoClicked();
-              SkinSetRegistry.getInstance().update(skinSet);
+              skinSetRegistry.update(skinSet);
               player.sendMessage(TextUtil.format("&aSaved set: &f" + skinSet.getDisplayName()));
               player.playSound(player.getLocation(), Sound.BLOCK_NOTE_BLOCK_PLING, 1f, 1.5f);
             });

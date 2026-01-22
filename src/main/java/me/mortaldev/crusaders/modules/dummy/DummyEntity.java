@@ -1,6 +1,8 @@
 package me.mortaldev.crusaders.modules.dummy;
 
 import java.util.UUID;
+
+import me.mortaldev.crusaders.Main;
 import me.mortaldev.crusaders.modules.classes.Classes;
 import me.mortaldev.crusaders.modules.classes.LoadoutItem;
 import me.mortaldev.crusaders.modules.gear.AttributeSet;
@@ -278,7 +280,7 @@ public class DummyEntity {
 
     // Apply gear slots (new attribute-based system)
     for (GearSlot gearSlot : equippedClass.getGear()) {
-      ItemStack itemStack = GearBuilder.build(gearSlot, null, equippedClass);
+      ItemStack itemStack = Main.getInstance().getServices().gearBuilder().build(gearSlot, null, equippedClass);
 
       if (gearSlot.getGearType().isArmor()) {
         // Armor goes in armor slots
@@ -394,7 +396,7 @@ public class DummyEntity {
 
     holo.setRow(1, HologramRow.text(getHealthDisplay()));
     holo.setRow(2, HologramRow.text(getDamageDisplay()));
-    HologramManager.getInstance().refresh(holo);
+    Main.getInstance().getServices().require(HologramManager.class).refresh(holo);
   }
 
   /**

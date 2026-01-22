@@ -1,5 +1,6 @@
 package me.mortaldev.crusaders.menus.spectate;
 
+import me.mortaldev.crusaders.Main;
 import me.mortaldev.crusaders.menus.basicmenu.*;
 import me.mortaldev.crusaders.modules.Gamemode;
 import me.mortaldev.crusaders.modules.lobby.Lobby;
@@ -22,7 +23,7 @@ public class SpectateMenu extends BasicMenu<Lobby> {
   public SpectateMenu(MenuData menuData) {
     super(
         menuData,
-        LobbyManager.getInstance().getLobbies().stream()
+        Main.getInstance().getServices().lobbyManager().getLobbies().stream()
             .filter((lobby -> lobby.getMatch() != null))
             .collect(Collectors.toSet()),
         MenuConfig.disabledConfig().toBuilder()
@@ -74,10 +75,11 @@ public class SpectateMenu extends BasicMenu<Lobby> {
 
   @Override
   public Consumer<InventoryClickEvent> dataButtonClickConsumer(Lobby data, MenuData menuData) {
-    return (event) -> {
-      SpectatorManager.getInstance()
-          .spectateAsExternal((Player) event.getWhoClicked(), data.getMatch());
-    };
+    return (event) ->
+        Main.getInstance()
+            .getServices()
+            .require(SpectatorManager.class)
+            .spectateAsExternal((Player) event.getWhoClicked(), data.getMatch());
   }
 
   @Override

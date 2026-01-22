@@ -3,6 +3,8 @@ package me.mortaldev.crusaders.menus.classes;
 import java.util.*;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
+
+import me.mortaldev.crusaders.Main;
 import me.mortaldev.crusaders.listeners.ChatPromptListener;
 import me.mortaldev.crusaders.menus.basicmenu.*;
 import me.mortaldev.crusaders.menus.factories.ConfirmMenu;
@@ -23,6 +25,7 @@ import org.bukkit.inventory.ItemStack;
 
 public class LoadoutItemsMenu extends BasicMenu<LoadoutItem> {
 
+  private final ClassesManager classesManager;
   private final Classes classes;
 
   public LoadoutItemsMenu(MenuData menuData, Classes classes) {
@@ -36,6 +39,7 @@ public class LoadoutItemsMenu extends BasicMenu<LoadoutItem> {
             .backSlot(0)
             .build());
     this.classes = classes;
+    this.classesManager = Main.getInstance().getServices().require(ClassesManager.class);
     allowBottomInventoryClick(true);
   }
 
@@ -83,7 +87,7 @@ public class LoadoutItemsMenu extends BasicMenu<LoadoutItem> {
       return;
     }
     classes.getLoadout().add(new LoadoutItem(cursor.clone()));
-    ClassesManager.getInstance().update(classes);
+    classesManager.update(classes);
     GUIManager.getInstance().openGUI(new LoadoutItemsMenu(menuData, classes), player);
   }
 
@@ -110,7 +114,7 @@ public class LoadoutItemsMenu extends BasicMenu<LoadoutItem> {
                 .confirm(
                     confirmPlayer -> {
                       classes.removeLoadoutItem(data);
-                      ClassesManager.getInstance().update(classes);
+                      classesManager.update(classes);
                       GUIManager.getInstance()
                           .openGUI(new LoadoutItemsMenu(menuData, classes), confirmPlayer);
                     })
@@ -133,7 +137,7 @@ public class LoadoutItemsMenu extends BasicMenu<LoadoutItem> {
             30 * 20L,
             string -> {
               data.setDisplayName(string);
-              ClassesManager.getInstance().update(classes);
+              classesManager.update(classes);
               GUIManager.getInstance().openGUI(new LoadoutItemsMenu(menuData, classes), player);
             });
       } else if (event.isRightClick()) {
@@ -149,7 +153,7 @@ public class LoadoutItemsMenu extends BasicMenu<LoadoutItem> {
             30 * 20L,
             string -> {
               data.setDescription(string);
-              ClassesManager.getInstance().update(classes);
+              classesManager.update(classes);
               GUIManager.getInstance().openGUI(new LoadoutItemsMenu(menuData, classes), player);
             });
       }

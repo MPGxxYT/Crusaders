@@ -1,6 +1,8 @@
 package me.mortaldev.crusaders.menus.choice;
 
 import java.util.function.Consumer;
+
+import me.mortaldev.crusaders.Main;
 import me.mortaldev.crusaders.modules.Gamemode;
 import me.mortaldev.crusaders.modules.template.Template;
 import me.mortaldev.crusaders.modules.template.TemplateManager;
@@ -65,7 +67,7 @@ public class TemplatePreloadMenu extends InventoryGUI {
         .consumer(
             event -> {
               Template preloadedTemplate =
-                  TemplateManager.getInstance()
+                  Main.getInstance().getServices().require(TemplateManager.class)
                       .getPreloadedTemplateByGamemode(gamemode)
                       .orElse(template);
               templateConsumer.accept(preloadedTemplate);

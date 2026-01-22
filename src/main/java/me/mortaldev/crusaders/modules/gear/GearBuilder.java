@@ -23,10 +23,16 @@ import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.ItemStack;
 
 public class GearBuilder {
+  
+  private final SkinSetRegistry skinSetRegistry;
+  private final SkinRegistry skinRegistry;
 
-  private GearBuilder() {}
+  public GearBuilder(SkinSetRegistry skinSetRegistry, SkinRegistry skinRegistry) {
+    this.skinSetRegistry = skinSetRegistry;
+    this.skinRegistry = skinRegistry;
+  }
 
-  public static String generateUniqueId(GearType type, Classes classes) {
+  public String generateUniqueId(GearType type, Classes classes) {
     String baseId = classes.getId() + "_" + type.name().toLowerCase();
     String id = baseId;
     int counter = 1;
@@ -39,7 +45,7 @@ public class GearBuilder {
     return id;
   }
 
-  public static ItemStack build(GearSlot gearSlot, String skinId, Classes classes) {
+  public ItemStack build(GearSlot gearSlot, String skinId, Classes classes) {
     // If skin is locked, ignore player's choice and force the default skin
     String effectiveSkinId;
     if (gearSlot.isLockedSkin()) {
@@ -51,7 +57,7 @@ public class GearBuilder {
       if (effectiveSkinId == null || effectiveSkinId.isEmpty()) {
         // Try to get from class's default skin set
         if (classes != null && classes.getDefaultSkinSetId() != null) {
-          SkinSet skinSet = SkinSetRegistry.getInstance().get(classes.getDefaultSkinSetId());
+          SkinSet skinSet = skinSetRegistry.get(classes.getDefaultSkinSetId());
           if (skinSet != null) {
             effectiveSkinId = skinSet.getSkinId(gearSlot.getGearType());
           }
@@ -66,13 +72,14 @@ public class GearBuilder {
     // Get the base item from skin or fallback to gear type's base material
     ItemStack item = null;
     if (effectiveSkinId != null && !effectiveSkinId.isEmpty()) {
-      Skin skin = SkinRegistry.getInstance().get(effectiveSkinId);
+      Skin skin = skinRegistry.get(effectiveSkinId);
       if (skin != null) {
         // Validate class compatibility
         if (classes != null && !skin.isCompatibleWithClass(classes.getId())) {
-          // Skin is not compatible with this class, fallback to class's skin set or individual default
+          // Skin is not compatible with this class, fallback to class's skin set or individual
+          // default
           if (classes.getDefaultSkinSetId() != null) {
-            SkinSet skinSet = SkinSetRegistry.getInstance().get(classes.getDefaultSkinSetId());
+            SkinSet skinSet = skinSetRegistry.get(classes.getDefaultSkinSetId());
             if (skinSet != null) {
               effectiveSkinId = skinSet.getSkinId(gearSlot.getGearType());
             }
@@ -81,7 +88,7 @@ public class GearBuilder {
           }
 
           if (effectiveSkinId != null) {
-            skin = SkinRegistry.getInstance().get(effectiveSkinId);
+            skin = skinRegistry.get(effectiveSkinId);
           } else {
             skin = null;
           }
@@ -111,7 +118,8 @@ public class GearBuilder {
         && !gearSlot.getDescription().equals("Ability weapon")) {
       for (String line : gearSlot.getDescription().split(";;")) {
         lore.add("&7" + line);
-      };
+      }
+      ;
       lore.add("");
     }
 
@@ -121,11 +129,12 @@ public class GearBuilder {
     }
 
     // Apply name, lore, and flags
-    item = ItemStackHelper.builder(item)
-        .name(gearSlot.getDisplayName())
-        .addLore(lore)
-        .addItemFlags(ItemFlag.HIDE_ATTRIBUTES, ItemFlag.HIDE_UNBREAKABLE)
-        .build();
+    item =
+        ItemStackHelper.builder(item)
+            .name(gearSlot.getDisplayName())
+            .addLore(lore)
+            .addItemFlags(ItemFlag.HIDE_ATTRIBUTES, ItemFlag.HIDE_UNBREAKABLE)
+            .build();
 
     // Make unbreakable
     item.editMeta(meta -> meta.setUnbreakable(true));
@@ -139,13 +148,20 @@ public class GearBuilder {
           me.mortaldev.crusaders.modules.classes.trait.TraitRegistry.get(gearSlot.getAbilityType());
       if (trait instanceof me.mortaldev.crusaders.modules.classes.trait.Ability ability) {
         me.mortaldev.crusaders.modules.classes.LoadoutItem loadoutItem = ability.getLoadoutItem();
-        if (loadoutItem != null && loadoutItem.getItemStack() != null && loadoutItem.getItemStack().hasItemMeta()) {
+        if (loadoutItem != null
+            && loadoutItem.getItemStack() != null
+            && loadoutItem.getItemStack().hasItemMeta()) {
           // Copy all PDC tags from the ability's LoadoutItem to this gear item
-          item.editMeta(meta -> {
-            loadoutItem.getItemStack().getItemMeta().getPersistentDataContainer().copyTo(
-                meta.getPersistentDataContainer(), true);
-          });
-          me.mortaldev.crusaders.Main.debugLog("&aCopied ability tags to gear item for: " + gearSlot.getAbilityType());
+          item.editMeta(
+              meta -> {
+                loadoutItem
+                    .getItemStack()
+                    .getItemMeta()
+                    .getPersistentDataContainer()
+                    .copyTo(meta.getPersistentDataContainer(), true);
+              });
+          me.mortaldev.crusaders.Main.debugLog(
+              "&aCopied ability tags to gear item for: " + gearSlot.getAbilityType());
         }
       }
     }
@@ -159,7 +175,8 @@ public class GearBuilder {
     }
 
     // Map ARROW_KNOCKBACK attribute to Punch enchantment
-    // Minecraft doesn't have a native attribute for arrow knockback, so we use the Punch enchantment
+    // Minecraft doesn't have a native attribute for arrow knockback, so we use the Punch
+    // enchantment
     if (gearSlot.getAttributes().has(ItemAttribute.ARROW_KNOCKBACK)) {
       double arrowKnockback = gearSlot.getAttributes().get(ItemAttribute.ARROW_KNOCKBACK);
       if (arrowKnockback > 0) {
@@ -174,12 +191,11 @@ public class GearBuilder {
     return item;
   }
 
-  private static void applyNativeAttributes(ItemStack item, GearSlot gearSlot) {
+  private void applyNativeAttributes(ItemStack item, GearSlot gearSlot) {
     AttributeSet attrs = gearSlot.getAttributes();
     boolean isArmor = gearSlot.getGearType().isArmor();
-    EquipmentSlotGroup slotGroup = isArmor
-        ? getArmorSlotGroup(gearSlot.getGearType())
-        : EquipmentSlotGroup.MAINHAND;
+    EquipmentSlotGroup slotGroup =
+        isArmor ? getArmorSlotGroup(gearSlot.getGearType()) : EquipmentSlotGroup.MAINHAND;
 
     // Use gear slot ID for unique attribute keys to prevent conflicts
     String keyPrefix = gearSlot.getId() + "_";
@@ -204,9 +220,7 @@ public class GearBuilder {
               new NamespacedKey(Main.getInstance(), keyPrefix + "damage"),
               damage - 1.0,
               AttributeModifier.Operation.ADD_NUMBER,
-              slotGroup
-          )
-      );
+              slotGroup));
     }
 
     // ATTACK_SPEED - for weapons
@@ -221,9 +235,7 @@ public class GearBuilder {
               new NamespacedKey(Main.getInstance(), keyPrefix + "attack_speed"),
               attackSpeed - 4.0,
               AttributeModifier.Operation.ADD_NUMBER,
-              slotGroup
-          )
-      );
+              slotGroup));
     }
 
     // KNOCKBACK - for weapons
@@ -236,9 +248,7 @@ public class GearBuilder {
               new NamespacedKey(Main.getInstance(), keyPrefix + "knockback"),
               modifier,
               AttributeModifier.Operation.MULTIPLY_SCALAR_1,
-              slotGroup
-          )
-      );
+              slotGroup));
     }
 
     // HEALTH_BONUS - for armor
@@ -250,9 +260,7 @@ public class GearBuilder {
               new NamespacedKey(Main.getInstance(), keyPrefix + "health_bonus"),
               healthBonus,
               AttributeModifier.Operation.ADD_NUMBER,
-              slotGroup
-          )
-      );
+              slotGroup));
     }
 
     // KNOCKBACK_RESISTANCE - for armor
@@ -264,9 +272,7 @@ public class GearBuilder {
               new NamespacedKey(Main.getInstance(), keyPrefix + "knockback_resistance"),
               kbResist,
               AttributeModifier.Operation.ADD_NUMBER,
-              slotGroup
-          )
-      );
+              slotGroup));
     }
 
     // ARMOR - for armor
@@ -278,9 +284,7 @@ public class GearBuilder {
               new NamespacedKey(Main.getInstance(), keyPrefix + "armor"),
               armor,
               AttributeModifier.Operation.ADD_NUMBER,
-              slotGroup
-          )
-      );
+              slotGroup));
     }
 
     // ARMOR_TOUGHNESS - for armor
@@ -292,9 +296,7 @@ public class GearBuilder {
               new NamespacedKey(Main.getInstance(), keyPrefix + "armor_toughness"),
               armorToughness,
               AttributeModifier.Operation.ADD_NUMBER,
-              slotGroup
-          )
-      );
+              slotGroup));
     }
 
     // MINING_SPEED - for tools
@@ -307,9 +309,7 @@ public class GearBuilder {
               new NamespacedKey(Main.getInstance(), keyPrefix + "mining_speed"),
               modifier,
               AttributeModifier.Operation.MULTIPLY_SCALAR_1,
-              slotGroup
-          )
-      );
+              slotGroup));
     }
 
     // BLOCK_REACH - for tools
@@ -321,9 +321,7 @@ public class GearBuilder {
               new NamespacedKey(Main.getInstance(), keyPrefix + "block_reach"),
               blockReach,
               AttributeModifier.Operation.ADD_NUMBER,
-              slotGroup
-          )
-      );
+              slotGroup));
     }
 
     // MOVEMENT_SPEED - for boots/armor
@@ -336,9 +334,7 @@ public class GearBuilder {
               new NamespacedKey(Main.getInstance(), keyPrefix + "movement_speed"),
               modifier,
               AttributeModifier.Operation.MULTIPLY_SCALAR_1,
-              slotGroup
-          )
-      );
+              slotGroup));
     }
 
     // JUMP_STRENGTH - for boots
@@ -351,9 +347,7 @@ public class GearBuilder {
               new NamespacedKey(Main.getInstance(), keyPrefix + "jump_strength"),
               modifier,
               AttributeModifier.Operation.MULTIPLY_SCALAR_1,
-              slotGroup
-          )
-      );
+              slotGroup));
     }
 
     // GRAVITY - for armor
@@ -366,9 +360,7 @@ public class GearBuilder {
               new NamespacedKey(Main.getInstance(), keyPrefix + "gravity"),
               modifier,
               AttributeModifier.Operation.MULTIPLY_SCALAR_1,
-              slotGroup
-          )
-      );
+              slotGroup));
     }
 
     // ENTITY_REACH - for weapons
@@ -380,9 +372,7 @@ public class GearBuilder {
               new NamespacedKey(Main.getInstance(), keyPrefix + "entity_reach"),
               entityReach,
               AttributeModifier.Operation.ADD_NUMBER,
-              slotGroup
-          )
-      );
+              slotGroup));
     }
 
     // SWEEPING_DAMAGE - for swords
@@ -394,9 +384,7 @@ public class GearBuilder {
               new NamespacedKey(Main.getInstance(), keyPrefix + "sweeping_damage"),
               sweepingDamage,
               AttributeModifier.Operation.ADD_NUMBER,
-              slotGroup
-          )
-      );
+              slotGroup));
     }
 
     // Build and set the complete attribute list, replacing ALL vanilla attributes
@@ -404,7 +392,7 @@ public class GearBuilder {
     item.setData(DataComponentTypes.ATTRIBUTE_MODIFIERS, modifiers);
   }
 
-  private static EquipmentSlotGroup getArmorSlotGroup(GearType gearType) {
+  private EquipmentSlotGroup getArmorSlotGroup(GearType gearType) {
     return switch (gearType) {
       case HELMET -> EquipmentSlotGroup.HEAD;
       case CHESTPLATE -> EquipmentSlotGroup.CHEST;
@@ -414,23 +402,22 @@ public class GearBuilder {
     };
   }
 
-  public static ItemStack build(GearSlot gearSlot, String skinId) {
+  public ItemStack build(GearSlot gearSlot, String skinId) {
     return build(gearSlot, skinId, (Classes) null);
   }
 
-  public static ItemStack build(GearSlot gearSlot) {
+  public ItemStack build(GearSlot gearSlot) {
     return build(gearSlot, null, (Classes) null);
   }
 
-  private static ItemStack getCustomStackItem(String customStackId) {
+  private ItemStack getCustomStackItem(String customStackId) {
     if (customStackId == null || customStackId.isEmpty()) {
       return null;
     }
 
     // Check if it's already namespaced
-    String namespacedId = customStackId.contains(":")
-        ? customStackId
-        : ItemsAdderAPI.NAMESPACE + ":" + customStackId;
+    String namespacedId =
+        customStackId.contains(":") ? customStackId : ItemsAdderAPI.NAMESPACE + ":" + customStackId;
 
     if (!CustomStack.isInRegistry(namespacedId)) {
       return null;

@@ -3,6 +3,8 @@ package me.mortaldev.crusaders.menus.skins;
 import java.util.*;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
+
+import me.mortaldev.crusaders.Main;
 import me.mortaldev.crusaders.menus.basicmenu.BasicMenu;
 import me.mortaldev.crusaders.menus.basicmenu.EnumFilter;
 import me.mortaldev.crusaders.menus.basicmenu.MenuConfig;
@@ -23,6 +25,7 @@ import org.bukkit.inventory.ItemStack;
 
 public class SkinSelectMenu extends BasicMenu<Skin> {
 
+  private final ProfileManager profileManager;
   private final GearType gearType;
   private final Consumer<String> onSelect;
 
@@ -37,10 +40,11 @@ public class SkinSelectMenu extends BasicMenu<Skin> {
             .build());
     this.gearType = gearType;
     this.onSelect = onSelect;
+    this.profileManager = Main.getInstance().getServices().profiles();
   }
 
   private static Set<Skin> getPlayerSkinsForType(Player player, GearType gearType) {
-    Profile profile = ProfileManager.getInstance().getByIDCreate(player.getUniqueId().toString());
+    Profile profile = Main.getInstance().getServices().profiles().getByIDCreate(player.getUniqueId().toString());
     if (profile == null) {
       return new HashSet<>();
     }
@@ -89,13 +93,13 @@ public class SkinSelectMenu extends BasicMenu<Skin> {
 
   @Override
   public ItemStack getDataButtonDisplayStack(Skin data, Player player) {
-    Profile profile = ProfileManager.getInstance().getByIDCreate(player.getUniqueId().toString());
+    Profile profile = profileManager.getByIDCreate(player.getUniqueId().toString());
     PlayerSkinData skinData = profile.getSkinData();
 
     boolean isEquipped = data.getId().equals(skinData.getEquippedSkin(data.getGearType()));
 
     ItemStackHelper.Builder builder =
-        ItemStackHelper.builder(SkinRegistry.getInstance().getAsItemStack(data))
+        ItemStackHelper.builder(Main.getInstance().getServices().skins().getAsItemStack(data))
             .name("&3&l" + data.getDisplayName())
             .addLore();
 
@@ -120,12 +124,12 @@ public class SkinSelectMenu extends BasicMenu<Skin> {
   public Consumer<InventoryClickEvent> dataButtonClickConsumer(Skin data, MenuData menuData) {
     return event -> {
       Player player = (Player) event.getWhoClicked();
-      Profile profile = ProfileManager.getInstance().getByIDCreate(player.getUniqueId().toString());
+      Profile profile = profileManager.getByIDCreate(player.getUniqueId().toString());
       PlayerSkinData skinData = profile.getSkinData();
 
       // Equip the skin
       skinData.equipSkin(data.getGearType(), data.getId());
-      ProfileManager.getInstance().update(profile);
+      profileManager.update(profile);
 
       player.playSound(player.getLocation(), Sound.ITEM_ARMOR_EQUIP_GENERIC, 1, 1);
 

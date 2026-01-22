@@ -2,6 +2,8 @@ package me.mortaldev.crusaders.menus.classes;
 
 import java.util.ArrayList;
 import java.util.List;
+
+import me.mortaldev.crusaders.Main;
 import me.mortaldev.crusaders.listeners.ChatPromptListener;
 import me.mortaldev.crusaders.menus.basicmenu.MenuData;
 import me.mortaldev.crusaders.modules.classes.Classes;
@@ -99,6 +101,7 @@ public class PowersEditMenu extends InventoryGUI {
         .consumer(
             event -> {
               Player player = (Player) event.getWhoClicked();
+              ClassesManager classesManager = Main.getInstance().getServices().require(ClassesManager.class);
               if (event.isLeftClick()) {
                 player.closeInventory();
                 Component message =
@@ -112,7 +115,7 @@ public class PowersEditMenu extends InventoryGUI {
                     30 * 20L,
                     string -> {
                       trait.setName(string);
-                      ClassesManager.getInstance().update(classes);
+                      classesManager.update(classes);
                       GUIManager.getInstance().openGUI(new PowersEditMenu(menuData, classes), player);
                     });
               } else if (event.isRightClick()) {
@@ -128,7 +131,7 @@ public class PowersEditMenu extends InventoryGUI {
                     30 * 20L,
                     string -> {
                       trait.setDescription(string);
-                      ClassesManager.getInstance().update(classes);
+                      classesManager.update(classes);
                       GUIManager.getInstance().openGUI(new PowersEditMenu(menuData, classes), player);
                     });
               }

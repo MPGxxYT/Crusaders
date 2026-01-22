@@ -53,11 +53,28 @@ public class Classes implements CRUD.Identifiable {
   }
 
   public static Classes create(String id) {
-    Classes classes = new Classes(id, new HashSet<>(), new ArrayList<>(), new AttributeSet(), new ArrayList<>(), new ArrayList<>(), null);
+    Classes classes =
+        new Classes(
+            id,
+            new HashSet<>(),
+            new ArrayList<>(),
+            new AttributeSet(),
+            new ArrayList<>(),
+            new ArrayList<>(),
+            null);
     classes.setName(id);
     classes.setDescription("Default description.");
     classes.setIcon(Material.NETHER_STAR);
     return classes;
+  }
+
+  @JsonIgnore
+  public boolean isValid() {
+    return name != null
+        && !name.isEmpty()
+        && description != null
+        && !description.isEmpty()
+        && icon != null;
   }
 
   @Override
@@ -94,10 +111,7 @@ public class Classes implements CRUD.Identifiable {
   }
 
   public GearSlot getGearSlot(String id) {
-    return gear.stream()
-        .filter(slot -> slot.getId().equals(id))
-        .findFirst()
-        .orElse(null);
+    return gear.stream().filter(slot -> slot.getId().equals(id)).findFirst().orElse(null);
   }
 
   public void addGearSlot(GearSlot gearSlot) {
@@ -125,9 +139,7 @@ public class Classes implements CRUD.Identifiable {
         .orElse(null);
   }
 
-  /**
-   * Generates a unique GearSlot ID for an ability.
-   */
+  /** Generates a unique GearSlot ID for an ability. */
   private String generateAbilityGearSlotId(String abilityType) {
     return id + "_" + abilityType + "_gear";
   }
@@ -209,8 +221,8 @@ public class Classes implements CRUD.Identifiable {
   }
 
   /**
-   * Adds an ability by its type identifier.
-   * If the ability provides gear (has a GearType), a GearSlot is automatically created.
+   * Adds an ability by its type identifier. If the ability provides gear (has a GearType), a
+   * GearSlot is automatically created.
    *
    * @param abilityType The ability type (e.g., "pyres_bow")
    */
@@ -221,8 +233,8 @@ public class Classes implements CRUD.Identifiable {
   }
 
   /**
-   * Adds an ability with custom name and description.
-   * If the ability provides gear (has a GearType), a GearSlot is automatically created.
+   * Adds an ability with custom name and description. If the ability provides gear (has a
+   * GearType), a GearSlot is automatically created.
    *
    * @param configuredTrait The configured trait
    */
@@ -231,10 +243,9 @@ public class Classes implements CRUD.Identifiable {
     createGearSlotForAbilityIfNeeded(configuredTrait.getType(), configuredTrait);
   }
 
-  /**
-   * Creates a GearSlot for an ability if it provides gear.
-   */
-  private void createGearSlotForAbilityIfNeeded(String abilityType, ConfiguredTrait configuredTrait) {
+  /** Creates a GearSlot for an ability if it provides gear. */
+  private void createGearSlotForAbilityIfNeeded(
+      String abilityType, ConfiguredTrait configuredTrait) {
     Ability ability = (Ability) TraitRegistry.get(abilityType);
     if (ability == null) {
       return;
@@ -252,7 +263,8 @@ public class Classes implements CRUD.Identifiable {
 
     // Create a new GearSlot for this ability
     String gearSlotId = generateAbilityGearSlotId(abilityType);
-    String displayName = configuredTrait.getName() != null ? configuredTrait.getName() : ability.getDefaultName();
+    String displayName =
+        configuredTrait.getName() != null ? configuredTrait.getName() : ability.getDefaultName();
     GearSlot gearSlot = GearSlot.createForAbility(gearSlotId, gearType, abilityType, displayName);
     gear.add(gearSlot);
   }

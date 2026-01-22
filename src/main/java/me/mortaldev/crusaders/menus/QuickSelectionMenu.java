@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.function.BiConsumer;
+import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
@@ -17,12 +18,13 @@ import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 
 /**
- * A quick and easy selection menu for choosing from a collection of data.
- * Uses builder pattern for clean, reusable creation.
+ * A quick and easy selection menu for choosing from a collection of data. Uses builder pattern for
+ * clean, reusable creation.
  *
  * <h2>Usage Examples:</h2>
  *
  * <h3>Basic Example - Select from enum values:</h3>
+ *
  * <pre>{@code
  * QuickSelectionMenu.builder(Arrays.asList(GearType.values()))
  *     .title("&3Select Gear Type")
@@ -37,6 +39,7 @@ import org.bukkit.inventory.ItemStack;
  * }</pre>
  *
  * <h3>With Return Menu:</h3>
+ *
  * <pre>{@code
  * QuickSelectionMenu.builder(Arrays.asList(Rarity.values()))
  *     .title("&3Select Rarity")
@@ -60,6 +63,7 @@ import org.bukkit.inventory.ItemStack;
  * }</pre>
  *
  * <h3>Custom Data Collection:</h3>
+ *
  * <pre>{@code
  * List<CustomClass> options = Arrays.asList(option1, option2, option3);
  * QuickSelectionMenu.builder(options)
@@ -76,6 +80,7 @@ import org.bukkit.inventory.ItemStack;
  * }</pre>
  *
  * <h3>Build Without Opening:</h3>
+ *
  * <pre>{@code
  * QuickSelectionMenu<String> menu = QuickSelectionMenu.builder(stringList)
  *     .toItemStack(str -> new ItemStack(Material.PAPER))
@@ -95,6 +100,7 @@ public class QuickSelectionMenu<T> extends InventoryGUI {
   private final BiConsumer<T, Player> onSelect;
   private final String title;
   private final Supplier<InventoryGUI> returnMenuSupplier;
+  private final Consumer<Player> returnMenuConsumer;
 
   private QuickSelectionMenu(Builder<T> builder) {
     this.data = builder.data;
@@ -102,6 +108,7 @@ public class QuickSelectionMenu<T> extends InventoryGUI {
     this.onSelect = builder.onSelect;
     this.title = builder.title;
     this.returnMenuSupplier = builder.returnMenuSupplier;
+    this.returnMenuConsumer = builder.returnMenuConsumer;
   }
 
   @Override
@@ -135,6 +142,8 @@ public class QuickSelectionMenu<T> extends InventoryGUI {
               // Return to previous menu if set
               if (returnMenuSupplier != null) {
                 GUIManager.getInstance().openGUI(returnMenuSupplier.get(), player);
+              } else if (returnMenuConsumer != null) {
+                returnMenuConsumer.accept(player);
               } else {
                 player.closeInventory();
               }
@@ -163,6 +172,7 @@ public class QuickSelectionMenu<T> extends InventoryGUI {
     private BiConsumer<T, Player> onSelect;
     private String title = "Select an Option";
     private Supplier<InventoryGUI> returnMenuSupplier;
+    private Consumer<Player> returnMenuConsumer;
 
     private Builder(Collection<T> data) {
       this.data = data;
@@ -209,6 +219,17 @@ public class QuickSelectionMenu<T> extends InventoryGUI {
      */
     public Builder<T> returnTo(Supplier<InventoryGUI> menuSupplier) {
       this.returnMenuSupplier = menuSupplier;
+      return this;
+    }
+
+    /**
+     * Sets the menu to return to after selection.
+     *
+     * @param returnMenuConsumer Runs the action when trying to return.
+     * @return This builder
+     */
+    public Builder<T> returnTo(Consumer<Player> returnMenuConsumer) {
+      this.returnMenuConsumer = returnMenuConsumer;
       return this;
     }
 

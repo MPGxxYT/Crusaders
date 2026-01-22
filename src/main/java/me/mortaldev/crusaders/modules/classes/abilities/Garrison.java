@@ -72,7 +72,7 @@ public class Garrison extends Ability implements Listen {
     Location blockLocation = event.getBlock().getLocation();
 
     // Get player's lobby
-    Lobby lobby = LobbyManager.getInstance().getLobbyByPlayer(player);
+    Lobby lobby = Main.getInstance().getServices().lobbyManager().getLobbyByPlayer(player);
     if (lobby == null || lobby.getMatch() == null) {
       return;
     }

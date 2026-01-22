@@ -1,7 +1,11 @@
 package me.mortaldev.crusaders.modules.classes;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.logging.Logger;
+import java.util.stream.Collectors;
+
 import me.mortaldev.crudapi.CRUD;
 import me.mortaldev.crudapi.CRUDManager;
 import me.mortaldev.crudapi.loading.AutoRegister;
@@ -15,21 +19,27 @@ import org.bukkit.inventory.ItemStack;
 
 @AutoRegister
 public class ClassesManager extends CRUDManager<Classes> {
-  private static class Singleton {
-    private static final ClassesManager INSTANCE = new ClassesManager();
-  }
+  private final Logger logger;
 
-  public static ClassesManager getInstance() {
-    return Singleton.INSTANCE;
-  }
-
-  private ClassesManager() {
-    CRUDRegistry.getInstance().register(this);
+  public ClassesManager(CRUD<Classes> crud, CRUDRegistry registry, Logger logger) {
+    super(crud, registry);
+    this.logger = logger;
   }
 
   @Override
   public Classes getNewInstance(String string) {
     return Classes.create(string);
+  }
+
+  public HashSet<Classes> getValidClasses() {
+    return getSet().stream()
+        .filter(Classes::isValid)
+        .collect(Collectors.toCollection(HashSet::new));
+  }
+
+  @Override
+  public void log(String string) {
+    logger.info(string);
   }
 
   public ItemStack getItemStack(Classes classes) {
@@ -68,15 +78,5 @@ public class ClassesManager extends CRUDManager<Classes> {
     DefaultClassesHolder.getInstance().getClasses().stream()
         .filter(aClass -> getByID(aClass.getId()).isEmpty())
         .forEach(this::add);
-  }
-
-  @Override
-  public CRUD<Classes> getCRUD() {
-    return ClassesCRUD.getInstance();
-  }
-
-  @Override
-  public void log(String string) {
-    Main.log(string);
   }
 }

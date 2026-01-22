@@ -3,7 +3,7 @@ package me.mortaldev.crusaders.modules.rejoin;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import me.mortaldev.crusaders.modules.lobby.Lobby;
-import me.mortaldev.crusaders.modules.match.ctf.CTFTeam;
+import me.mortaldev.crusaders.modules.match.BaseTeams;
 import org.bukkit.entity.Player;
 
 /**
@@ -12,19 +12,7 @@ import org.bukkit.entity.Player;
  */
 public class RejoinManager {
 
-  private static class Singleton {
-    private static final RejoinManager INSTANCE = new RejoinManager();
-  }
-
-  public static RejoinManager getInstance() {
-    return Singleton.INSTANCE;
-  }
-
   private final ConcurrentHashMap<UUID, RejoinData> rejoinData = new ConcurrentHashMap<>();
-
-  private RejoinManager() {
-    // Private constructor for singleton
-  }
 
   public boolean hasRejoinData(Player player) {
     return rejoinData.contains(player.getUniqueId());
@@ -37,7 +25,7 @@ public class RejoinManager {
    * @param lobby The lobby they were in
    * @param team The team they were on (can be null)
    */
-  public void trackDisconnect(Player player, Lobby lobby, CTFTeam team) {
+  public void trackDisconnect(Player player, Lobby lobby, BaseTeams team) {
     UUID playerId = player.getUniqueId();
     RejoinData data = new RejoinData(lobby, team);
     rejoinData.put(playerId, data);
@@ -99,5 +87,5 @@ public class RejoinManager {
   }
 
   /** Data class to store rejoin information. */
-  public record RejoinData(Lobby lobby, CTFTeam team) {}
+  public record RejoinData(Lobby lobby, BaseTeams team) {}
 }

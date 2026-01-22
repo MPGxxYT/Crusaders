@@ -5,9 +5,11 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
 import java.util.*;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 import me.mortaldev.crusaders.Main;
+import me.mortaldev.crusaders.modules.profile.ProfileManager;
 import me.mortaldev.crusaders.modules.rejoin.RejoinManager;
 import me.mortaldev.crusaders.modules.Gamemode;
 import me.mortaldev.crusaders.modules.maps.Map;
@@ -24,10 +26,20 @@ public class LobbyManager implements ILobbyManager {
   private final Set<Lobby> lobbies;
   private Map lastGeneratedMap;
   private final SpawnManager spawnManager;
+  private final ProfileManager profileManager;
+  private final RejoinManager rejoinManager;
+  private final MapManager mapManager;
 
-  public LobbyManager(SpawnManager spawnManager) {
+  public LobbyManager(
+      SpawnManager spawnManager,
+      ProfileManager profileManager,
+      RejoinManager rejoinManager,
+      MapManager mapManager) {
     lobbies = ConcurrentHashMap.newKeySet();
     this.spawnManager = spawnManager;
+    this.profileManager = profileManager;
+    this.rejoinManager = rejoinManager;
+    this.mapManager = mapManager;
   }
 
   private final Set<UUID> searchingForLobby = ConcurrentHashMap.newKeySet();
@@ -171,7 +183,20 @@ public class LobbyManager implements ILobbyManager {
       return null;
     }
 
-    Lobby lobby = new Lobby(id, gamemode, map, lobbyWorld);
+    // Create gamemode handler
+    IGamemodeHandler handler = new CTFGamemodeHandler(); // All gamemodes use CTF handler for now
+
+    Lobby lobby =
+        new Lobby(
+            id,
+            gamemode,
+            map,
+            lobbyWorld,
+            this,
+            profileManager,
+            spawnManager,
+            rejoinManager,
+            handler);
     addLobby(lobby);
     lobby.setStatus(LobbyStatus.OPEN);
 
@@ -205,7 +230,7 @@ public class LobbyManager implements ILobbyManager {
    * @return The generated Lobby, or null if map not found or generation failed
    */
   public Lobby forceGenerateLobby(String mapId, Gamemode gamemode, boolean autoDelete) {
-    Optional<Map> mapOptional = MapManager.getInstance().getByID(mapId);
+    Optional<Map> mapOptional = mapManager.getByID(mapId);
     if (mapOptional.isEmpty()) {
       Main.getInstance().getLogger().severe("Cannot generate lobby: Map '" + mapId + "' not found");
       return null;
@@ -226,7 +251,7 @@ public class LobbyManager implements ILobbyManager {
 
   private Lobby generateLobby(Gamemode gamemode) {
     String id = generateLobbyId();
-    Set<Map> maps = MapManager.getInstance().getByGamemode(gamemode);
+    Set<Map> maps = mapManager.getByGamemode(gamemode);
     if (maps.isEmpty()) {
       return null;
     }
@@ -237,7 +262,21 @@ public class LobbyManager implements ILobbyManager {
     }
     lastGeneratedMap = randomMap;
     World lobbyWorld = generateLobbyWorld(randomMap, id);
-    Lobby lobby = new Lobby(id, gamemode, randomMap, lobbyWorld);
+
+    // Create gamemode handler
+    IGamemodeHandler handler = new CTFGamemodeHandler(); // All gamemodes use CTF handler for now
+
+    Lobby lobby =
+        new Lobby(
+            id,
+            gamemode,
+            randomMap,
+            lobbyWorld,
+            this,
+            profileManager,
+            spawnManager,
+            rejoinManager,
+            handler);
     addLobby(lobby);
     lobby.setStatus(LobbyStatus.OPEN);
     startDeleteTimer(lobby);
@@ -306,17 +345,26 @@ public class LobbyManager implements ILobbyManager {
     return id;
   }
 
-  private void killLobby(Lobby lobby) {
+  /**
+   * Attempts to unload and delete the lobby world. And then stops tracking the lobby.
+   *
+   * @param lobby The lobby whose world will be deleted.
+   * @return true if success, false if failed
+   */
+  private boolean killLobby(Lobby lobby) {
     World world = lobby.getWorld();
-    if (world != null) {
-      Bukkit.unloadWorld(world, false);
-      try {
-        deleteWorldFolder(world.getWorldFolder());
-      } catch (IOException e) {
-        Main.getInstance().getLogger().severe("Failed to delete world folder: " + world.getName());
-      }
+    if (world == null || world.getPlayerCount() > 0) {
+      return false;
+    }
+    Bukkit.unloadWorld(world, false);
+    try {
+      deleteWorldFolder(world.getWorldFolder());
+    } catch (IOException e) {
+      Main.severe("Failed to delete world folder: " + world.getName());
+      return false;
     }
     removeLobby(lobby);
+    return true;
   }
 
   public void closeLobby(Lobby lobby) {
@@ -336,8 +384,12 @@ public class LobbyManager implements ILobbyManager {
     // Clean up button manager
     lobby.cleanup();
     // Clear rejoin data for this lobby
-    RejoinManager.getInstance().clearLobbyData(lobby);
-    killLobby(lobby);
+    rejoinManager.clearLobbyData(lobby);
+    if (killLobby(lobby)) {
+      Main.info("Successfully killed lobby: " + lobby.getId());
+    } else {
+      Main.warn("Failed to kill lobby: " + lobby.getId());
+    }
   }
 
   /**

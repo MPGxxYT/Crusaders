@@ -8,10 +8,8 @@ import me.mortaldev.crusaders.Main;
 public class ProfileCRUD extends CRUD<Profile> {
   private final String storagePath;
 
-  // private static final String PATH = Main.getInstance().;
-
-  public ProfileCRUD(String storagePath, Jackson jackson) {
-    super(jackson);
+  public ProfileCRUD(String storagePath, Jackson handler) {
+    super(handler);
     this.storagePath = storagePath;
   }
 

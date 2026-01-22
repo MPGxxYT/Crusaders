@@ -27,11 +27,13 @@ import org.bukkit.inventory.Inventory;
 public class MapsManageMenu extends InventoryGUI {
 
   private final MenuData menuData;
+  private final MapManager mapManager;
   private final Map map;
 
   public MapsManageMenu(MenuData menuData, Map map) {
     this.menuData = menuData;
     this.map = map;
+    this.mapManager = Main.getInstance().getServices().require(MapManager.class);
   }
 
   @Override
@@ -94,7 +96,7 @@ public class MapsManageMenu extends InventoryGUI {
                             }
                             Integer deathFloor = Integer.valueOf(textEntry);
                             map.setDeathFloor(deathFloor);
-                            MapManager.getInstance().update(map);
+                            mapManager.update(map);
                             GUIManager.getInstance()
                                 .openGUI(new MapsManageMenu(menuData, map), player);
                           }
@@ -104,7 +106,7 @@ public class MapsManageMenu extends InventoryGUI {
 
               } else if (event.isRightClick()) {
                 map.setDeathFloor(null);
-                MapManager.getInstance().update(map);
+                mapManager.update(map);
                 GUIManager.getInstance()
                     .openGUI(new MapsManageMenu(menuData, map), player);
               }
@@ -139,7 +141,7 @@ public class MapsManageMenu extends InventoryGUI {
                           textEntry = textEntry.trim();
                           if (!textEntry.isBlank()) {
                             map.setDisplayName(textEntry);
-                            MapManager.getInstance().update(map);
+                            mapManager.update(map);
                           }
                           GUIManager.getInstance()
                               .openGUI(new MapsManageMenu(menuData, map), player);
@@ -175,7 +177,7 @@ public class MapsManageMenu extends InventoryGUI {
                       (template) -> {
                         if (template != null) {
                           map.setTemplate(template);
-                          MapManager.getInstance().update(map);
+                          mapManager.update(map);
                         }
                         GUIManager.getInstance().openGUI(new MapsManageMenu(menuData, map), player);
                       },
@@ -208,7 +210,7 @@ public class MapsManageMenu extends InventoryGUI {
                       (world) -> {
                         if (world != null) {
                           map.setWorld(world);
-                          MapManager.getInstance().update(map);
+                          mapManager.update(map);
                         }
                         GUIManager.getInstance().openGUI(new MapsManageMenu(menuData, map), player);
                       },
@@ -243,7 +245,7 @@ public class MapsManageMenu extends InventoryGUI {
                       (gamemode) -> {
                         if (gamemode != null) {
                           map.setGamemode(gamemode);
-                          MapManager.getInstance().update(map);
+                          mapManager.update(map);
                         }
                         GUIManager.getInstance().openGUI(new MapsManageMenu(menuData, map), player);
                       },

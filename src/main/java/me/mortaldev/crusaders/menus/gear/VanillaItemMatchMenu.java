@@ -229,7 +229,7 @@ public class VanillaItemMatchMenu extends InventoryGUI {
       gearSlot.getEnchantments().set(enchant, level);
     }
 
-    ClassesManager.getInstance().update(classes);
+    Main.getInstance().getServices().classesManager().update(classes);
   }
 
   private AttributeSet extractAttributesFromItem(Material material) {

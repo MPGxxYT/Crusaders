@@ -14,20 +14,26 @@ import me.mortaldev.crusaders.modules.match.components.flag.FlagAnimator;
 import me.mortaldev.crusaders.modules.match.components.flag.FlagCarrier;
 import me.mortaldev.crusaders.modules.match.components.flag.FlagObject;
 import me.mortaldev.crusaders.modules.match.core.Match;
-import me.mortaldev.crusaders.modules.match.ctf.CTFTeam;
+import me.mortaldev.crusaders.modules.match.BaseTeams;
 import me.mortaldev.menuapi.GUIManager;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 
 import java.util.Optional;
 
-@CommandAlias("test")
+@CommandAlias("admin")
 @CommandPermission("crusaders.admin")
-public class TestCommand extends BaseCommand {
+public class AdminCommand extends BaseCommand {
+
+  private final LobbyManager lobbyManager;
+
+  public AdminCommand(LobbyManager lobbyManager) {
+    this.lobbyManager = lobbyManager;
+  }
 
   @Subcommand("forceUltimate")
   public void spawnUltimate(Player player) {
-    Lobby lobby = LobbyManager.getInstance().getLobbyByPlayer(player);
+    Lobby lobby = lobbyManager.getLobbyByPlayer(player);
     if (lobby == null) {
       return;
     }
@@ -45,8 +51,8 @@ public class TestCommand extends BaseCommand {
   @Subcommand("flag")
   public void flag(Player player) {
     FlagAnimator animator = new FlagAnimator();
-    FlagObject<CTFTeam> flag =
-        new FlagObject<>(CTFTeam.BLUE, player.getLocation(), player.getWorld());
+    FlagObject<BaseTeams> flag =
+        new FlagObject<>(BaseTeams.BLUE, player.getLocation(), player.getWorld());
     flag.pickup(new FlagCarrier(player), animator);
     Bukkit.getScheduler()
         .scheduleSyncDelayedTask(Main.getInstance(), () -> flag.cleanup(animator), 10 * 20);

@@ -6,6 +6,7 @@ import me.mortaldev.crusaders.configs.components.wrappers.BuildingComponentWrapp
 import me.mortaldev.crusaders.configs.wrappers.CTFWrapper;
 import me.mortaldev.crusaders.configs.wrappers.PhaseWrapper;
 import me.mortaldev.crusaders.configs.wrappers.SidebarWrapper;
+import me.mortaldev.crusaders.modules.match.BaseTeams;
 import me.mortaldev.crusaders.modules.match.components.SpawnComponent;
 import me.mortaldev.crusaders.modules.match.components.TeamComponent;
 import me.mortaldev.crusaders.modules.match.core.MatchPhase;
@@ -43,7 +44,7 @@ public class CTFBuildPhase implements MatchPhase<CTFContext>, ISidebarContext {
   private BukkitTask timerTask;
 
   // Flag glow displays - maps team to their glow display
-  private final Map<CTFTeam, BlockDisplay> flagGlowDisplays = new EnumMap<>(CTFTeam.class);
+  private final Map<BaseTeams, BlockDisplay> flagGlowDisplays = new EnumMap<>(BaseTeams.class);
 
   @Override
   public void start(CTFContext context) {
@@ -68,15 +69,15 @@ public class CTFBuildPhase implements MatchPhase<CTFContext>, ISidebarContext {
   }
 
   private void setupPlayers(CTFContext context) {
-    TeamComponent<CTFTeam, CTFContext> teamComponent = context.getTeamComponent();
-    SpawnComponent<CTFTeam, CTFContext> spawnComponent = context.getSpawnComponent();
+    TeamComponent<BaseTeams, CTFContext> teamComponent = context.getTeamComponent();
+    SpawnComponent<BaseTeams, CTFContext> spawnComponent = context.getSpawnComponent();
     Optional<CTFMatch> match = context.getData("match");
     if (match.isEmpty()) {
       Main.warn("Failed to setup players, no match found.");
       return;
     }
     CTFMatch ctfMatch = match.get();
-    for (CTFTeam team : CTFTeam.values()) {
+    for (BaseTeams team : BaseTeams.values()) {
       for (Player player : teamComponent.getTeamPlayers(team)) {
         spawnComponent.spawnPlayer(player, team);
         ctfMatch.equipClass(player, team);
@@ -113,13 +114,13 @@ public class CTFBuildPhase implements MatchPhase<CTFContext>, ISidebarContext {
   // ========== Sidebar Setup ==========
 
   private void setupSidebar(CTFContext context) {
-    TeamComponent<CTFTeam, CTFContext> teamComp = context.getTeamComponent();
+    TeamComponent<BaseTeams, CTFContext> teamComp = context.getTeamComponent();
     if (teamComp == null) {
       Main.warn("TeamComponent not found in CTFContext");
       return;
     }
 
-    SpawnComponent<CTFTeam, CTFContext> spawnComp = context.getSpawnComponent();
+    SpawnComponent<BaseTeams, CTFContext> spawnComp = context.getSpawnComponent();
     if (spawnComp == null) {
       Main.warn("SpawnComponent not found in CTFContext");
       return;
@@ -137,7 +138,7 @@ public class CTFBuildPhase implements MatchPhase<CTFContext>, ISidebarContext {
       teamComp.setupPlayerTeamFormatting(player, context.getLobby());
 
       // Update player's team display
-      CTFTeam playerTeam = teamComp.getPlayerTeam(player);
+      BaseTeams playerTeam = teamComp.getPlayerTeam(player);
       if (playerTeam != null) {
         sidebarGroup.updatePlayer(
             player,
@@ -301,8 +302,8 @@ public class CTFBuildPhase implements MatchPhase<CTFContext>, ISidebarContext {
     Main.debugLog("Handling player rejoin in Build phase for: " + player.getName());
 
     // Get components
-    TeamComponent<CTFTeam, CTFContext> teamComp = context.getTeamComponent();
-    SpawnComponent<CTFTeam, CTFContext> spawnComp = context.getSpawnComponent();
+    TeamComponent<BaseTeams, CTFContext> teamComp = context.getTeamComponent();
+    SpawnComponent<BaseTeams, CTFContext> spawnComp = context.getSpawnComponent();
     Optional<CTFMatch> matchOpt = context.getData("match");
 
     if (teamComp == null || spawnComp == null || matchOpt.isEmpty()) {
@@ -311,7 +312,7 @@ public class CTFBuildPhase implements MatchPhase<CTFContext>, ISidebarContext {
     }
 
     CTFMatch match = matchOpt.get();
-    CTFTeam playerTeam = teamComp.getPlayerTeam(player);
+    BaseTeams playerTeam = teamComp.getPlayerTeam(player);
 
     if (playerTeam == null) {
       Main.warn("Player " + player.getName() + " has no team during rejoin");
@@ -349,7 +350,7 @@ public class CTFBuildPhase implements MatchPhase<CTFContext>, ISidebarContext {
    * players on that team.
    */
   private void createFlagGlowDisplays(CTFContext context) {
-    TeamComponent<CTFTeam, CTFContext> teamComp = context.getTeamComponent();
+    TeamComponent<BaseTeams, CTFContext> teamComp = context.getTeamComponent();
     World world = context.getLobby().getWorld();
     Template template = context.getLobby().getMap().getTemplate();
 
@@ -359,7 +360,7 @@ public class CTFBuildPhase implements MatchPhase<CTFContext>, ISidebarContext {
     }
 
     // Create a glow display for each team's flag
-    for (CTFTeam team : CTFTeam.values()) {
+    for (BaseTeams team : BaseTeams.values()) {
       // Get flag spawn location from template
       TemplatePoint flagPoint =
           template.getPointWithWorld(team.getDisplayName().toLowerCase() + "Flag", world);
@@ -471,9 +472,9 @@ public class CTFBuildPhase implements MatchPhase<CTFContext>, ISidebarContext {
   }
 
   /** Updates flag glow visibility for a specific player (used for rejoining players). */
-  private void updateFlagGlowVisibilityForPlayer(Player player, CTFTeam playerTeam) {
-    for (Map.Entry<CTFTeam, BlockDisplay> entry : flagGlowDisplays.entrySet()) {
-      CTFTeam team = entry.getKey();
+  private void updateFlagGlowVisibilityForPlayer(Player player, BaseTeams playerTeam) {
+    for (Map.Entry<BaseTeams, BlockDisplay> entry : flagGlowDisplays.entrySet()) {
+      BaseTeams team = entry.getKey();
       BlockDisplay display = entry.getValue();
 
       if (display == null || display.isDead()) {

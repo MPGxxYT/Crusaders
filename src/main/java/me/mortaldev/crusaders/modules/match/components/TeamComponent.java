@@ -417,6 +417,13 @@ public class TeamComponent<T extends Enum<T> & TeamComponent.ITeamData, C extend
    */
   public interface ITeamData {
 
+    /**
+     * Gets the unique identifier for this team.
+     *
+     * @return Team ID (e.g., "red", "blue")
+     */
+    String getId();
+
     Material getBlockMaterial();
 
     /**

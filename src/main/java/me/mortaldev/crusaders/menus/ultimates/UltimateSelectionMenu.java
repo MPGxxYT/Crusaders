@@ -56,11 +56,11 @@ public class UltimateSelectionMenu extends InventoryGUI {
   private InventoryButton SelectOptionButton(Ultimate ultimate) {
     ItemStack itemStack = UltimateManager.getInstance().getItemStack(ultimate);
     AtomicBoolean isAlreadySelected = new AtomicBoolean(false);
+    ProfileManager profileManager = Main.getInstance().getServices().profiles();
     return new InventoryButton()
         .creator(
             player -> {
-              Profile profile =
-                  ProfileManager.getInstance().getByIDCreate(player.getUniqueId().toString());
+              Profile profile = profileManager.getByIDCreate(player.getUniqueId().toString());
               isAlreadySelected.set(profile.getUltimateID().equals(ultimate.getId()));
               return ItemStackHelper.builder(itemStack)
                   .removeLastLore(1)
@@ -76,10 +76,9 @@ public class UltimateSelectionMenu extends InventoryGUI {
                 Main.playDenySound(player);
                 return;
               }
-              Profile profile =
-                  ProfileManager.getInstance().getByIDCreate(player.getUniqueId().toString());
+              Profile profile = profileManager.getByIDCreate(player.getUniqueId().toString());
               profile.setUltimateID(ultimate.getId());
-              ProfileManager.getInstance().update(profile);
+              profileManager.update(profile);
               player.sendMessage(
                   TextUtil.format(
                       "&fYou have selected the &3&l" + ultimate.getName() + " &fUltimate!"));

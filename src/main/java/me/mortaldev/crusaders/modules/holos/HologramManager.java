@@ -15,6 +15,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.logging.Logger;
+
 import me.mortaldev.crudapi.CRUD;
 import me.mortaldev.crudapi.CRUDManager;
 import me.mortaldev.crudapi.loading.AutoRegister;
@@ -58,32 +60,22 @@ public class HologramManager extends CRUDManager<Hologram> {
   private final ProtocolManager protocolManager;
   private int nextFakeEntityId = -1000; // Negative IDs for fake entities
 
-  private static class Singleton {
-    private static final HologramManager INSTANCE = new HologramManager();
-  }
+  private final Logger logger;
 
-  public static HologramManager getInstance() {
-    return Singleton.INSTANCE;
-  }
-
-  private HologramManager() {
-    CRUDRegistry.getInstance().register(this);
-    this.protocolManager = ProtocolLibrary.getProtocolManager();
+  public HologramManager(CRUD<Hologram> crud, CRUDRegistry registry, Logger logger, ProtocolManager protocolManager) {
+    super(crud, registry);
+    this.logger = logger;
+    this.protocolManager = protocolManager;
   }
 
   @Override
-  public Hologram getNewInstance(String id) {
-    return Hologram.create(id);
-  }
-
-  @Override
-  public CRUD<Hologram> getCRUD() {
-    return HologramCRUD.getInstance();
+  public Hologram getNewInstance(String string) {
+    return Hologram.create(string);
   }
 
   @Override
   public void log(String string) {
-    Main.log(string);
+    logger.info(string);
   }
 
   // Core operations

@@ -15,6 +15,12 @@ import java.util.concurrent.atomic.AtomicInteger;
 @CommandAlias("holo|hologram")
 @CommandPermission("crusaders.admin")
 public class HoloCommand extends BaseCommand {
+  
+  private final HologramManager hologramManager;
+
+  public HoloCommand(HologramManager hologramManager) {
+    this.hologramManager = hologramManager;
+  }
 
   // ========== Create Commands ==========
 
@@ -159,7 +165,7 @@ public class HoloCommand extends BaseCommand {
               Hologram holo = HoloAPI.get(holoId);
               if (holo != null) {
                 holo.setRow(3, "&7Page " + newPage + "/3");
-                HologramManager.getInstance().refresh(holo);
+                hologramManager.refresh(holo);
               }
               p.sendMessage("§7Page: " + newPage);
             })
@@ -171,7 +177,7 @@ public class HoloCommand extends BaseCommand {
               Hologram holo = HoloAPI.get(holoId);
               if (holo != null) {
                 holo.setRow(3, "&7Page " + newPage + "/3");
-                HologramManager.getInstance().refresh(holo);
+                hologramManager.refresh(holo);
               }
               p.sendMessage("§7Page: " + newPage);
             })
@@ -250,7 +256,7 @@ public class HoloCommand extends BaseCommand {
   @Subcommand("removeall")
   @Description("Remove all active holograms")
   public void removeAll(Player player) {
-    int count = HologramManager.getInstance().getAllActive().size();
+    int count = hologramManager.getAllActive().size();
     HoloAPI.despawnAll();
     player.sendMessage("§aRemoved §f" + count + "§a hologram(s)");
   }
@@ -258,7 +264,7 @@ public class HoloCommand extends BaseCommand {
   @Subcommand("list")
   @Description("List all active holograms")
   public void list(Player player) {
-    var activeHolograms = HologramManager.getInstance().getAllActive();
+    var activeHolograms = hologramManager.getAllActive();
     if (activeHolograms.isEmpty()) {
       player.sendMessage("§7No active holograms");
       return;
@@ -347,7 +353,7 @@ public class HoloCommand extends BaseCommand {
     }
 
     holo.setScale(scale);
-    HologramManager.getInstance().refresh(holo);
+    hologramManager.refresh(holo);
     player.sendMessage("§aSet scale to §f" + scale + "§a for: §f" + id);
   }
 
@@ -378,7 +384,7 @@ public class HoloCommand extends BaseCommand {
     }
 
     holo.setBillboard(billboard);
-    HologramManager.getInstance().refresh(holo);
+    hologramManager.refresh(holo);
     player.sendMessage("§aSet billboard to §f" + billboard.name() + "§a for: §f" + id);
   }
 
@@ -399,7 +405,7 @@ public class HoloCommand extends BaseCommand {
     }
 
     // Need to despawn and respawn to move
-    HologramManager manager = HologramManager.getInstance();
+    HologramManager manager = hologramManager;
     manager.despawn(id);
     holo.setLocation(getBlockCenteredLocation(player));
     manager.spawn(holo);
@@ -492,7 +498,7 @@ public class HoloCommand extends BaseCommand {
     }
 
     holo.addRow(newRow);
-    HologramManager.getInstance().refresh(holo);
+    hologramManager.refresh(holo);
 
     player.sendMessage("§aAdded " + type + " line to §f" + id + "§a: §r" + displayContent);
   }
@@ -589,7 +595,7 @@ public class HoloCommand extends BaseCommand {
     }
 
     holo.setRow(lineIndex, newRow);
-    HologramManager.getInstance().refresh(holo);
+    hologramManager.refresh(holo);
 
     player.sendMessage("§aSet line §f" + lineIndex + "§a of §f" + id + "§a to " + type + ": §r" + displayContent);
   }
@@ -616,7 +622,7 @@ public class HoloCommand extends BaseCommand {
     }
 
     holo.removeRow(lineIndex);
-    HologramManager.getInstance().refresh(holo);
+    hologramManager.refresh(holo);
 
     player.sendMessage("§aRemoved line §f" + lineIndex + "§a from §f" + id);
   }

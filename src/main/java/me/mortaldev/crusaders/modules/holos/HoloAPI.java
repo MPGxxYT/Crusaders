@@ -4,6 +4,8 @@ import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
+
+import me.mortaldev.crusaders.Main;
 import org.bukkit.Location;
 import org.bukkit.entity.Display;
 import org.bukkit.entity.Player;
@@ -13,8 +15,11 @@ import org.bukkit.entity.Player;
  * construction.
  */
 public class HoloAPI {
+  private final HologramManager hologramManager;
 
-  private HoloAPI() {}
+  private HoloAPI() {
+    this.hologramManager = Main.getInstance().getServices().require(HologramManager.class);
+  }
 
   /**
    * Creates a new hologram builder.
@@ -32,7 +37,7 @@ public class HoloAPI {
    * @return The manager
    */
   public static HologramManager manager() {
-    return HologramManager.getInstance();
+    return Main.getInstance().getServices().require(HologramManager.class);
   }
 
   /**
@@ -42,7 +47,7 @@ public class HoloAPI {
    * @return The hologram, or null if not found
    */
   public static Hologram get(String id) {
-    return HologramManager.getInstance().get(id).orElse(null);
+    return Main.getInstance().getServices().require(HologramManager.class).get(id).orElse(null);
   }
 
   /**
@@ -51,15 +56,16 @@ public class HoloAPI {
    * @param id The hologram ID
    */
   public static void despawn(String id) {
-    HologramManager.getInstance().despawn(id);
+    Main.getInstance().getServices().require(HologramManager.class).despawn(id);
   }
+
   public static void despawn(Hologram holo) {
-    HologramManager.getInstance().despawn(holo.getId());
+    Main.getInstance().getServices().require(HologramManager.class).despawn(holo.getId());
   }
 
   /** Despawns all holograms. */
   public static void despawnAll() {
-    HologramManager.getInstance().despawnAll();
+    Main.getInstance().getServices().require(HologramManager.class).despawnAll();
   }
 
   /** Builder for creating holograms with a fluent API. */
@@ -276,7 +282,7 @@ public class HoloAPI {
      * @return The spawned Hologram
      */
     public Hologram spawn() {
-      return HologramManager.getInstance().spawn(hologram);
+      return Main.getInstance().getServices().require(HologramManager.class).spawn(hologram);
     }
   }
 

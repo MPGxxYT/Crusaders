@@ -280,11 +280,12 @@ public class EnchantmentEditMenu extends InventoryGUI {
         .consumer(
             event -> {
               Player player = (Player) event.getWhoClicked();
+              ClassesManager classesManager = Main.getInstance().getServices().classesManager();
 
               if (event.isRightClick()) {
                 // Remove enchantment
                 gearSlot.getEnchantments().remove(enchant);
-                ClassesManager.getInstance().update(classes);
+                classesManager.update(classes);
                 GUIManager.getInstance()
                     .openGUI(new EnchantmentEditMenu(menuData, classes, gearSlot), player);
 
@@ -321,7 +322,7 @@ public class EnchantmentEditMenu extends InventoryGUI {
                                     player.getLocation(), Sound.BLOCK_NOTE_BLOCK_BASS, 1, 1);
                               } else {
                                 gearSlot.getEnchantments().set(enchant, level);
-                                ClassesManager.getInstance().update(classes);
+                                classesManager.update(classes);
                               }
                             } catch (NumberFormatException e) {
                               player.sendMessage(

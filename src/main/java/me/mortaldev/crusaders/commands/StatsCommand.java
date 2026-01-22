@@ -34,13 +34,21 @@ import org.bukkit.entity.Player;
  */
 @CommandAlias("stats")
 public class StatsCommand extends BaseCommand {
+  
+  private final ProfileManager profileManager;
+  private final ClassesManager classesManager;
+
+  public StatsCommand(ProfileManager profileManager, ClassesManager classesManager) {
+    this.profileManager = profileManager;
+    this.classesManager = classesManager;
+  }
 
   /**
    * View your own global stats.
    */
   @Default
   public void onStats(Player player) {
-    Profile profile = ProfileManager.getInstance().getByIDCreate(player.getUniqueId().toString());
+    Profile profile = profileManager.getByIDCreate(player.getUniqueId().toString());
     if (profile == null) {
       player.sendMessage(TextUtil.format("&cCould not load your profile."));
       return;
@@ -58,7 +66,7 @@ public class StatsCommand extends BaseCommand {
     // Check if target is a gamemode
     Gamemode gamemode = parseGamemode(target);
     if (gamemode != null) {
-      Profile profile = ProfileManager.getInstance().getByIDCreate(player.getUniqueId().toString());
+      Profile profile = profileManager.getByIDCreate(player.getUniqueId().toString());
       if (profile == null) {
         player.sendMessage(TextUtil.format("&cCould not load your profile."));
         return;
@@ -74,7 +82,7 @@ public class StatsCommand extends BaseCommand {
       return;
     }
 
-    Profile profile = ProfileManager.getInstance().getByIDCreate(targetPlayer.getUniqueId().toString());
+    Profile profile = profileManager.getByIDCreate(targetPlayer.getUniqueId().toString());
     if (profile == null) {
       player.sendMessage(TextUtil.format("&cThat player has no stats yet."));
       return;
@@ -101,7 +109,7 @@ public class StatsCommand extends BaseCommand {
       return;
     }
 
-    Profile profile = ProfileManager.getInstance().getByIDCreate(targetPlayer.getUniqueId().toString());
+    Profile profile = profileManager.getByIDCreate(targetPlayer.getUniqueId().toString());
     if (profile == null) {
       player.sendMessage(TextUtil.format("&cThat player has no stats yet."));
       return;
@@ -116,7 +124,7 @@ public class StatsCommand extends BaseCommand {
   @Subcommand("class")
   @CommandCompletion("@nothing")
   public void onClassStats(Player player) {
-    Profile profile = ProfileManager.getInstance().getByIDCreate(player.getUniqueId().toString());
+    Profile profile = profileManager.getByIDCreate(player.getUniqueId().toString());
     if (profile == null) {
       player.sendMessage(TextUtil.format("&cCould not load your profile."));
       return;
@@ -132,8 +140,8 @@ public class StatsCommand extends BaseCommand {
   @CommandCompletion("@allPlayers @nothing")
   public void onClassStatsTarget(Player player, String target) {
     // Check if target is a class ID
-    if (ClassesManager.getInstance().getByID(target).isPresent()) {
-      Profile profile = ProfileManager.getInstance().getByIDCreate(player.getUniqueId().toString());
+    if (classesManager.getByID(target).isPresent()) {
+      Profile profile = profileManager.getByIDCreate(player.getUniqueId().toString());
       if (profile == null) {
         player.sendMessage(TextUtil.format("&cCould not load your profile."));
         return;
@@ -149,7 +157,7 @@ public class StatsCommand extends BaseCommand {
       return;
     }
 
-    Profile profile = ProfileManager.getInstance().getByIDCreate(targetPlayer.getUniqueId().toString());
+    Profile profile = profileManager.getByIDCreate(targetPlayer.getUniqueId().toString());
     if (profile == null) {
       player.sendMessage(TextUtil.format("&cThat player has no stats yet."));
       return;
@@ -170,7 +178,7 @@ public class StatsCommand extends BaseCommand {
       return;
     }
 
-    Profile profile = ProfileManager.getInstance().getByIDCreate(targetPlayer.getUniqueId().toString());
+    Profile profile = profileManager.getByIDCreate(targetPlayer.getUniqueId().toString());
     if (profile == null) {
       player.sendMessage(TextUtil.format("&cThat player has no stats yet."));
       return;
@@ -335,7 +343,7 @@ public class StatsCommand extends BaseCommand {
   }
 
   private String getClassName(String classId) {
-    return ClassesManager.getInstance()
+    return classesManager
         .getByID(classId)
         .map(Classes::getName)
         .orElse(classId);

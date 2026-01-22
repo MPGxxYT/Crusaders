@@ -28,7 +28,7 @@ public class AttributeListener implements Listener {
 
   @EventHandler(priority = EventPriority.NORMAL)
   public void onBowShoot(EntityShootBowEvent event) {
-    if (!(event.getEntity() instanceof Player shooter)) {
+    if (!(event.getEntity() instanceof Player)) {
       return;
     }
 

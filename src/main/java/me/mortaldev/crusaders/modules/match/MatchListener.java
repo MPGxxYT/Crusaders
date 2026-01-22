@@ -3,6 +3,7 @@ package me.mortaldev.crusaders.modules.match;
 import java.util.HashSet;
 import java.util.Set;
 
+import me.mortaldev.crusaders.Main;
 import me.mortaldev.crusaders.modules.lobby.Lobby;
 import me.mortaldev.crusaders.modules.lobby.LobbyManager;
 import me.mortaldev.crusaders.modules.match.components.MatchStatsComponent;
@@ -26,6 +27,11 @@ import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerRespawnEvent;
 
 public class MatchListener implements Listener {
+  private final LobbyManager lobbyManager;
+
+  public MatchListener(LobbyManager lobbyManager) {
+    this.lobbyManager = lobbyManager;
+  }
 
   public static final Set<Material> DESTRUCTIBLE_DECORATION =
       new HashSet<>() {
@@ -51,7 +57,7 @@ public class MatchListener implements Listener {
   @EventHandler
   public void onPlayerFall(PlayerMoveEvent event) {
     Player player = event.getPlayer();
-    Lobby lobby = LobbyManager.getInstance().getLobbyByPlayer(player);
+    Lobby lobby = lobbyManager.getLobbyByPlayer(player);
     if (lobby == null) {
       return;
     }
@@ -70,7 +76,7 @@ public class MatchListener implements Listener {
   @EventHandler
   public void onBlockPlace(BlockPlaceEvent event) {
     Player player = event.getPlayer();
-    Lobby lobby = LobbyManager.getInstance().getLobbyByPlayer(player);
+    Lobby lobby = lobbyManager.getLobbyByPlayer(player);
     if (lobby == null || lobby.getMatch() == null) {
       return;
     }
@@ -90,7 +96,7 @@ public class MatchListener implements Listener {
   @EventHandler
   public void onBlockBreak(BlockBreakEvent event) {
     Player player = event.getPlayer();
-    Lobby lobby = LobbyManager.getInstance().getLobbyByPlayer(player);
+    Lobby lobby = lobbyManager.getLobbyByPlayer(player);
     if (lobby == null || lobby.getMatch() == null) {
       return;
     }
@@ -117,7 +123,7 @@ public class MatchListener implements Listener {
   @EventHandler
   public void onPlayerQuit(PlayerQuitEvent event) {
     Player player = event.getPlayer();
-    Lobby lobby = LobbyManager.getInstance().getLobbyByPlayer(player);
+    Lobby lobby = lobbyManager.getLobbyByPlayer(player);
     if (lobby == null || lobby.getMatch() == null) {
       return;
     }
@@ -132,7 +138,7 @@ public class MatchListener implements Listener {
   @EventHandler
   public void onPlayerChangedWorld(PlayerChangedWorldEvent event) {
     Player player = event.getPlayer();
-    Lobby lobby = LobbyManager.getInstance().getLobbyByPlayer(player);
+    Lobby lobby = lobbyManager.getLobbyByPlayer(player);
     if (lobby == null || lobby.getMatch() == null) {
       return;
     }
@@ -150,7 +156,7 @@ public class MatchListener implements Listener {
       return;
     }
 
-    Lobby lobby = LobbyManager.getInstance().getLobbyByPlayer(player);
+    Lobby lobby = lobbyManager.getLobbyByPlayer(player);
     if (lobby == null || lobby.getMatch() == null) {
       return;
     }
@@ -158,7 +164,7 @@ public class MatchListener implements Listener {
     // Schedule health update for next tick after damage is applied
     Bukkit.getScheduler()
         .runTask(
-            me.mortaldev.crusaders.Main.getInstance(),
+            Main.getInstance(),
             () -> {
               Match<?> match = lobby.getMatch();
               if (match != null) {
@@ -176,7 +182,7 @@ public class MatchListener implements Listener {
       return;
     }
 
-    Lobby lobby = LobbyManager.getInstance().getLobbyByPlayer(player);
+    Lobby lobby = lobbyManager.getLobbyByPlayer(player);
     if (lobby == null || lobby.getMatch() == null) {
       return;
     }
@@ -184,7 +190,7 @@ public class MatchListener implements Listener {
     // Schedule health update for next tick after health is regained
     Bukkit.getScheduler()
         .runTask(
-            me.mortaldev.crusaders.Main.getInstance(),
+            Main.getInstance(),
             () -> {
               Match<?> match = lobby.getMatch();
               if (match != null) {
@@ -199,7 +205,7 @@ public class MatchListener implements Listener {
   @EventHandler
   public void onPlayerRespawn(PlayerRespawnEvent event) {
     Player player = event.getPlayer();
-    Lobby lobby = LobbyManager.getInstance().getLobbyByPlayer(player);
+    Lobby lobby = lobbyManager.getLobbyByPlayer(player);
     if (lobby == null || lobby.getMatch() == null) {
       return;
     }
@@ -207,7 +213,7 @@ public class MatchListener implements Listener {
     // Schedule health update for next tick after respawn
     Bukkit.getScheduler()
         .runTask(
-            me.mortaldev.crusaders.Main.getInstance(),
+            Main.getInstance(),
             () -> {
               Match<?> match = lobby.getMatch();
               if (match != null) {

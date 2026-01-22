@@ -3,6 +3,7 @@ package me.mortaldev.crusaders.modules.classes;
 import java.util.HashSet;
 import java.util.Set;
 
+import me.mortaldev.crusaders.Main;
 import me.mortaldev.crusaders.menus.gear.GearTypeSelectMenu;
 import me.mortaldev.crusaders.modules.gear.GearBuilder;
 import me.mortaldev.crusaders.modules.gear.GearSlot;
@@ -54,7 +55,7 @@ public class DefaultClassesHolder {
     //    String defaultSkinID =
     //        "skin_default_" + gearTypeID + "_" + classID; // example default_pickaxe_archer
     String defaultSkinID = "skin_default_" + gearTypeID; // default_pickaxe
-    String gearID = GearBuilder.generateUniqueId(gearType, classes);
+    String gearID = Main.getInstance().getServices().gearBuilder().generateUniqueId(gearType, classes);
     GearSlot gearSlot = GearSlot.create(gearID, gearType);
     gearSlot.setDefaultSkinId(defaultSkinID);
     return gearSlot;

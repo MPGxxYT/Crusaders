@@ -1,6 +1,7 @@
 package me.mortaldev.crusaders.modules.maps;
 
 import java.util.Set;
+import java.util.logging.Logger;
 import java.util.stream.Collectors;
 import me.mortaldev.crudapi.CRUD;
 import me.mortaldev.crudapi.CRUDManager;
@@ -14,21 +15,22 @@ import org.bukkit.inventory.ItemStack;
 
 @AutoRegister
 public class MapManager extends CRUDManager<Map> {
-  private static class Singleton {
-    private static final MapManager INSTANCE = new MapManager();
-  }
 
-  public static MapManager getInstance() {
-    return Singleton.INSTANCE;
-  }
+  private final Logger logger;
 
-  private MapManager() {
-    CRUDRegistry.getInstance().register(this);
+  public MapManager(CRUD<Map> crud, CRUDRegistry registry, Logger logger) {
+    super(crud, registry);
+    this.logger = logger;
   }
 
   @Override
   public Map getNewInstance(String string) {
     return Map.create(string);
+  }
+
+  @Override
+  public void log(String string) {
+    logger.info(string);
   }
 
   public ItemStack getMapItemStack(Map map) {
@@ -65,15 +67,5 @@ public class MapManager extends CRUDManager<Map> {
         && map.getTemplate() != null
         && map.getWorld() != null
         && map.getTemplate().allPointsValid();
-  }
-
-  @Override
-  public CRUD<Map> getCRUD() {
-    return MapCRUD.getInstance();
-  }
-
-  @Override
-  public void log(String string) {
-    Main.log(string);
   }
 }

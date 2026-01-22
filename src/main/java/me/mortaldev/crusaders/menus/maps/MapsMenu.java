@@ -5,6 +5,8 @@ import java.util.List;
 import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
+
+import me.mortaldev.crusaders.Main;
 import me.mortaldev.crusaders.menus.AdminMenu;
 import me.mortaldev.crusaders.menus.basicmenu.BasicMenu;
 import me.mortaldev.crusaders.menus.basicmenu.EnumFilter;
@@ -22,9 +24,11 @@ import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.inventory.ItemStack;
 
 public class MapsMenu extends BasicMenu<Map> {
+  private final MapManager mapManager;
 
   public MapsMenu(MenuData menuData) {
-    super(menuData, MapManager.getInstance().getSet());
+    super(menuData, Main.getInstance().getServices().require(MapManager.class).getSet());
+    this.mapManager = Main.getInstance().getServices().require(MapManager.class);
   }
 
   @Override
@@ -52,7 +56,7 @@ public class MapsMenu extends BasicMenu<Map> {
   public Runnable createNewData(String textEntry, InventoryClickEvent event, MenuData menuData) {
     return () -> {
       Map map = Map.create(textEntry);
-      MapManager.getInstance().add(map);
+      mapManager.add(map);
       menuData.reset();
       GUIManager.getInstance()
           .openGUI(new MapsManageMenu(menuData, map), (Player) event.getWhoClicked());
@@ -61,7 +65,7 @@ public class MapsMenu extends BasicMenu<Map> {
 
   @Override
   public boolean isDuplicate(String id) {
-    return MapManager.getInstance().getSet().stream()
+    return mapManager.getSet().stream()
         .anyMatch(map -> map.getId().equalsIgnoreCase(id));
   }
 
@@ -72,7 +76,7 @@ public class MapsMenu extends BasicMenu<Map> {
 
   @Override
   public ItemStack getDataButtonDisplayStack(Map data, Player player) {
-    return MapManager.getInstance().getMapItemStack(data);
+    return mapManager.getMapItemStack(data);
   }
 
   @Override
@@ -82,14 +86,14 @@ public class MapsMenu extends BasicMenu<Map> {
       if (event.isLeftClick()) {
         GUIManager.getInstance().openGUI(new MapsManageMenu(menuData, data), player);
       } else if (event.isRightClick()) {
-        ItemStack mapItemStack = MapManager.getInstance().getMapItemStack(data);
+        ItemStack mapItemStack = mapManager.getMapItemStack(data);
         mapItemStack = ItemStackHelper.builder(mapItemStack).removeLastLore(2).build();
         ConfirmMenu confirmMenu =
             new ConfirmMenu(
                 "&7Delete " + data.getId() + "?",
                 mapItemStack,
                 (p2) -> {
-                  MapManager.getInstance().remove(data);
+                  mapManager.remove(data);
                   menuData.reset();
                   GUIManager.getInstance().openGUI(new MapsMenu(menuData), player);
                 },

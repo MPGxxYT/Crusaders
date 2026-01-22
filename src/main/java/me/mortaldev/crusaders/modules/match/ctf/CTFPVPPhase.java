@@ -9,7 +9,7 @@ import me.mortaldev.crusaders.configs.wrappers.SidebarWrapper;
 import me.mortaldev.crusaders.modules.holos.Hologram;
 import me.mortaldev.crusaders.modules.holos.HologramManager;
 import me.mortaldev.crusaders.modules.holos.HologramRow;
-import me.mortaldev.crusaders.modules.match.SpectatorCameraManager;
+import me.mortaldev.crusaders.modules.match.BaseTeams;
 import me.mortaldev.crusaders.modules.match.components.*;
 import me.mortaldev.crusaders.modules.match.components.flag.FlagComponent;
 import me.mortaldev.crusaders.modules.profile.stats.StatType;
@@ -40,18 +40,22 @@ public class CTFPVPPhase implements MatchPhase<CTFContext>, ISidebarContext {
   private final PlaceholderData placeholderData = new PlaceholderData();
   private BukkitTask gameTimerTask;
   private BukkitTask flagCaptureCheckTask;
-  private SpectatorCameraManager spectatorCameraManager;
+  private SpectatorManager spectatorManager;
   private int elapsedGameTime = 0;
+
+  public CTFPVPPhase(SpectatorManager spectatorManager) {
+    this.spectatorManager = spectatorManager;
+  }
 
   @Override
   public void start(CTFContext context) {
 
     // Get components from context
-    TeamComponent<CTFTeam, CTFContext> teamComp = context.getTeamComponent();
-    FlagComponent<CTFTeam, CTFContext> flagComp = context.getFlagComponent();
-    ScoringComponent<CTFTeam, CTFContext> scoringComp = context.getScoringComponent();
-    SpawnComponent<CTFTeam, CTFContext> spawnComp = context.getSpawnComponent();
-    CapturePointComponent<CTFTeam, CTFContext> captureComp = context.getCapturePointComponent();
+    TeamComponent<BaseTeams, CTFContext> teamComp = context.getTeamComponent();
+    FlagComponent<BaseTeams, CTFContext> flagComp = context.getFlagComponent();
+    ScoringComponent<BaseTeams, CTFContext> scoringComp = context.getScoringComponent();
+    SpawnComponent<BaseTeams, CTFContext> spawnComp = context.getSpawnComponent();
+    CapturePointComponent<BaseTeams, CTFContext> captureComp = context.getCapturePointComponent();
     UltimateComponent<CTFContext> ultimateComponent = context.getUltimateComponent();
 
     if (teamComp == null
@@ -65,12 +69,8 @@ public class CTFPVPPhase implements MatchPhase<CTFContext>, ISidebarContext {
 
     ultimateComponent.startUltimateTimer();
 
-    // Setup spectator camera manager
-    setupSpectatorCamera(context, teamComp, spawnComp);
-
     // Wire up spectator check for spawn component
-    spawnComp.setSpectatorCheckProvider(
-        player -> SpectatorManager.getInstance().isSpectating(player));
+    spawnComp.setSpectatorCheckProvider(player -> spectatorManager.isSpectating(player));
 
     // Wire up game time provider for spawn component
     spawnComp.setGameTimeProvider(() -> elapsedGameTime);
@@ -110,10 +110,10 @@ public class CTFPVPPhase implements MatchPhase<CTFContext>, ISidebarContext {
       flagCaptureCheckTask = null;
     }
 
-    // Cleanup spectator camera
-    if (spectatorCameraManager != null) {
-      // spectatorCameraManager.cleanup(); // Add cleanup method if needed
-      spectatorCameraManager = null;
+    // Cleanup spectator sessions
+    if (spectatorManager != null) {
+      // SpectatorManager handles cleanup of active sessions internally
+      spectatorManager = null;
     }
 
     // Clear sidebar
@@ -129,52 +129,17 @@ public class CTFPVPPhase implements MatchPhase<CTFContext>, ISidebarContext {
 
   // ========== Setup Methods ==========
 
-  private void setupSpectatorCamera(
-      CTFContext context,
-      TeamComponent<CTFTeam, CTFContext> teamComp,
-      SpawnComponent<CTFTeam, CTFContext> spawnComp) {
-    // Get spawn location for respawning
-    spectatorCameraManager =
-        new SpectatorCameraManager(
-            context.getLobby(),
-            player -> {
-              // Get teammates for spectator cycling
-              CTFTeam team = teamComp.getPlayerTeam(player);
-              if (team == null) {
-                return new HashSet<>();
-              }
-              Set<Player> teammates = new HashSet<>(teamComp.getTeamPlayers(team));
-              teammates.remove(player);
-              return teammates;
-            },
-            spawnComp::getPlayerSpawnLocation,
-            player -> {
-              // Get formatted team info for player
-              CTFTeam team = teamComp.getPlayerTeam(player);
-              if (team == null) {
-                return "&7" + player.getName();
-              }
-              return team.getColorCode()
-                  + "&l"
-                  + team.getDisplayName()
-                  + " "
-                  + team.getColorCode()
-                  + player.getName();
-            });
-  }
-
   private void setupCapturePoints(
-      CTFContext context, CapturePointComponent<CTFTeam, CTFContext> captureComp) {
-    TeamComponent<CTFTeam, CTFContext> teamComp = context.getTeamComponent();
+      CTFContext context, CapturePointComponent<BaseTeams, CTFContext> captureComp) {
+    TeamComponent<BaseTeams, CTFContext> teamComp = context.getTeamComponent();
 
     // Setup providers for capture point logic
-    captureComp.setTeamColorProvider(CTFTeam::getColor);
-    captureComp.setTeamNameProvider(CTFTeam::getDisplayName);
-    captureComp.setTeamColorCodeProvider(CTFTeam::getColorCode);
+    captureComp.setTeamColorProvider(BaseTeams::getColor);
+    captureComp.setTeamNameProvider(BaseTeams::getDisplayName);
+    captureComp.setTeamColorCodeProvider(BaseTeams::getColorCode);
     captureComp.setPlayerTeamProvider(teamComp::getPlayerTeam);
     captureComp.setTeamPlayersProvider(teamComp::getTeamPlayers);
-    captureComp.setSpectatorCheckProvider(
-        player -> SpectatorManager.getInstance().isSpectating(player));
+    captureComp.setSpectatorCheckProvider(player -> spectatorManager.isSpectating(player));
 
     // Create buffs based on config
     List<PotionEffect> buffs = new ArrayList<>();
@@ -231,10 +196,10 @@ public class CTFPVPPhase implements MatchPhase<CTFContext>, ISidebarContext {
 
   private void setupSidebar(
       CTFContext context,
-      TeamComponent<CTFTeam, CTFContext> teamComp,
-      ScoringComponent<CTFTeam, CTFContext> scoringComp,
-      FlagComponent<CTFTeam, CTFContext> flagComp,
-      CapturePointComponent<CTFTeam, CTFContext> captureComp) {
+      TeamComponent<BaseTeams, CTFContext> teamComp,
+      ScoringComponent<BaseTeams, CTFContext> scoringComp,
+      FlagComponent<BaseTeams, CTFContext> flagComp,
+      CapturePointComponent<BaseTeams, CTFContext> captureComp) {
 
     placeholderData.updateData(Placeholder.MAP_NAME, context.getLobby().getMap().getDisplayName());
 
@@ -255,7 +220,7 @@ public class CTFPVPPhase implements MatchPhase<CTFContext>, ISidebarContext {
       teamComp.setupPlayerTeamFormatting(player, context.getLobby());
 
       // Update player's team display
-      CTFTeam playerTeam = teamComp.getPlayerTeam(player);
+      BaseTeams playerTeam = teamComp.getPlayerTeam(player);
       if (playerTeam != null) {
         sidebarGroup.updatePlayer(
             player,
@@ -291,9 +256,9 @@ public class CTFPVPPhase implements MatchPhase<CTFContext>, ISidebarContext {
   // ========== Flag Capture Check ==========
 
   private void startFlagCaptureCheck(CTFContext context) {
-    FlagComponent<CTFTeam, CTFContext> flagComp = context.getFlagComponent();
-    TeamComponent<CTFTeam, CTFContext> teamComp = context.getTeamComponent();
-    ScoringComponent<CTFTeam, CTFContext> scoringComp = context.getScoringComponent();
+    FlagComponent<BaseTeams, CTFContext> flagComp = context.getFlagComponent();
+    TeamComponent<BaseTeams, CTFContext> teamComp = context.getTeamComponent();
+    ScoringComponent<BaseTeams, CTFContext> scoringComp = context.getScoringComponent();
 
     if (flagComp == null || teamComp == null || scoringComp == null) {
       Main.warn("Cannot start flag capture check - missing components");
@@ -311,7 +276,7 @@ public class CTFPVPPhase implements MatchPhase<CTFContext>, ISidebarContext {
             }
 
             // Check each team for flag captures
-            for (CTFTeam team : CTFTeam.values()) {
+            for (BaseTeams team : BaseTeams.values()) {
               checkFlagCapture(team, context, flagComp, teamComp, scoringComp);
             }
           }
@@ -319,28 +284,28 @@ public class CTFPVPPhase implements MatchPhase<CTFContext>, ISidebarContext {
   }
 
   private void checkFlagCapture(
-      CTFTeam team,
+      BaseTeams team,
       CTFContext context,
-      FlagComponent<CTFTeam, CTFContext> flagComp,
-      TeamComponent<CTFTeam, CTFContext> teamComp,
-      ScoringComponent<CTFTeam, CTFContext> scoringComp) {
+      FlagComponent<BaseTeams, CTFContext> flagComp,
+      TeamComponent<BaseTeams, CTFContext> teamComp,
+      ScoringComponent<BaseTeams, CTFContext> scoringComp) {
 
     // Get all players on this team
     Set<Player> teamPlayers = teamComp.getTeamPlayers(team);
 
     for (Player player : teamPlayers) {
       // Skip spectators
-      if (SpectatorManager.getInstance().isSpectating(player)) {
+      if (spectatorManager.isSpectating(player)) {
         continue;
       }
 
       // Check if player is holding an enemy flag
-      Optional<CTFTeam> heldFlagOpt = flagComp.getFlagHeldByPlayer(player);
+      Optional<BaseTeams> heldFlagOpt = flagComp.getFlagHeldByPlayer(player);
       if (heldFlagOpt.isEmpty()) {
         continue;
       }
 
-      CTFTeam heldFlagTeam = heldFlagOpt.get();
+      BaseTeams heldFlagTeam = heldFlagOpt.get();
 
       // Can't score with own flag
       if (heldFlagTeam == team) {
@@ -372,11 +337,11 @@ public class CTFPVPPhase implements MatchPhase<CTFContext>, ISidebarContext {
 
   private void handleFlagCapture(
       Player carrier,
-      CTFTeam scoringTeam,
-      CTFTeam capturedFlagTeam,
+      BaseTeams scoringTeam,
+      BaseTeams capturedFlagTeam,
       CTFContext context,
-      FlagComponent<CTFTeam, CTFContext> flagComp,
-      ScoringComponent<CTFTeam, CTFContext> scoringComp) {
+      FlagComponent<BaseTeams, CTFContext> flagComp,
+      ScoringComponent<BaseTeams, CTFContext> scoringComp) {
 
     // Delegate to match to handle scoring and flag return
     // The match will call onFlagCaptured callback which handles everything
@@ -394,7 +359,7 @@ public class CTFPVPPhase implements MatchPhase<CTFContext>, ISidebarContext {
     updateFlagDisplay(flagComp);
   }
 
-  private Location getFlagSpawnLocation(CTFTeam team, CTFContext context) {
+  private Location getFlagSpawnLocation(BaseTeams team, CTFContext context) {
     try {
       return context
           .getLobby()
@@ -471,7 +436,13 @@ public class CTFPVPPhase implements MatchPhase<CTFContext>, ISidebarContext {
       player.sendPlayerListFooter(
           TextUtil.format(
               "&8&m                    &r\n"
-                  + "&fK: &a" + kills + "  &fD: &c" + deaths + "  &fA: &e" + assists + "\n"
+                  + "&fK: &a"
+                  + kills
+                  + "  &fD: &c"
+                  + deaths
+                  + "  &fA: &e"
+                  + assists
+                  + "\n"
                   + colorCode
                   + "&lGame Time: "
                   + timeDisplay
@@ -510,9 +481,11 @@ public class CTFPVPPhase implements MatchPhase<CTFContext>, ISidebarContext {
 
   // ========== Sidebar Updates ==========
 
-  private void updateCapturePointDisplay(CapturePointComponent<CTFTeam, CTFContext> captureComp) {
-    CapturePoint<CTFTeam, CTFContext> capturePoint1 = captureComp.getCapturePoint("capturePoint1");
-    CapturePoint<CTFTeam, CTFContext> capturePoint2 = captureComp.getCapturePoint("capturePoint2");
+  private void updateCapturePointDisplay(CapturePointComponent<BaseTeams, CTFContext> captureComp) {
+    CapturePoint<BaseTeams, CTFContext> capturePoint1 =
+        captureComp.getCapturePoint("capturePoint1");
+    CapturePoint<BaseTeams, CTFContext> capturePoint2 =
+        captureComp.getCapturePoint("capturePoint2");
 
     placeholderData.updateData(
         Placeholder.CAPTURE_POINT_STATUS_1, getCapturePointStatusString(capturePoint1));
@@ -527,9 +500,11 @@ public class CTFPVPPhase implements MatchPhase<CTFContext>, ISidebarContext {
     }
   }
 
-  public void updateCapturePointStatus(CapturePointComponent<CTFTeam, CTFContext> captureComp) {
-    CapturePoint<CTFTeam, CTFContext> capturePoint1 = captureComp.getCapturePoint("capturePoint1");
-    CapturePoint<CTFTeam, CTFContext> capturePoint2 = captureComp.getCapturePoint("capturePoint2");
+  public void updateCapturePointStatus(CapturePointComponent<BaseTeams, CTFContext> captureComp) {
+    CapturePoint<BaseTeams, CTFContext> capturePoint1 =
+        captureComp.getCapturePoint("capturePoint1");
+    CapturePoint<BaseTeams, CTFContext> capturePoint2 =
+        captureComp.getCapturePoint("capturePoint2");
 
     if (capturePoint1 != null) {
       updateCapturePointHologram(captureComp, capturePoint1);
@@ -548,9 +523,9 @@ public class CTFPVPPhase implements MatchPhase<CTFContext>, ISidebarContext {
   }
 
   private static void updateCapturePointHologram(
-      CapturePointComponent<CTFTeam, CTFContext> captureComp,
-      CapturePoint<CTFTeam, CTFContext> point) {
-    CTFTeam controllingTeam = point.getControllingTeam();
+      CapturePointComponent<BaseTeams, CTFContext> captureComp,
+      CapturePoint<BaseTeams, CTFContext> point) {
+    BaseTeams controllingTeam = point.getControllingTeam();
     String teamName = "neutral";
     if (controllingTeam != null) {
       teamName = controllingTeam.getDisplayName().toLowerCase();
@@ -559,22 +534,22 @@ public class CTFPVPPhase implements MatchPhase<CTFContext>, ISidebarContext {
     Hologram hologram = captureComp.getHologramByPoint(point);
     Main.debugLog(hologram.getId());
     hologram.setRow(0, HologramRow.image(point.getBuffNameFormatted() + "_perk_" + teamName));
-    HologramManager.getInstance().refresh(hologram);
+    Main.getInstance().getServices().require(HologramManager.class).refresh(hologram);
   }
 
-  private String getCapturePointStatusString(CapturePoint<CTFTeam, CTFContext> point) {
+  private String getCapturePointStatusString(CapturePoint<BaseTeams, CTFContext> point) {
     if (point == null) {
       return "&7N/A";
     }
-    CTFTeam controllingTeam = point.getControllingTeam();
+    BaseTeams controllingTeam = point.getControllingTeam();
     return controllingTeam == null
         ? "&fUncapped"
         : controllingTeam.getColorCode() + "&l" + controllingTeam.getDisplayName() + " Team";
   }
 
-  public void updateScoreDisplay(ScoringComponent<CTFTeam, CTFContext> scoringComp) {
-    int redScore = scoringComp.getScore(CTFTeam.RED);
-    int blueScore = scoringComp.getScore(CTFTeam.BLUE);
+  public void updateScoreDisplay(ScoringComponent<BaseTeams, CTFContext> scoringComp) {
+    int redScore = scoringComp.getScore(BaseTeams.RED);
+    int blueScore = scoringComp.getScore(BaseTeams.BLUE);
 
     String redScoreString = CTFScore.fromNumber(redScore).getText();
     String blueScoreString = CTFScore.fromNumber(blueScore).getText();
@@ -584,9 +559,9 @@ public class CTFPVPPhase implements MatchPhase<CTFContext>, ISidebarContext {
     sidebarGroup.updateAll(Placeholder.BLUE_SCORE, blueScoreString);
   }
 
-  public void updateFlagDisplay(FlagComponent<CTFTeam, CTFContext> flagComp) {
-    String redFlagStatus = getFlagStatusText(CTFTeam.RED, flagComp);
-    String blueFlagStatus = getFlagStatusText(CTFTeam.BLUE, flagComp);
+  public void updateFlagDisplay(FlagComponent<BaseTeams, CTFContext> flagComp) {
+    String redFlagStatus = getFlagStatusText(BaseTeams.RED, flagComp);
+    String blueFlagStatus = getFlagStatusText(BaseTeams.BLUE, flagComp);
 
     placeholderData.updateData(Placeholder.RED_FLAG_STATUS, redFlagStatus);
     placeholderData.updateData(Placeholder.BLUE_FLAG_STATUS, blueFlagStatus);
@@ -594,7 +569,7 @@ public class CTFPVPPhase implements MatchPhase<CTFContext>, ISidebarContext {
     sidebarGroup.updateAll(Placeholder.BLUE_FLAG_STATUS, blueFlagStatus);
   }
 
-  private String getFlagStatusText(CTFTeam team, FlagComponent<CTFTeam, CTFContext> flagComp) {
+  private String getFlagStatusText(BaseTeams team, FlagComponent<BaseTeams, CTFContext> flagComp) {
     FlagComponent.FlagStatus status = flagComp.getFlagStatus(team);
     return status.getColorCode() + "&l" + status.getName();
   }
@@ -661,8 +636,8 @@ public class CTFPVPPhase implements MatchPhase<CTFContext>, ISidebarContext {
     Main.debugLog("Handling player rejoin in PVP phase for: " + player.getName());
 
     // Get components
-    TeamComponent<CTFTeam, CTFContext> teamComp = context.getTeamComponent();
-    SpawnComponent<CTFTeam, CTFContext> spawnComp = context.getSpawnComponent();
+    TeamComponent<BaseTeams, CTFContext> teamComp = context.getTeamComponent();
+    SpawnComponent<BaseTeams, CTFContext> spawnComp = context.getSpawnComponent();
     Optional<CTFMatch> matchOpt = context.getData("match");
 
     if (teamComp == null || spawnComp == null || matchOpt.isEmpty()) {
@@ -671,7 +646,7 @@ public class CTFPVPPhase implements MatchPhase<CTFContext>, ISidebarContext {
     }
 
     CTFMatch match = matchOpt.get();
-    CTFTeam playerTeam = teamComp.getPlayerTeam(player);
+    BaseTeams playerTeam = teamComp.getPlayerTeam(player);
 
     if (playerTeam == null) {
       Main.warn("Player " + player.getName() + " has no team during rejoin");
@@ -693,8 +668,7 @@ public class CTFPVPPhase implements MatchPhase<CTFContext>, ISidebarContext {
     int respawnTimeTicks = respawnTimeSeconds * 20;
 
     // Start spectating using new SpectatorManager (same as when they die normally)
-    SpectatorManager.getInstance()
-        .spectateAsDeadPlayer(player, match, playerTeam, respawnTimeSeconds);
+    spectatorManager.spectateAsDeadPlayer(player, match, playerTeam, respawnTimeSeconds);
 
     // Schedule respawn after timer (same as CTFListener death flow)
     org.bukkit.Bukkit.getScheduler()
@@ -706,7 +680,7 @@ public class CTFPVPPhase implements MatchPhase<CTFContext>, ISidebarContext {
                   .scheduleSyncDelayedTask(
                       me.mortaldev.crusaders.Main.getInstance(),
                       () -> {
-                        SpectatorManager.getInstance().stopSpectating(player);
+                        spectatorManager.stopSpectating(player);
                         spawnComp.respawnPlayer(player);
                       },
                       1);
@@ -717,12 +691,6 @@ public class CTFPVPPhase implements MatchPhase<CTFContext>, ISidebarContext {
         "Player "
             + player.getName()
             + " successfully rejoined PVP phase (on respawn timer with spectator camera)");
-  }
-
-  // ========== Getters ==========
-
-  public SpectatorCameraManager getSpectatorCameraManager() {
-    return spectatorCameraManager;
   }
 
   // ========== ISidebarContext Implementation ==========

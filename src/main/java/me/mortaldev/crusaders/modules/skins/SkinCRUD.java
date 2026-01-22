@@ -6,19 +6,11 @@ import me.mortaldev.crudapi.handlers.Jackson;
 import me.mortaldev.crusaders.Main;
 
 public class SkinCRUD extends CRUD<Skin> {
+  private final String storagePath;
 
-  private static final String PATH = Main.getInstance().getDataFolder() + "/skins/";
-
-  private static class Singleton {
-    private static final SkinCRUD INSTANCE = new SkinCRUD();
-  }
-
-  public static SkinCRUD getInstance() {
-    return Singleton.INSTANCE;
-  }
-
-  private SkinCRUD() {
-    super(Jackson.getInstance());
+  public SkinCRUD(String storagePath, Jackson handler) {
+    super(handler);
+    this.storagePath = storagePath;
   }
 
   @Override
@@ -33,6 +25,6 @@ public class SkinCRUD extends CRUD<Skin> {
 
   @Override
   public String getPath() {
-    return PATH;
+    return storagePath;
   }
 }

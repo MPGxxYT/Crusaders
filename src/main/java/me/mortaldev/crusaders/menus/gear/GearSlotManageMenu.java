@@ -31,11 +31,13 @@ public class GearSlotManageMenu extends InventoryGUI {
   private final MenuData menuData;
   private final Classes classes;
   private final GearSlot gearSlot;
+  private final ClassesManager classesManager;
 
   public GearSlotManageMenu(MenuData menuData, Classes classes, GearSlot gearSlot) {
     this.menuData = menuData;
     this.classes = classes;
     this.gearSlot = gearSlot;
+    this.classesManager = Main.getInstance().getServices().classesManager();
   }
 
   @Override
@@ -121,7 +123,7 @@ public class GearSlotManageMenu extends InventoryGUI {
                   30 * 20L,
                   (string) -> {
                     gearSlot.setDisplayName(string);
-                    ClassesManager.getInstance().update(classes);
+                    classesManager.update(classes);
                     GUIManager.getInstance()
                         .openGUI(new GearSlotManageMenu(menuData, classes, gearSlot), player);
                   });
@@ -160,7 +162,7 @@ public class GearSlotManageMenu extends InventoryGUI {
                   30 * 20L,
                   (string) -> {
                     gearSlot.setDescription(string);
-                    ClassesManager.getInstance().update(classes);
+                    classesManager.update(classes);
                     GUIManager.getInstance()
                         .openGUI(new GearSlotManageMenu(menuData, classes, gearSlot), player);
                   });
@@ -264,7 +266,7 @@ public class GearSlotManageMenu extends InventoryGUI {
                                 player.getLocation(), Sound.BLOCK_NOTE_BLOCK_BASS, 1, 1);
                           } else {
                             gearSlot.setInventorySlot(Integer.parseInt(textEntry));
-                            ClassesManager.getInstance().update(classes);
+                            classesManager.update(classes);
                           }
                           GUIManager.getInstance()
                               .openGUI(new GearSlotManageMenu(menuData, classes, gearSlot), player);
@@ -281,7 +283,7 @@ public class GearSlotManageMenu extends InventoryGUI {
             player -> {
               String skinName = "None (Vanilla)";
               if (gearSlot.getDefaultSkinId() != null) {
-                Skin skin = SkinRegistry.getInstance().get(gearSlot.getDefaultSkinId());
+                Skin skin = Main.getInstance().getServices().require(SkinRegistry.class).get(gearSlot.getDefaultSkinId());
                 skinName = skin != null ? skin.getDisplayName() : gearSlot.getDefaultSkinId();
               }
 
@@ -332,7 +334,7 @@ public class GearSlotManageMenu extends InventoryGUI {
             event -> {
               Player player = (Player) event.getWhoClicked();
               gearSlot.setLockedSkin(!gearSlot.isLockedSkin());
-              ClassesManager.getInstance().update(classes);
+              classesManager.update(classes);
 
               String message = gearSlot.isLockedSkin()
                   ? "&cSkin locked! Players cannot change this skin."

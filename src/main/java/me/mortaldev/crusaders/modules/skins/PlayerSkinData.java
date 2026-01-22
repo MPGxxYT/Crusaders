@@ -9,19 +9,24 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
+
+import me.mortaldev.crusaders.Main;
 import me.mortaldev.crusaders.modules.gear.GearType;
 
 public class PlayerSkinData {
-  private Set<String> ownedSkinIds;
-  private Map<GearType, String> equippedSkins;
+  private final Set<String> ownedSkinIds;
+  private final Map<GearType, String> equippedSkins;
+  private final SkinRegistry skinRegistry;
+  private final SkinSetRegistry skinSetRegistry;
 
   public PlayerSkinData() {
-    SkinRegistry registry = SkinRegistry.getInstance();
-    this.ownedSkinIds = new HashSet<>(registry.getDefaultSkinIds());
+    this.skinRegistry = Main.getInstance().getServices().require(SkinRegistry.class);
+    this.skinSetRegistry = Main.getInstance().getServices().require(SkinSetRegistry.class);
+    this.ownedSkinIds = new HashSet<>(skinRegistry.getDefaultSkinIds());
     this.equippedSkins = new EnumMap<>(GearType.class);
     // Equip default skins
-    for (String skinId : registry.getDefaultSkinIds()) {
-      Skin skin = registry.get(skinId);
+    for (String skinId : skinRegistry.getDefaultSkinIds()) {
+      Skin skin = skinRegistry.get(skinId);
       if (skin != null) {
         this.equippedSkins.put(skin.getGearType(), skinId);
       }
@@ -39,6 +44,8 @@ public class PlayerSkinData {
     } else {
       this.equippedSkins = new EnumMap<>(GearType.class);
     }
+    this.skinRegistry = Main.getInstance().getServices().require(SkinRegistry.class);
+    this.skinSetRegistry = Main.getInstance().getServices().require(SkinSetRegistry.class);
   }
 
   public Set<String> getOwnedSkinIds() {
@@ -81,26 +88,23 @@ public class PlayerSkinData {
 
   @JsonIgnore
   public List<Skin> getOwnedSkins() {
-    SkinRegistry registry = SkinRegistry.getInstance();
     return ownedSkinIds.stream()
-        .map(registry::get)
+        .map(skinRegistry::get)
         .filter(skin -> skin != null)
         .collect(Collectors.toList());
   }
 
   @JsonIgnore
   public List<Skin> getOwnedSkinsByType(GearType gearType) {
-    SkinRegistry registry = SkinRegistry.getInstance();
     return ownedSkinIds.stream()
-        .map(registry::get)
+        .map(skinRegistry::get)
         .filter(skin -> skin != null && skin.getGearType() == gearType)
         .collect(Collectors.toList());
   }
 
   @JsonIgnore
   public boolean ownsSet(String setId) {
-    SkinSetRegistry setRegistry = SkinSetRegistry.getInstance();
-    SkinSet set = setRegistry.get(setId);
+    SkinSet set = skinSetRegistry.get(setId);
     if (set == null) {
       return false;
     }
@@ -131,8 +135,7 @@ public class PlayerSkinData {
 
   @JsonIgnore
   public int getSetPieceCount(String setId) {
-    SkinSetRegistry setRegistry = SkinSetRegistry.getInstance();
-    SkinSet set = setRegistry.get(setId);
+    SkinSet set = skinSetRegistry.get(setId);
     if (set == null) {
       return 0;
     }
@@ -162,8 +165,7 @@ public class PlayerSkinData {
   }
 
   public void equipSet(String setId) {
-    SkinSetRegistry setRegistry = SkinSetRegistry.getInstance();
-    SkinSet set = setRegistry.get(setId);
+    SkinSet set = skinSetRegistry.get(setId);
     if (set == null || !ownsSet(set)) {
       return;
     }
@@ -187,16 +189,12 @@ public class PlayerSkinData {
 
   @JsonIgnore
   public List<SkinSet> getOwnedSets() {
-    SkinSetRegistry setRegistry = SkinSetRegistry.getInstance();
-    return setRegistry.getSet().stream()
-        .filter(this::ownsSet)
-        .collect(Collectors.toList());
+    return skinSetRegistry.getSet().stream().filter(this::ownsSet).collect(Collectors.toList());
   }
 
   @JsonIgnore
   public List<SkinSet> getOwnedSetsByClass(String classId) {
-    SkinSetRegistry setRegistry = SkinSetRegistry.getInstance();
-    return setRegistry.getSet().stream()
+    return skinSetRegistry.getSet().stream()
         .filter(set -> set.getClassId().equals(classId))
         .filter(this::ownsSet)
         .collect(Collectors.toList());

@@ -1,5 +1,6 @@
 package me.mortaldev.crusaders.menus.skins;
 
+import me.mortaldev.crusaders.Main;
 import me.mortaldev.crusaders.menus.basicmenu.MenuData;
 import me.mortaldev.crusaders.modules.skins.SkinRegistry;
 import me.mortaldev.crusaders.modules.skins.SkinSetRegistry;
@@ -16,9 +17,13 @@ import org.bukkit.inventory.Inventory;
 public class SkinsAdminMenu extends InventoryGUI {
 
   private final MenuData menuData;
+  private final SkinRegistry skinRegistry;
+  private final SkinSetRegistry skinSetRegistry;
 
   public SkinsAdminMenu(MenuData menuData) {
     this.menuData = menuData;
+    this.skinRegistry = Main.getInstance().getServices().skins();
+    this.skinSetRegistry = Main.getInstance().getServices().require(SkinSetRegistry.class);
   }
 
   @Override
@@ -44,7 +49,7 @@ public class SkinsAdminMenu extends InventoryGUI {
     return new InventoryButton()
         .creator(
             player -> {
-              int count = SkinRegistry.getInstance().getSet().size();
+              int count = skinRegistry.getSet().size();
               return ItemStackHelper.builder(Material.LEATHER_CHESTPLATE)
                   .name("&3&lManage Skins")
                   .addLore("&7Create, edit, and delete individual skins.")
@@ -65,7 +70,7 @@ public class SkinsAdminMenu extends InventoryGUI {
     return new InventoryButton()
         .creator(
             player -> {
-              int count = SkinSetRegistry.getInstance().getSet().size();
+              int count = skinSetRegistry.getSet().size();
               return ItemStackHelper.builder(Material.ARMOR_STAND)
                   .name("&3&lManage Skin Sets")
                   .addLore("&7Create, edit, and delete skin sets.")
@@ -97,8 +102,8 @@ public class SkinsAdminMenu extends InventoryGUI {
         .consumer(
             event -> {
               Player player = (Player) event.getWhoClicked();
-              SkinRegistry.getInstance().load();
-              SkinSetRegistry.getInstance().load();
+              skinRegistry.load();
+              skinSetRegistry.load();
               player.sendMessage(TextUtil.format("&aReloaded skins and skin sets!"));
               // Refresh the menu
               GUIManager.getInstance().openGUI(new SkinsAdminMenu(menuData), player);

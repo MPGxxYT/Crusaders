@@ -1,6 +1,8 @@
 package me.mortaldev.crusaders.menus.gear;
 
 import java.util.List;
+
+import me.mortaldev.crusaders.Main;
 import me.mortaldev.crusaders.menus.basicmenu.MenuData;
 import me.mortaldev.crusaders.menus.classes.ClassesManageMenu;
 import me.mortaldev.crusaders.modules.classes.Classes;
@@ -21,6 +23,7 @@ public class SkinSetSelectionMenu extends InventoryGUI {
 
   private final MenuData menuData;
   private final Classes classes;
+  private final ClassesManager classesManager = Main.getInstance().getServices().classesManager();
 
   public SkinSetSelectionMenu(MenuData menuData, Classes classes) {
     this.menuData = menuData;
@@ -36,7 +39,7 @@ public class SkinSetSelectionMenu extends InventoryGUI {
     addButton(4, clearButton());
 
     // Get all skin sets for this class
-    List<SkinSet> classSets = SkinSetRegistry.getInstance().getByClass(classes.getId());
+    List<SkinSet> classSets = Main.getInstance().getServices().require(SkinSetRegistry.class).getByClass(classes.getId());
 
     int slot = 9;
     for (SkinSet skinSet : classSets) {
@@ -88,7 +91,7 @@ public class SkinSetSelectionMenu extends InventoryGUI {
             event -> {
               Player player = (Player) event.getWhoClicked();
               classes.setDefaultSkinSetId(null);
-              ClassesManager.getInstance().update(classes);
+              classesManager.update(classes);
               player.sendMessage(TextUtil.format("&aCleared default skin set."));
               player.closeInventory();
             });
@@ -123,7 +126,7 @@ public class SkinSetSelectionMenu extends InventoryGUI {
             event -> {
               Player player = (Player) event.getWhoClicked();
               classes.setDefaultSkinSetId(skinSet.getId());
-              ClassesManager.getInstance().update(classes);
+              classesManager.update(classes);
               player.sendMessage(
                   TextUtil.format("&aSet default skin set to: &f" + skinSet.getDisplayName()));
 

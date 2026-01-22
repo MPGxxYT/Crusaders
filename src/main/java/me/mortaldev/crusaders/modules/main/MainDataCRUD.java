@@ -3,17 +3,15 @@ package me.mortaldev.crusaders.modules.main;
 import me.mortaldev.crudapi.CRUDAdapters;
 import me.mortaldev.crudapi.SingleCRUD;
 import me.mortaldev.crudapi.handlers.Jackson;
-import me.mortaldev.crudapi.interfaces.Handler;
 import me.mortaldev.crudapi.loading.AutoRegister;
-import me.mortaldev.crudapi.loading.CRUDRegistry;
-import me.mortaldev.crusaders.Main;
 
 @AutoRegister
 public class MainDataCRUD extends SingleCRUD<MainData> {
-  private static final String PATH = Main.getInstance().getDataFolder() + "/data/";
+  private final String storagePath;
 
-  public MainDataCRUD(Jackson jackson) {
+  public MainDataCRUD(String storagePath, Jackson jackson) {
     super(jackson);
+    this.storagePath = storagePath;
   }
 
   @Override
@@ -23,7 +21,7 @@ public class MainDataCRUD extends SingleCRUD<MainData> {
 
   @Override
   public String getPath() {
-    return PATH;
+    return storagePath;
   }
 
   @Override

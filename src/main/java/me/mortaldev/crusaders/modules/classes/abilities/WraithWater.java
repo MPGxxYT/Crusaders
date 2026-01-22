@@ -370,7 +370,7 @@ public class WraithWater extends Ability implements Listen {
 
     UUID playerUUID = player.getUniqueId();
     if (event.getDamageSource().getCausingEntity() instanceof Player attacker) { // Prevent spectators from revealing
-      if (SpectatorManager.getInstance().isSpectating(attacker)) {
+      if (Main.getInstance().getServices().require(SpectatorManager.class).isSpectating(attacker)) {
         return;
       }
     }

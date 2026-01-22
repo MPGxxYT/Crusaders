@@ -27,12 +27,14 @@ import org.bukkit.inventory.Inventory;
 
 public class SkinEditMenu extends InventoryGUI {
 
+  private final SkinRegistry skinRegistry;
   private final MenuData menuData;
   private final Skin skin;
 
   public SkinEditMenu(MenuData menuData, Skin skin) {
     this.menuData = menuData;
     this.skin = skin;
+    this.skinRegistry = Main.getInstance().getServices().skins();
   }
 
   @Override
@@ -135,7 +137,7 @@ public class SkinEditMenu extends InventoryGUI {
                             skin.getCustomStackId(),
                             skin.getRarity(),
                             skin.getClassId());
-                    SkinRegistry.getInstance().update(updated);
+                    skinRegistry.update(updated);
                     GUIManager.getInstance().openGUI(new SkinEditMenu(menuData, updated), player);
                   });
             });
@@ -177,11 +179,11 @@ public class SkinEditMenu extends InventoryGUI {
                                 skin.getCustomStackId(),
                                 skin.getRarity(),
                                 skin.getClassId());
-                        SkinRegistry.getInstance().update(updated);
+                        skinRegistry.update(updated);
 
                         p.playSound(p.getLocation(), Sound.UI_BUTTON_CLICK, 1f, 1f);
                       })
-                  .returnTo(() -> new SkinEditMenu(menuData, SkinRegistry.getInstance().get(skin.getId())))
+                  .returnTo(() -> new SkinEditMenu(menuData, skinRegistry.get(skin.getId())))
                   .open(player);
             });
   }
@@ -220,7 +222,7 @@ public class SkinEditMenu extends InventoryGUI {
                                   textEntry,
                                   skin.getRarity(),
                                   skin.getClassId());
-                          SkinRegistry.getInstance().update(updated);
+                          skinRegistry.update(updated);
                           GUIManager.getInstance()
                               .openGUI(new SkinEditMenu(menuData, updated), player);
                         }
@@ -267,9 +269,7 @@ public class SkinEditMenu extends InventoryGUI {
                               case EPIC -> Material.DIAMOND;
                               case LEGENDARY -> Material.NETHERITE_INGOT;
                             };
-                        return ItemStackHelper.builder(mat)
-                            .name("&3&l" + rarity.name())
-                            .build();
+                        return ItemStackHelper.builder(mat).name("&3&l" + rarity.name()).build();
                       })
                   .onSelect(
                       (rarity, p) -> {
@@ -282,11 +282,11 @@ public class SkinEditMenu extends InventoryGUI {
                                 skin.getCustomStackId(),
                                 rarity,
                                 skin.getClassId());
-                        SkinRegistry.getInstance().update(updated);
+                        skinRegistry.update(updated);
 
                         p.playSound(p.getLocation(), Sound.UI_BUTTON_CLICK, 1f, 1f);
                       })
-                  .returnTo(() -> new SkinEditMenu(menuData, SkinRegistry.getInstance().get(skin.getId())))
+                  .returnTo(() -> new SkinEditMenu(menuData, skinRegistry.get(skin.getId())))
                   .open(player);
             });
   }
@@ -322,7 +322,7 @@ public class SkinEditMenu extends InventoryGUI {
                         skin.getCustomStackId(),
                         skin.getRarity(),
                         null);
-                SkinRegistry.getInstance().update(updated);
+                skinRegistry.update(updated);
                 player.sendMessage(TextUtil.format("&aSet to universal (no class restriction)"));
                 player.playSound(player.getLocation(), Sound.BLOCK_NOTE_BLOCK_PLING, 1f, 1f);
                 GUIManager.getInstance().openGUI(new SkinEditMenu(menuData, updated), player);
@@ -330,7 +330,7 @@ public class SkinEditMenu extends InventoryGUI {
               }
 
               // Left click to select from existing classes
-              QuickSelectionMenu.builder(ClassesManager.getInstance().getSet())
+              QuickSelectionMenu.builder(Main.getInstance().getServices().classesManager().getSet())
                   .title("&3Select Class")
                   .toItemStack(
                       classes ->
@@ -348,11 +348,11 @@ public class SkinEditMenu extends InventoryGUI {
                                 skin.getCustomStackId(),
                                 skin.getRarity(),
                                 classes.getId());
-                        SkinRegistry.getInstance().update(updated);
+                        skinRegistry.update(updated);
 
                         p.playSound(p.getLocation(), Sound.UI_BUTTON_CLICK, 1f, 1f);
                       })
-                  .returnTo(() -> new SkinEditMenu(menuData, SkinRegistry.getInstance().get(skin.getId())))
+                  .returnTo(() -> new SkinEditMenu(menuData, skinRegistry.get(skin.getId())))
                   .open(player);
             });
   }
@@ -370,7 +370,7 @@ public class SkinEditMenu extends InventoryGUI {
         .consumer(
             event -> {
               Player player = (Player) event.getWhoClicked();
-              SkinRegistry.getInstance().update(skin);
+              skinRegistry.update(skin);
               player.sendMessage(TextUtil.format("&aSaved skin: &f" + skin.getDisplayName()));
               player.playSound(player.getLocation(), Sound.BLOCK_NOTE_BLOCK_PLING, 1f, 1.5f);
             });

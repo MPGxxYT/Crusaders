@@ -8,6 +8,8 @@ import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
+
+import me.mortaldev.crusaders.Main;
 import me.mortaldev.crusaders.menus.QuickSelectionMenu;
 import me.mortaldev.crusaders.menus.basicmenu.BasicMenu;
 import me.mortaldev.crusaders.menus.basicmenu.EnumFilter;
@@ -33,13 +35,15 @@ import org.bukkit.inventory.ItemStack;
 public class SkinsListMenu extends BasicMenu<Skin> {
 
   private String selectedClassFilter; // null means "All Classes"
+  private final SkinRegistry skinRegistry;
 
   public SkinsListMenu(MenuData menuData) {
     this(menuData, null);
   }
 
   public SkinsListMenu(MenuData menuData, String selectedClassFilter) {
-    super(menuData, SkinRegistry.getInstance().getSet());
+    super(menuData, Main.getInstance().getServices().skins().getSet());
+    this.skinRegistry = Main.getInstance().getServices().skins();
     this.selectedClassFilter = selectedClassFilter;
   }
 
@@ -83,15 +87,15 @@ public class SkinsListMenu extends BasicMenu<Skin> {
     return () -> {
       Player player = (Player) event.getWhoClicked();
       Skin skin = new Skin(textEntry, textEntry, GearType.HELMET, "", Rarity.COMMON, null);
-      SkinRegistry.getInstance().add(skin);
-      SkinRegistry.getInstance().update(skin);
+      skinRegistry.add(skin);
+      skinRegistry.update(skin);
       GUIManager.getInstance().openGUI(new SkinEditMenu(menuData, skin), player);
     };
   }
 
   @Override
   public boolean isDuplicate(String id) {
-    return SkinRegistry.getInstance().exists(id);
+    return skinRegistry.exists(id);
   }
 
   @Override
@@ -103,7 +107,8 @@ public class SkinsListMenu extends BasicMenu<Skin> {
 
   @Override
   public ItemStack getDataButtonDisplayStack(Skin skin, Player player) {
-    ItemStack customStack = ItemsAdderAPI.getCustomStack(skin.getCustomStackId(), skin.getGearType().getBaseMaterial());
+    ItemStack customStack =
+        ItemsAdderAPI.getCustomStack(skin.getCustomStackId(), skin.getGearType().getBaseMaterial());
 
     String classInfo =
         skin.isUniversal() ? "&7Universal (any class)" : "&7Class: &f" + skin.getClassId();
@@ -129,7 +134,7 @@ public class SkinsListMenu extends BasicMenu<Skin> {
 
       // Delete on shift+right click
       if (event.isShiftClick() && event.isRightClick()) {
-        SkinRegistry.getInstance().remove(skin);
+        skinRegistry.remove(skin);
         player.sendMessage(TextUtil.format("&cDeleted skin: &f" + skin.getDisplayName()));
         player.playSound(player.getLocation(), Sound.ENTITY_ITEM_BREAK, 1f, 1f);
         GUIManager.getInstance().openGUI(new SkinsListMenu(menuData), player);
@@ -215,7 +220,7 @@ public class SkinsListMenu extends BasicMenu<Skin> {
               if (event.isLeftClick()) {
                 // Open class selection menu
                 List<Classes> allClasses =
-                    ClassesManager.getInstance().getSet().stream()
+                    Main.getInstance().getServices().classesManager().getSet().stream()
                         .sorted(Comparator.comparing(Classes::getName))
                         .toList();
 
@@ -269,7 +274,9 @@ public class SkinsListMenu extends BasicMenu<Skin> {
       builder.addLore("&7  Class: &f&lAll Classes");
     } else {
       String className =
-          ClassesManager.getInstance()
+          Main.getInstance()
+              .getServices()
+              .classesManager()
               .getByID(selectedClassFilter)
               .map(Classes::getName)
               .orElse(selectedClassFilter);
@@ -304,8 +311,7 @@ public class SkinsListMenu extends BasicMenu<Skin> {
         .consumer(
             event -> {
               Player player = (Player) event.getWhoClicked();
-              GUIManager.getInstance()
-                  .openGUI(new ArmorSetCreationMenu(menuData), player);
+              GUIManager.getInstance().openGUI(new ArmorSetCreationMenu(menuData), player);
             });
   }
 }

@@ -17,12 +17,15 @@ import me.mortaldev.crusaders.utils.TextUtil;
 import me.mortaldev.menuapi.GUIManager;
 import org.bukkit.entity.Player;
 
-/**
- * Command for managing dummy entities used for testing combat attributes.
- */
+/** Command for managing dummy entities used for testing combat attributes. */
 @CommandAlias("dummy")
 @CommandPermission("crusaders.admin")
 public class DummyCommand extends BaseCommand {
+  private final DummyEntityManager manager;
+
+  public DummyCommand(DummyEntityManager manager) {
+    this.manager = manager;
+  }
 
   @Default
   @Description("Shows dummy command help")
@@ -40,8 +43,6 @@ public class DummyCommand extends BaseCommand {
   @Description("Spawns a new dummy entity at your location")
   @Syntax("<id>")
   public void onSpawn(Player player, String id) {
-    DummyEntityManager manager = DummyEntityManager.getInstance();
-
     if (manager.exists(id)) {
       player.sendMessage(TextUtil.format("&cA dummy with ID '" + id + "' already exists!"));
       Main.playDenySound(player);
@@ -64,8 +65,6 @@ public class DummyCommand extends BaseCommand {
   @Syntax("<id>")
   @CommandCompletion("@dummies")
   public void onDespawn(Player player, String id) {
-    DummyEntityManager manager = DummyEntityManager.getInstance();
-
     if (manager.despawn(id)) {
       player.sendMessage(TextUtil.format("&aDespawned dummy '&f" + id + "&a'."));
       Main.playAcceptSound(player);
@@ -78,7 +77,6 @@ public class DummyCommand extends BaseCommand {
   @Subcommand("despawnall|removeall|clear")
   @Description("Despawns all dummy entities")
   public void onDespawnAll(Player player) {
-    DummyEntityManager manager = DummyEntityManager.getInstance();
     int count = manager.getAll().size();
 
     if (count == 0) {
@@ -97,23 +95,22 @@ public class DummyCommand extends BaseCommand {
   @Syntax("<id>")
   @CommandCompletion("@dummies")
   public void onEdit(Player player, String id) {
-    DummyEntityManager manager = DummyEntityManager.getInstance();
 
-    manager.getById(id).ifPresentOrElse(
-        dummy -> {
-          GUIManager.getInstance().openGUI(new DummyEntityMenu(dummy), player);
-        },
-        () -> {
-          player.sendMessage(TextUtil.format("&cNo dummy found with ID '" + id + "'."));
-          Main.playDenySound(player);
-        }
-    );
+    manager
+        .getById(id)
+        .ifPresentOrElse(
+            dummy -> {
+              GUIManager.getInstance().openGUI(new DummyEntityMenu(dummy), player);
+            },
+            () -> {
+              player.sendMessage(TextUtil.format("&cNo dummy found with ID '" + id + "'."));
+              Main.playDenySound(player);
+            });
   }
 
   @Subcommand("list")
   @Description("Lists all active dummy entities")
   public void onList(Player player) {
-    DummyEntityManager manager = DummyEntityManager.getInstance();
     var dummies = manager.getAll();
 
     if (dummies.isEmpty()) {
@@ -123,10 +120,10 @@ public class DummyCommand extends BaseCommand {
 
     player.sendMessage(TextUtil.format("&6&lActive Dummies (&f" + dummies.size() + "&6):"));
     for (DummyEntity dummy : dummies) {
-      String className = dummy.getEquippedClass() != null
-          ? dummy.getEquippedClass().getName()
-          : "None";
-      player.sendMessage(TextUtil.format("&e- &f" + dummy.getId() + " &7(Class: " + className + ")"));
+      String className =
+          dummy.getEquippedClass() != null ? dummy.getEquippedClass().getName() : "None";
+      player.sendMessage(
+          TextUtil.format("&e- &f" + dummy.getId() + " &7(Class: " + className + ")"));
     }
   }
 
@@ -135,25 +132,24 @@ public class DummyCommand extends BaseCommand {
   @Syntax("<id>")
   @CommandCompletion("@dummies")
   public void onTeleport(Player player, String id) {
-    DummyEntityManager manager = DummyEntityManager.getInstance();
-
-    manager.getById(id).ifPresentOrElse(
-        dummy -> {
-          var entity = dummy.getEntity();
-          if (entity != null) {
-            player.teleport(entity.getLocation());
-            player.sendMessage(TextUtil.format("&aTeleported to dummy '&f" + id + "&a'."));
-            Main.playAcceptSound(player);
-          } else {
-            player.sendMessage(TextUtil.format("&cDummy entity not found in world."));
-            Main.playDenySound(player);
-          }
-        },
-        () -> {
-          player.sendMessage(TextUtil.format("&cNo dummy found with ID '" + id + "'."));
-          Main.playDenySound(player);
-        }
-    );
+    manager
+        .getById(id)
+        .ifPresentOrElse(
+            dummy -> {
+              var entity = dummy.getEntity();
+              if (entity != null) {
+                player.teleport(entity.getLocation());
+                player.sendMessage(TextUtil.format("&aTeleported to dummy '&f" + id + "&a'."));
+                Main.playAcceptSound(player);
+              } else {
+                player.sendMessage(TextUtil.format("&cDummy entity not found in world."));
+                Main.playDenySound(player);
+              }
+            },
+            () -> {
+              player.sendMessage(TextUtil.format("&cNo dummy found with ID '" + id + "'."));
+              Main.playDenySound(player);
+            });
   }
 
   @Subcommand("heal")
@@ -161,26 +157,26 @@ public class DummyCommand extends BaseCommand {
   @Syntax("<id>")
   @CommandCompletion("@dummies")
   public void onHeal(Player player, String id) {
-    DummyEntityManager manager = DummyEntityManager.getInstance();
-
-    manager.getById(id).ifPresentOrElse(
-        dummy -> {
-          var entity = dummy.getEntity();
-          if (entity != null) {
-            entity.setHealth(dummy.getMaxHealth());
-            dummy.updateHologram();
-            player.sendMessage(TextUtil.format("&aHealed dummy '&f" + id + "&a' to full health."));
-            Main.playAcceptSound(player);
-          } else {
-            player.sendMessage(TextUtil.format("&cDummy entity not found in world."));
-            Main.playDenySound(player);
-          }
-        },
-        () -> {
-          player.sendMessage(TextUtil.format("&cNo dummy found with ID '" + id + "'."));
-          Main.playDenySound(player);
-        }
-    );
+    manager
+        .getById(id)
+        .ifPresentOrElse(
+            dummy -> {
+              var entity = dummy.getEntity();
+              if (entity != null) {
+                entity.setHealth(dummy.getMaxHealth());
+                dummy.updateHologram();
+                player.sendMessage(
+                    TextUtil.format("&aHealed dummy '&f" + id + "&a' to full health."));
+                Main.playAcceptSound(player);
+              } else {
+                player.sendMessage(TextUtil.format("&cDummy entity not found in world."));
+                Main.playDenySound(player);
+              }
+            },
+            () -> {
+              player.sendMessage(TextUtil.format("&cNo dummy found with ID '" + id + "'."));
+              Main.playDenySound(player);
+            });
   }
 
   @Subcommand("reset")
@@ -188,18 +184,18 @@ public class DummyCommand extends BaseCommand {
   @Syntax("<id>")
   @CommandCompletion("@dummies")
   public void onReset(Player player, String id) {
-    DummyEntityManager manager = DummyEntityManager.getInstance();
-
-    manager.getById(id).ifPresentOrElse(
-        dummy -> {
-          dummy.resetDamageStats();
-          player.sendMessage(TextUtil.format("&aReset damage stats for dummy '&f" + id + "&a'."));
-          Main.playAcceptSound(player);
-        },
-        () -> {
-          player.sendMessage(TextUtil.format("&cNo dummy found with ID '" + id + "'."));
-          Main.playDenySound(player);
-        }
-    );
+    manager
+        .getById(id)
+        .ifPresentOrElse(
+            dummy -> {
+              dummy.resetDamageStats();
+              player.sendMessage(
+                  TextUtil.format("&aReset damage stats for dummy '&f" + id + "&a'."));
+              Main.playAcceptSound(player);
+            },
+            () -> {
+              player.sendMessage(TextUtil.format("&cNo dummy found with ID '" + id + "'."));
+              Main.playDenySound(player);
+            });
   }
 }

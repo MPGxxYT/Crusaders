@@ -30,6 +30,8 @@ import org.bukkit.scheduler.BukkitTask;
 
 public class PyresBow extends Ability implements Listen {
 
+  private final LobbyManager lobbyManager;
+
   private static class Singleton {
     private static final PyresBow INSTANCE = new PyresBow();
   }
@@ -38,7 +40,9 @@ public class PyresBow extends Ability implements Listen {
     return Singleton.INSTANCE;
   }
 
-  private PyresBow() {}
+  private PyresBow() {
+    this.lobbyManager = Main.getInstance().getServices().lobbyManager();
+  }
 
   // Lobby-scoped state tracking (prevents memory leaks and reload issues)
   private static final ConcurrentHashMap<Lobby, Map<UUID, Integer>> lobbyShotCount =
@@ -116,7 +120,7 @@ public class PyresBow extends Ability implements Listen {
     }
 
     // Get player's lobby
-    Lobby lobby = LobbyManager.getInstance().getLobbyByPlayer(player);
+    Lobby lobby = lobbyManager.getLobbyByPlayer(player);
     if (lobby == null) {
       return;
     }
@@ -197,7 +201,7 @@ public class PyresBow extends Ability implements Listen {
    */
   private void playReadyIndicator(Player player) {
     // Verify player is in a lobby and in the lobby world
-    Lobby lobby = LobbyManager.getInstance().getLobbyByPlayer(player);
+    Lobby lobby = lobbyManager.getLobbyByPlayer(player);
     if (lobby == null || !player.getWorld().equals(lobby.getWorld())) {
       return;
     }
@@ -220,7 +224,7 @@ public class PyresBow extends Ability implements Listen {
     if (shooter == null) {
       return;
     }
-    Lobby lobby = LobbyManager.getInstance().getLobbyByPlayer(shooter);
+    Lobby lobby = lobbyManager.getLobbyByPlayer(shooter);
     if (lobby == null) {
       return;
     }
@@ -319,7 +323,7 @@ public class PyresBow extends Ability implements Listen {
     UUID playerId = player.getUniqueId();
 
     // Get lobby world for validation
-    Lobby lobby = LobbyManager.getInstance().getLobbyByPlayer(player);
+    Lobby lobby = lobbyManager.getLobbyByPlayer(player);
     if (lobby == null) {
       return;
     }

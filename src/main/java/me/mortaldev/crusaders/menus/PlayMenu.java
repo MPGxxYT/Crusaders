@@ -36,9 +36,7 @@ public class PlayMenu extends ItemsAdderInventoryGUI {
     if (!fontImageWrapper.exists()) {
       player.sendMessage(":{");
     }
-    TexturedInventoryWrapper inventoryWrapper =
-        new TexturedInventoryWrapper(player, 54, "", 32, -48, fontImageWrapper);
-    return inventoryWrapper;
+    return new TexturedInventoryWrapper(player, 54, "", 32, -48, fontImageWrapper);
   }
 
   @Override
@@ -68,7 +66,8 @@ public class PlayMenu extends ItemsAdderInventoryGUI {
 
   private ItemStack getGamemodeStack(Gamemode gamemode) {
     int total = 0;
-    for (Lobby lobby : LobbyManager.getInstance().getLobbyByGamemode(gamemode)) {
+    for (Lobby lobby :
+        Main.getInstance().getServices().lobbyManager().getLobbyByGamemode(gamemode)) {
       total += lobby.getProfiles().size();
     }
     ItemStack stack =
@@ -92,7 +91,7 @@ public class PlayMenu extends ItemsAdderInventoryGUI {
         .consumer(
             event -> {
               Player player = (Player) event.getWhoClicked();
-              LobbyManager.getInstance().joinLobby(player, gamemode);
+              Main.getInstance().getServices().lobbyManager().joinLobby(player, gamemode);
               player.closeInventory();
             });
   }

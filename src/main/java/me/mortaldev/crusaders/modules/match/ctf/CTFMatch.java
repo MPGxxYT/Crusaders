@@ -18,6 +18,7 @@ import me.mortaldev.crusaders.modules.gear.AttributeSet;
 import me.mortaldev.crusaders.modules.gear.GearBuilder;
 import me.mortaldev.crusaders.modules.gear.GearSlot;
 import me.mortaldev.crusaders.modules.gear.ItemAttribute;
+import me.mortaldev.crusaders.modules.match.BaseTeams;
 import me.mortaldev.crusaders.modules.skins.PlayerSkinData;
 import me.mortaldev.crusaders.modules.lobby.Lobby;
 import me.mortaldev.crusaders.modules.lobby.LobbyManager;
@@ -29,6 +30,7 @@ import me.mortaldev.crusaders.modules.match.core.Match;
 import me.mortaldev.crusaders.modules.profile.Profile;
 import me.mortaldev.crusaders.modules.profile.ProfileManager;
 import me.mortaldev.crusaders.modules.profile.stats.StatType;
+import me.mortaldev.crusaders.modules.spectator.SpectatorManager;
 import me.mortaldev.crusaders.modules.template.Template;
 import me.mortaldev.crusaders.modules.ultimates.UltimateManager;
 import me.mortaldev.crusaders.utils.InventoryOrganizer;
@@ -53,28 +55,41 @@ import org.joml.Vector3f;
  */
 public class CTFMatch extends Match<CTFContext> {
 
-  // Components
-  private TeamComponent<CTFTeam, CTFContext> teamComponent;
-  private FlagComponent<CTFTeam, CTFContext> flagComponent;
-  private ScoringComponent<CTFTeam, CTFContext> scoringComponent;
-  private SpawnComponent<CTFTeam, CTFContext> spawnComponent;
-  private BuildingComponent<CTFTeam, CTFContext> buildingComponent;
+  // ========== COMPONENTS ==========
+  private TeamComponent<BaseTeams, CTFContext> teamComponent;
+  private FlagComponent<BaseTeams, CTFContext> flagComponent;
+  private ScoringComponent<BaseTeams, CTFContext> scoringComponent;
+  private SpawnComponent<BaseTeams, CTFContext> spawnComponent;
+  private BuildingComponent<BaseTeams, CTFContext> buildingComponent;
   private UltimateComponent<CTFContext> ultimateComponent;
-  private CapturePointComponent<CTFTeam, CTFContext> capturePointComponent;
+  private CapturePointComponent<BaseTeams, CTFContext> capturePointComponent;
   private DamageComponent<CTFContext> damageComponent;
   private MatchStatsComponent<CTFContext> matchStatsComponent;
 
-  // Track which class is currently equipped for each player
+  // ========== TRACKING ==========
   private final Map<UUID, Classes> equippedClasses = new HashMap<>();
 
-  // Scoring zone indicators
-  private final Map<CTFTeam, List<BlockDisplay>> scoringZoneDisplays = new EnumMap<>(CTFTeam.class);
-  private final Map<CTFTeam, BukkitTask> scoringZoneParticleTasks = new EnumMap<>(CTFTeam.class);
+  // ========== INDICATORS ==========
+  private final Map<BaseTeams, List<BlockDisplay>> scoringZoneDisplays =
+      new EnumMap<>(BaseTeams.class);
+  private final Map<BaseTeams, BukkitTask> scoringZoneParticleTasks =
+      new EnumMap<>(BaseTeams.class);
 
   // Track if game outcome has been announced to prevent duplicate messages
   private boolean outcomeAnnounced = false;
 
-  public CTFMatch(Lobby lobby) {
+  // ========== SERVICES ==========
+
+  private final ProfileManager profileManager;
+  private final ClassesManager classesManager;
+  private final LobbyManager lobbyManager;
+
+  public CTFMatch(
+      Lobby lobby,
+      SpectatorManager spectatorManager,
+      ProfileManager profileManager,
+      ClassesManager classesManager,
+      LobbyManager lobbyManager) {
     super(lobby, new CTFContext(lobby));
 
     // Initialize and register all components
@@ -82,7 +97,11 @@ public class CTFMatch extends Match<CTFContext> {
 
     // Add phases
     addPhase(new CTFBuildPhase());
-    addPhase(new CTFPVPPhase());
+    addPhase(new CTFPVPPhase(spectatorManager));
+
+    this.profileManager = profileManager;
+    this.classesManager = classesManager;
+    this.lobbyManager = lobbyManager;
   }
 
   /** Initializes all components with their respective configurations. */
@@ -97,16 +116,27 @@ public class CTFMatch extends Match<CTFContext> {
 
     // 2. Team Component
     teamComponent =
-        new TeamComponent<>(CTFTeam.class, CTFWrapper.Game.maxPlayersPerTeam()) {
+        new TeamComponent<>(BaseTeams.class, CTFWrapper.Game.maxPlayersPerTeam()) {
           @Override
-          protected Map<Player, CTFTeam> getPreferredTeams(Lobby lobby) {
-            return lobby.getPreferredTeam();
+          protected Map<Player, BaseTeams> getPreferredTeams(Lobby lobby) {
+            // Convert ITeamData map to BaseTeams map
+            Map<Player, BaseTeams> preferences = new HashMap<>();
+            lobby
+                .getGamemodeHandler()
+                .getTeamPreferences()
+                .forEach(
+                    (player, team) -> {
+                      if (team instanceof BaseTeams) {
+                        preferences.put(player, (BaseTeams) team);
+                      }
+                    });
+            return preferences;
           }
         };
     addComponent(teamComponent);
 
     // 3. Flag Component
-    flagComponent = new FlagComponent<>(CTFTeam.class);
+    flagComponent = new FlagComponent<>(BaseTeams.class);
     addComponent(flagComponent);
 
     // Set up flag callbacksonFlagCapture
@@ -116,7 +146,7 @@ public class CTFMatch extends Match<CTFContext> {
     flagComponent.setReturnCallback(this::onFlagReturned);
 
     // 4. Scoring Component
-    scoringComponent = new ScoringComponent<>(CTFTeam.class);
+    scoringComponent = new ScoringComponent<>(BaseTeams.class);
     addComponent(scoringComponent);
 
     // Set up scoring callbacks
@@ -124,7 +154,7 @@ public class CTFMatch extends Match<CTFContext> {
     scoringComponent.setScoreCallback(this::onTeamScore);
 
     // 5. Spawn Component
-    spawnComponent = new SpawnComponent<>(CTFTeam.class);
+    spawnComponent = new SpawnComponent<>(BaseTeams.class);
     addComponent(spawnComponent);
 
     // Set up spawn callbacks
@@ -145,7 +175,7 @@ public class CTFMatch extends Match<CTFContext> {
     lobby.getButtonManager().registerButton(UltimateManager.getInstance().getButton());
 
     // 8. Capture Point Component
-    capturePointComponent = new CapturePointComponent<>(CTFTeam.class);
+    capturePointComponent = new CapturePointComponent<>(BaseTeams.class);
     addComponent(capturePointComponent);
 
     // Set up capture point callbacks
@@ -207,8 +237,8 @@ public class CTFMatch extends Match<CTFContext> {
     Location blueSpawnLoc =
         lobby.getMap().getTemplate().getPointWithWorld("blueSpawn", lobby.getWorld()).getLocation();
 
-    spawnComponent.setTeamSpawnLocation(CTFTeam.RED, redSpawnLoc);
-    spawnComponent.setTeamSpawnLocation(CTFTeam.BLUE, blueSpawnLoc);
+    spawnComponent.setTeamSpawnLocation(BaseTeams.RED, redSpawnLoc);
+    spawnComponent.setTeamSpawnLocation(BaseTeams.BLUE, blueSpawnLoc);
 
     Main.debugLog("Loaded flag and spawn locations from template for lobby: " + lobby.getId());
   }
@@ -216,7 +246,7 @@ public class CTFMatch extends Match<CTFContext> {
   /** Synchronizes player team assignments to all components that need them. */
   private void syncPlayerTeamsToComponents() {
     for (Player player : lobby.getPlayers()) {
-      CTFTeam team = teamComponent.getPlayerTeam(player);
+      BaseTeams team = teamComponent.getPlayerTeam(player);
       if (team != null) {
         spawnComponent.setPlayerTeam(player, team);
         buildingComponent.setPlayerTeam(player, team);
@@ -232,7 +262,7 @@ public class CTFMatch extends Match<CTFContext> {
    *
    * @param player The player to equip
    */
-  public void equipClass(Player player, CTFTeam team) {
+  public void equipClass(Player player, BaseTeams team) {
     try {
       clearPassivesAndAbilities(player);
       player.closeInventory();
@@ -297,9 +327,9 @@ public class CTFMatch extends Match<CTFContext> {
    * @param items List to collect handheld items into
    */
   private void collectLoadoutItems(
-      Player player, Classes classes, CTFTeam team, List<ItemStack> items) {
+      Player player, Classes classes, BaseTeams team, List<ItemStack> items) {
     // Get player's skin data for custom gear
-    Profile profile = ProfileManager.getInstance().getByIDCreate(player.getUniqueId().toString());
+    Profile profile = profileManager.getByIDCreate(player.getUniqueId().toString());
     PlayerSkinData skinData = profile != null ? profile.getSkinData() : null;
 
     // Process gear slots (new attribute-based system)
@@ -311,7 +341,8 @@ public class CTFMatch extends Match<CTFContext> {
       }
 
       // Build the item with skin and attributes (with class validation and set support)
-      ItemStack itemStack = GearBuilder.build(gearSlot, skinId, classes);
+      ItemStack itemStack =
+          Main.getInstance().getServices().gearBuilder().build(gearSlot, skinId, classes);
       Material type = itemStack.getType();
 
       if (gearSlot.getGearType().isArmor()) {
@@ -561,7 +592,7 @@ public class CTFMatch extends Match<CTFContext> {
    * @param team The player's team
    * @return ItemStack of team blocks
    */
-  private ItemStack createTeamBlocks(Classes classes, CTFTeam team) {
+  private ItemStack createTeamBlocks(Classes classes, BaseTeams team) {
     ItemStack itemStack = new ItemStack(team.getBlockMaterial());
     if (DefaultClassesHolder.getInstance().getBuilder().getId().equalsIgnoreCase(classes.getId())) {
       itemStack.setAmount(BuildingComponentWrapper.Building.blocksPerPlayer());
@@ -583,14 +614,13 @@ public class CTFMatch extends Match<CTFContext> {
    */
   private Classes getPlayerClass(Player player) {
     try {
-      Profile profile = ProfileManager.getInstance().getByIDCreate(player.getUniqueId().toString());
+      Profile profile = profileManager.getByIDCreate(player.getUniqueId().toString());
 
-      Optional<Classes> optionalClasses =
-          ClassesManager.getInstance().getByID(profile.getClassesID());
+      Optional<Classes> optionalClasses = classesManager.getByID(profile.getClassesID());
 
       if (optionalClasses.isEmpty()) {
         // No class selected - assign first available class
-        Optional<Classes> first = ClassesManager.getInstance().getSet().stream().findFirst();
+        Optional<Classes> first = classesManager.getSet().stream().findFirst();
 
         if (first.isEmpty()) {
           Main.warn(
@@ -601,7 +631,7 @@ public class CTFMatch extends Match<CTFContext> {
 
         // Update profile with default class
         profile.setClassesID(first.get().getId());
-        ProfileManager.getInstance().update(profile);
+        profileManager.update(profile);
         return first.get();
       }
 
@@ -615,14 +645,14 @@ public class CTFMatch extends Match<CTFContext> {
 
   // ========== Callback Handlers ==========
 
-  private void onCapturePointCaptured(CTFTeam team, CapturePoint<CTFTeam, CTFContext> point) {
+  private void onCapturePointCaptured(BaseTeams team, CapturePoint<BaseTeams, CTFContext> point) {
     Main.debugLog("Capture point '" + point.getId() + "' captured by " + team.name());
     if (currentPhase instanceof CTFPVPPhase ctfpvpPhase) {
       ctfpvpPhase.updateCapturePointStatus(capturePointComponent);
     }
   }
 
-  private void onCapturePointCleared(CTFTeam team) {
+  private void onCapturePointCleared(BaseTeams team) {
     Main.debugLog("Capture point cleared from " + team.name());
     if (currentPhase instanceof CTFPVPPhase ctfpvpPhase) {
       ctfpvpPhase.updateCapturePointStatus(capturePointComponent);
@@ -633,11 +663,11 @@ public class CTFMatch extends Match<CTFContext> {
    * Public method called by CTFPVPPhase when a flag capture occurs. This delegates to the private
    * callback and ensures proper scoring flow.
    */
-  public void handleFlagCapture(CTFTeam scoringTeam, CTFTeam capturedFlagTeam, Player carrier) {
+  public void handleFlagCapture(BaseTeams scoringTeam, BaseTeams capturedFlagTeam, Player carrier) {
     onFlagCaptured(scoringTeam, capturedFlagTeam, carrier);
   }
 
-  private void onFlagCaptured(CTFTeam attackingTeam, CTFTeam defendingTeam, Player carrier) {
+  private void onFlagCaptured(BaseTeams attackingTeam, BaseTeams defendingTeam, Player carrier) {
     hideScoringZone(attackingTeam);
     flagComponent.returnFlag(defendingTeam, false, context);
 
@@ -673,11 +703,11 @@ public class CTFMatch extends Match<CTFContext> {
     }
   }
 
-  private void onFlagDropped(CTFTeam team, Player player, Location location) {
+  private void onFlagDropped(BaseTeams team, Player player, Location location) {
     // Hide scoring zone when flag is dropped
 
     lobby.broadcast(location, Sound.ENTITY_PHANTOM_FLAP, 1f, 2f);
-    CTFTeam playerTeam = teamComponent.getPlayerTeam(player);
+    BaseTeams playerTeam = teamComponent.getPlayerTeam(player);
     if (playerTeam != null) {
       hideScoringZone(playerTeam);
     }
@@ -689,14 +719,14 @@ public class CTFMatch extends Match<CTFContext> {
     }
   }
 
-  private void onFlagPickedUp(CTFTeam team, Player player) {
+  private void onFlagPickedUp(BaseTeams team, Player player) {
     lobby.broadcast(player.getLocation(), Sound.ENTITY_ENDER_DRAGON_FLAP, 0.75f, 0.8f);
 
     // Record flag taken stat
     matchStatsComponent.recordFlagTaken(player);
 
     // Show scoring zone for the player's team when they pick up enemy flag
-    CTFTeam playerTeam = teamComponent.getPlayerTeam(player);
+    BaseTeams playerTeam = teamComponent.getPlayerTeam(player);
     if (playerTeam != null && playerTeam != team) {
       // Player picked up enemy flag, show their team's scoring zone
       showScoringZone(playerTeam, player);
@@ -709,7 +739,7 @@ public class CTFMatch extends Match<CTFContext> {
     }
   }
 
-  private void onFlagReturned(CTFTeam team, boolean sendMessage) {
+  private void onFlagReturned(BaseTeams team, boolean sendMessage) {
     if (sendMessage) {
       String message =
           CTFWrapper.Messages.flagReturned()
@@ -738,7 +768,7 @@ public class CTFMatch extends Match<CTFContext> {
     runEndGameRoutine(() -> lobby.broadcast(CTFWrapper.Messages.gameDraw()));
   }
 
-  private void onTeamWin(CTFTeam winningTeam) {
+  private void onTeamWin(BaseTeams winningTeam) {
     if (outcomeAnnounced) {
       return; // Prevent duplicate win announcements
     }
@@ -746,7 +776,7 @@ public class CTFMatch extends Match<CTFContext> {
     Main.debugLog("Team " + winningTeam.name() + " won the match!");
 
     // Record wins and losses for all players
-    for (CTFTeam team : CTFTeam.values()) {
+    for (BaseTeams team : BaseTeams.values()) {
       for (Player player : teamComponent.getTeamPlayers(team)) {
         if (team == winningTeam) {
           matchStatsComponent.recordWin(player);
@@ -796,7 +826,7 @@ public class CTFMatch extends Match<CTFContext> {
         .scheduleSyncDelayedTask(
             Main.getInstance(),
             () -> {
-              LobbyManager.getInstance().closeLobby(lobby);
+              lobbyManager.closeLobby(lobby);
             },
             15 * 20L);
   }
@@ -810,7 +840,7 @@ public class CTFMatch extends Match<CTFContext> {
     World world = lobby.getWorld();
 
     // Protect flag spawns (2 blocks tall)
-    for (CTFTeam team : CTFTeam.values()) {
+    for (BaseTeams team : BaseTeams.values()) {
       Location flagLoc = flagComponent.getFlag(team).getSpawnLocation();
       if (flagLoc != null) {
         buildingComponent.protectArea(flagLoc, 0.5, 2);
@@ -819,7 +849,7 @@ public class CTFMatch extends Match<CTFContext> {
     }
 
     // Protect spawn points (2 blocks tall)
-    for (CTFTeam team : CTFTeam.values()) {
+    for (BaseTeams team : BaseTeams.values()) {
       Location spawnLoc = spawnComponent.getTeamSpawnLocation(team);
       if (spawnLoc != null) {
         buildingComponent.protectArea(spawnLoc, 1, 2);
@@ -867,7 +897,7 @@ public class CTFMatch extends Match<CTFContext> {
   @Override
   public void end() {
     // Cleanup scoring zone indicators
-    for (CTFTeam team : CTFTeam.values()) {
+    for (BaseTeams team : BaseTeams.values()) {
       hideScoringZone(team);
     }
 
@@ -919,7 +949,7 @@ public class CTFMatch extends Match<CTFContext> {
   }
 
   public void decideOutcome() {
-    CTFTeam winningTeam = scoringComponent.getTeamWithHighestScore();
+    BaseTeams winningTeam = scoringComponent.getTeamWithHighestScore();
     if (winningTeam == null) {
       onGameDraw();
     } else {
@@ -930,7 +960,7 @@ public class CTFMatch extends Match<CTFContext> {
   private void giveRewards() {
     // TODO: Give rewards based on final scores without announcements
     // This is called during shutdown for immediate reward distribution
-    CTFTeam winningTeam = scoringComponent.getTeamWithHighestScore();
+    BaseTeams winningTeam = scoringComponent.getTeamWithHighestScore();
     if (winningTeam != null) {
       getTeamComponent()
           .getTeamPlayers(winningTeam)
@@ -950,14 +980,14 @@ public class CTFMatch extends Match<CTFContext> {
     }
   }
 
-  private void onTeamScore(CTFTeam team, int newScore) {
+  private void onTeamScore(BaseTeams team, int newScore) {
     if (!(currentPhase instanceof CTFPVPPhase ctfpvpPhase)) {
       return;
     }
     ctfpvpPhase.updateScoreDisplay(scoringComponent);
   }
 
-  private void onPlayerRespawn(Player player, CTFTeam team) {
+  private void onPlayerRespawn(Player player, BaseTeams team) {
     Main.debugLog("Player " + player.getName() + " respawned on team " + team.name());
 
     // equipClass already clears passives/abilities before re-applying them
@@ -995,7 +1025,7 @@ public class CTFMatch extends Match<CTFContext> {
     }
   }
 
-  private void onPlayerDeath(Player player, CTFTeam team) {
+  private void onPlayerDeath(Player player, BaseTeams team) {
     Optional<Player> flagHolder = flagComponent.getFlagHolder(team);
     if (flagHolder.isPresent() && flagHolder.get() == player) {
 
@@ -1016,19 +1046,19 @@ public class CTFMatch extends Match<CTFContext> {
 
   // ========== Component Accessors ==========
 
-  public TeamComponent<CTFTeam, CTFContext> getTeamComponent() {
+  public TeamComponent<BaseTeams, CTFContext> getTeamComponent() {
     return teamComponent;
   }
 
-  public FlagComponent<CTFTeam, CTFContext> getFlagComponent() {
+  public FlagComponent<BaseTeams, CTFContext> getFlagComponent() {
     return flagComponent;
   }
 
-  public ScoringComponent<CTFTeam, CTFContext> getScoringComponent() {
+  public ScoringComponent<BaseTeams, CTFContext> getScoringComponent() {
     return scoringComponent;
   }
 
-  public SpawnComponent<CTFTeam, CTFContext> getSpawnComponent() {
+  public SpawnComponent<BaseTeams, CTFContext> getSpawnComponent() {
     return spawnComponent;
   }
 
@@ -1036,7 +1066,7 @@ public class CTFMatch extends Match<CTFContext> {
     return damageComponent;
   }
 
-  public BuildingComponent<CTFTeam, CTFContext> getBuildingComponent() {
+  public BuildingComponent<BaseTeams, CTFContext> getBuildingComponent() {
     return buildingComponent;
   }
 
@@ -1044,7 +1074,7 @@ public class CTFMatch extends Match<CTFContext> {
     return ultimateComponent;
   }
 
-  public CapturePointComponent<CTFTeam, CTFContext> getCapturePointComponent() {
+  public CapturePointComponent<BaseTeams, CTFContext> getCapturePointComponent() {
     return capturePointComponent;
   }
 
@@ -1080,7 +1110,7 @@ public class CTFMatch extends Match<CTFContext> {
 
   // ========== Scoring Zone Indicators ==========
 
-  private void showScoringZone(CTFTeam team, Player flagHolder) {
+  private void showScoringZone(BaseTeams team, Player flagHolder) {
     // Hide any existing zone first
     hideScoringZone(team);
 
@@ -1147,7 +1177,7 @@ public class CTFMatch extends Match<CTFContext> {
     startScoringZoneParticles(team, spawnLocation);
   }
 
-  private void hideScoringZone(CTFTeam team) {
+  private void hideScoringZone(BaseTeams team) {
     // Remove BlockDisplays
     List<BlockDisplay> displays = scoringZoneDisplays.remove(team);
     if (displays != null) {
@@ -1165,7 +1195,7 @@ public class CTFMatch extends Match<CTFContext> {
     }
   }
 
-  private void startScoringZoneParticles(CTFTeam team, Location spawnLocation) {
+  private void startScoringZoneParticles(BaseTeams team, Location spawnLocation) {
     if (spawnLocation == null || spawnLocation.getWorld() == null) {
       return;
     }

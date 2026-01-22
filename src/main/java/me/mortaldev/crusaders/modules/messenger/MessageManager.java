@@ -17,16 +17,6 @@ public class MessageManager implements Listener {
 
   private static final String DEFAULT_PREFIX = "&f[&e&lMSG&f]&r";
 
-  private static class Singleton {
-    private static final MessageManager INSTANCE = new MessageManager();
-  }
-
-  public static MessageManager getInstance() {
-    return Singleton.INSTANCE;
-  }
-
-  private MessageManager() {}
-
   private final HashMap<UUID, UUID> replyCache = new HashMap<>();
   private final HashMap<UUID, BukkitTask> replyTimers = new HashMap<>();
 

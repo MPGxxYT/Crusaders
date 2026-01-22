@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import me.mortaldev.crudapi.CRUD;
+import me.mortaldev.crusaders.Main;
 import me.mortaldev.crusaders.modules.Gamemode;
 import me.mortaldev.crusaders.modules.template.Template;
 import me.mortaldev.crusaders.modules.template.TemplateManager;
@@ -73,7 +74,7 @@ public class Map implements CRUD.Identifiable {
 
   @JsonIgnore
   public Template getTemplate() {
-    return TemplateManager.getInstance().getByID(templateID).orElse(null);
+    return Main.getInstance().getServices().require(TemplateManager.class).getByID(templateID).orElse(null);
   }
 
   @JsonIgnore

@@ -1,4 +1,4 @@
-package me.mortaldev.crusaders.modules.match.ctf;
+package me.mortaldev.crusaders.modules.match;
 
 import me.mortaldev.crusaders.configs.components.wrappers.TeamComponentWrapper;
 import me.mortaldev.crusaders.modules.match.components.flag.FlagComponent;
@@ -14,8 +14,9 @@ import org.bukkit.Particle;
  * CTF team enum with all team-specific data. Implements component interfaces to work with
  * TeamComponent and FlagComponent.
  */
-public enum CTFTeam implements TeamComponent.ITeamData, FlagComponent.IFlagTeamData {
+public enum BaseTeams implements TeamComponent.ITeamData, FlagComponent.IFlagTeamData {
   RED(
+      "red",
       TeamComponentWrapper.Red.displayName(),
       Color.RED,
       TeamComponentWrapper.Red.colorCode(),
@@ -25,6 +26,7 @@ public enum CTFTeam implements TeamComponent.ITeamData, FlagComponent.IFlagTeamD
       TeamComponentWrapper.Red.flagMaterial(),
       Particle.FLAME),
   BLUE(
+      "blue",
       TeamComponentWrapper.Blue.displayName(),
       Color.BLUE,
       TeamComponentWrapper.Blue.colorCode(),
@@ -34,6 +36,7 @@ public enum CTFTeam implements TeamComponent.ITeamData, FlagComponent.IFlagTeamD
       TeamComponentWrapper.Blue.flagMaterial(),
       Particle.SOUL_FIRE_FLAME);
 
+  private final String id;
   private final String displayName;
   private final Color color;
   private final String colorCode;
@@ -43,7 +46,8 @@ public enum CTFTeam implements TeamComponent.ITeamData, FlagComponent.IFlagTeamD
   private final Material flagMaterial;
   private final Particle particleType;
 
-  CTFTeam(
+  BaseTeams(
+      String id,
       String displayName,
       Color color,
       String colorCode,
@@ -52,6 +56,7 @@ public enum CTFTeam implements TeamComponent.ITeamData, FlagComponent.IFlagTeamD
       Material blockMaterial,
       Material flagMaterial,
       Particle particleType) {
+    this.id = id;
     this.displayName = displayName;
     this.color = color;
     this.colorCode = colorCode;
@@ -85,6 +90,11 @@ public enum CTFTeam implements TeamComponent.ITeamData, FlagComponent.IFlagTeamD
 
   public Material getItemMaterial() {
     return itemMaterial;
+  }
+
+  @Override
+  public String getId() {
+    return id;
   }
 
   @Override

@@ -10,9 +10,15 @@ import org.bukkit.entity.Player;
 @CommandAlias("reply||r")
 public class ReplyCommand extends BaseCommand {
 
+  private final MessageManager messageManager;
+
+  public ReplyCommand(MessageManager messageManager) {
+    this.messageManager = messageManager;
+  }
+
   @Default
   @CommandCompletion("@nothing")
   public void onReply(Player sender, String message) {
-    MessageManager.getInstance().replyMessage(sender, message);
+    messageManager.replyMessage(sender, message);
   }
 }

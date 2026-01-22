@@ -26,8 +26,8 @@ public class SpectatorListener implements Listener {
 
   private final SpectatorManager spectatorManager;
 
-  public SpectatorListener() {
-    this.spectatorManager = SpectatorManager.getInstance();
+  public SpectatorListener(SpectatorManager spectatorManager) {
+    this.spectatorManager = spectatorManager;
   }
 
   /**

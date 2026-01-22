@@ -5,6 +5,8 @@ import java.util.List;
 import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
+
+import me.mortaldev.crusaders.Main;
 import me.mortaldev.crusaders.menus.basicmenu.BasicMenu;
 import me.mortaldev.crusaders.menus.basicmenu.EnumFilter;
 import me.mortaldev.crusaders.menus.basicmenu.MenuData;
@@ -22,9 +24,12 @@ import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.inventory.ItemStack;
 
 public class SkinSetsListMenu extends BasicMenu<SkinSet> {
+  
+  private final SkinSetRegistry skinSetRegistry;
 
   public SkinSetsListMenu(MenuData menuData) {
-    super(menuData, SkinSetRegistry.getInstance().getSet());
+    super(menuData, Main.getInstance().getServices().require(SkinSetRegistry.class).getSet());
+    this.skinSetRegistry = Main.getInstance().getServices().require(SkinSetRegistry.class);
   }
 
   @Override
@@ -55,15 +60,15 @@ public class SkinSetsListMenu extends BasicMenu<SkinSet> {
     return () -> {
       Player player = (Player) event.getWhoClicked();
       SkinSet set = SkinSet.create(textEntry, "default_class", Rarity.COMMON);
-      SkinSetRegistry.getInstance().add(set);
-      SkinSetRegistry.getInstance().update(set);
+      skinSetRegistry.add(set);
+      skinSetRegistry.update(set);
       GUIManager.getInstance().openGUI(new SkinSetEditMenu(menuData, set), player);
     };
   }
 
   @Override
   public boolean isDuplicate(String id) {
-    return SkinSetRegistry.getInstance().exists(id);
+    return skinSetRegistry.exists(id);
   }
 
   @Override
@@ -102,7 +107,7 @@ public class SkinSetsListMenu extends BasicMenu<SkinSet> {
 
       // Delete on shift+right click
       if (event.isShiftClick() && event.isRightClick()) {
-        SkinSetRegistry.getInstance().remove(set);
+        skinSetRegistry.remove(set);
         player.sendMessage(TextUtil.format("&cDeleted set: &f" + set.getDisplayName()));
         player.playSound(player.getLocation(), Sound.ENTITY_ITEM_BREAK, 1f, 1f);
         GUIManager.getInstance().openGUI(new SkinSetsListMenu(menuData), player);

@@ -3,6 +3,8 @@ package me.mortaldev.crusaders.modules.sidebar;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
+
+import me.mortaldev.crusaders.Main;
 import org.bukkit.entity.Player;
 
 /**
@@ -12,10 +14,12 @@ import org.bukkit.entity.Player;
 public class SidebarGroup {
 
   private final ISidebarContext context;
+  private final SidebarManager sidebarManager;
   private final Map<Player, Sidebar> playerSidebars = new ConcurrentHashMap<>();
 
   public SidebarGroup(ISidebarContext context) {
     this.context = context;
+    this.sidebarManager = Main.getInstance().getServices().require(SidebarManager.class);
   }
 
   public void clear() {
@@ -23,12 +27,12 @@ public class SidebarGroup {
         (player, sidebar) -> {
           // Only clear the player's scoreboard if they're still in THIS SidebarGroup
           // This prevents clearing scoreboards for players who have moved to other lobbies/matches
-          SidebarManager.getInstance()
+          sidebarManager
               .getSidebarGroup(player)
               .ifPresent(
                   currentGroup -> {
                     if (currentGroup == this) {
-                      SidebarManager.getInstance().removePlayer(player);
+                      sidebarManager.removePlayer(player);
                     }
                   });
         });
@@ -62,7 +66,7 @@ public class SidebarGroup {
             new PlaceholderData().copy(placeholderData));
 
     playerSidebars.put(player, sidebar);
-    SidebarManager.getInstance().addPlayer(player, this);
+    sidebarManager.addPlayer(player, this);
     player.setScoreboard(sidebar.getBoard());
   }
 
@@ -73,7 +77,7 @@ public class SidebarGroup {
    */
   public void removePlayer(Player player) {
     playerSidebars.remove(player);
-    SidebarManager.getInstance().removePlayer(player);
+    sidebarManager.removePlayer(player);
   }
 
   /**

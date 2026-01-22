@@ -16,7 +16,7 @@ import org.bukkit.entity.Player;
  */
 public class HologramRow {
 
-  private List<HologramElement> elements;
+  private final List<HologramElement> elements;
 
   @JsonCreator
   public HologramRow(@JsonProperty("elements") List<HologramElement> elements) {

@@ -48,7 +48,7 @@ public class Bomb extends Ability implements Listen {
 
     Player player = event.getPlayer();
     Location blockLocation = event.getBlock().getLocation();
-    Lobby lobby = LobbyManager.getInstance().getLobbyByPlayer(player);
+    Lobby lobby = Main.getInstance().getServices().lobbyManager().getLobbyByPlayer(player);
     Match<?> match = lobby.getMatch();
     Optional<BuildingComponent<?, ?>> buildingComponent =
         match.getContext().getComponent("building");
@@ -124,7 +124,7 @@ public class Bomb extends Ability implements Listen {
       Location location, BuildingComponent<?, ?> buildingComponent, Player attackingPlayer) {
     int explosionRadius = AbilitiesWrapper.Bomb.explosionRadius();
     Collection<Player> nearbyPlayers = location.getNearbyPlayers(explosionRadius);
-    SpectatorManager spectatorManager = SpectatorManager.getInstance();
+    SpectatorManager spectatorManager = Main.getInstance().getServices().require(SpectatorManager.class);
     Location explosionCenter = location.clone().toCenterLocation();
     nearbyPlayers.stream()
         .filter((player -> !spectatorManager.isSpectating(player)))

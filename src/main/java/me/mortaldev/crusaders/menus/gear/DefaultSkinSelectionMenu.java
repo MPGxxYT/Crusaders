@@ -1,6 +1,8 @@
 package me.mortaldev.crusaders.menus.gear;
 
 import java.util.List;
+
+import me.mortaldev.crusaders.Main;
 import me.mortaldev.crusaders.menus.basicmenu.MenuData;
 import me.mortaldev.crusaders.modules.classes.Classes;
 import me.mortaldev.crusaders.modules.classes.ClassesManager;
@@ -40,10 +42,11 @@ public class DefaultSkinSelectionMenu extends InventoryGUI {
     addButton(4, clearButton());
 
     // Get all skins for this gear type
-    List<Skin> compatibleSkins = SkinRegistry.getInstance().getSet().stream()
-        .filter(skin -> skin.getGearType() == gearSlot.getGearType())
-        .filter(skin -> skin.isUniversal() || skin.getClassId().equals(classes.getId()))
-        .toList();
+    List<Skin> compatibleSkins =
+        Main.getInstance().getServices().require(SkinRegistry.class).getSet().stream()
+            .filter(skin -> skin.getGearType() == gearSlot.getGearType())
+            .filter(skin -> skin.isUniversal() || skin.getClassId().equals(classes.getId()))
+            .toList();
 
     int slot = 9;
     for (Skin skin : compatibleSkins) {
@@ -77,7 +80,8 @@ public class DefaultSkinSelectionMenu extends InventoryGUI {
         .consumer(
             event -> {
               Player player = (Player) event.getWhoClicked();
-              GUIManager.getInstance().openGUI(new GearSlotManageMenu(menuData, classes, gearSlot), player);
+              GUIManager.getInstance()
+                  .openGUI(new GearSlotManageMenu(menuData, classes, gearSlot), player);
             });
   }
 
@@ -85,13 +89,15 @@ public class DefaultSkinSelectionMenu extends InventoryGUI {
     return new InventoryButton()
         .creator(
             player -> {
-              ItemStackHelper.Builder builder = ItemStackHelper.builder(Material.BARRIER)
-                  .name("&c&lClear Default Skin")
-                  .addLore("&7Remove the default skin.")
-                  .addLore("&7Item will use vanilla appearance.");
+              ItemStackHelper.Builder builder =
+                  ItemStackHelper.builder(Material.BARRIER)
+                      .name("&c&lClear Default Skin")
+                      .addLore("&7Remove the default skin.")
+                      .addLore("&7Item will use vanilla appearance.");
 
               if (gearSlot.isLockedSkin()) {
-                builder.addLore()
+                builder
+                    .addLore()
                     .addLore("&c&l⚠ WARNING:")
                     .addLore("&7This will also unlock the skin!");
               }
@@ -105,9 +111,10 @@ public class DefaultSkinSelectionMenu extends InventoryGUI {
               if (gearSlot.isLockedSkin()) {
                 gearSlot.setLockedSkin(false);
               }
-              ClassesManager.getInstance().update(classes);
+              Main.getInstance().getServices().classesManager().update(classes);
               player.sendMessage(TextUtil.format("&aCleared default skin."));
-              GUIManager.getInstance().openGUI(new GearSlotManageMenu(menuData, classes, gearSlot), player);
+              GUIManager.getInstance()
+                  .openGUI(new GearSlotManageMenu(menuData, classes, gearSlot), player);
             });
   }
 
@@ -117,19 +124,21 @@ public class DefaultSkinSelectionMenu extends InventoryGUI {
             player -> {
               boolean isSelected = skin.getId().equals(gearSlot.getDefaultSkinId());
 
-              ItemStack customStack = ItemsAdderAPI.getCustomStack(
-                  skin.getCustomStackId(),
-                  gearSlot.getGearType().getBaseMaterial()
-              );
+              ItemStack customStack =
+                  ItemsAdderAPI.getCustomStack(
+                      skin.getCustomStackId(), gearSlot.getGearType().getBaseMaterial());
 
               String classInfo =
-                  skin.isUniversal() ? "&7Universal (any class)" : "&7Class: &f" + skin.getClassId();
+                  skin.isUniversal()
+                      ? "&7Universal (any class)"
+                      : "&7Class: &f" + skin.getClassId();
 
-              ItemStackHelper.Builder builder = ItemStackHelper.builder(customStack)
-                  .name("&3&l" + skin.getDisplayName())
-                  .addLore("&7ID: &f" + skin.getId())
-                  .addLore("&7Rarity: &f" + skin.getRarity().name())
-                  .addLore(classInfo);
+              ItemStackHelper.Builder builder =
+                  ItemStackHelper.builder(customStack)
+                      .name("&3&l" + skin.getDisplayName())
+                      .addLore("&7ID: &f" + skin.getId())
+                      .addLore("&7Rarity: &f" + skin.getRarity().name())
+                      .addLore(classInfo);
 
               if (isSelected) {
                 builder.addLore().addLore("&a&l✓ Currently Selected");
@@ -146,11 +155,13 @@ public class DefaultSkinSelectionMenu extends InventoryGUI {
             event -> {
               Player player = (Player) event.getWhoClicked();
               gearSlot.setDefaultSkinId(skin.getId());
-              ClassesManager.getInstance().update(classes);
-              player.sendMessage(TextUtil.format("&aSet default skin to: &f" + skin.getDisplayName()));
+              Main.getInstance().getServices().classesManager().update(classes);
+              player.sendMessage(
+                  TextUtil.format("&aSet default skin to: &f" + skin.getDisplayName()));
 
               // Refresh the menu to show updated selection
-              GUIManager.getInstance().openGUI(new DefaultSkinSelectionMenu(menuData, classes, gearSlot), player);
+              GUIManager.getInstance()
+                  .openGUI(new DefaultSkinSelectionMenu(menuData, classes, gearSlot), player);
             });
   }
 
@@ -165,8 +176,9 @@ public class DefaultSkinSelectionMenu extends InventoryGUI {
                     .addLore()
                     .addLore("&7Create skins with /crusader skins")
                     .build())
-        .consumer(event -> {
-          // No action
-        });
+        .consumer(
+            event -> {
+              // No action
+            });
   }
 }

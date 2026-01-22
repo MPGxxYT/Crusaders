@@ -6,6 +6,8 @@ import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
+
+import me.mortaldev.crusaders.Main;
 import me.mortaldev.crusaders.menus.AdminMenu;
 import me.mortaldev.crusaders.menus.basicmenu.BasicMenu;
 import me.mortaldev.crusaders.menus.basicmenu.EnumFilter;
@@ -24,12 +26,15 @@ import org.bukkit.inventory.ItemStack;
 
 public class TemplatesMenu extends BasicMenu<Template> {
 
+  private final TemplateManager templateManager;
+
   public TemplatesMenu(MenuData menuData) {
     super(
         menuData,
-        TemplateManager.getInstance().getSet().stream()
+        Main.getInstance().getServices().require(TemplateManager.class).getSet().stream()
             .filter(template -> !template.getPremade())
             .collect(Collectors.toSet()));
+    this.templateManager = Main.getInstance().getServices().require(TemplateManager.class);
   }
 
   @Override
@@ -62,13 +67,13 @@ public class TemplatesMenu extends BasicMenu<Template> {
               template,
               (template1) -> {
                 template.copyPoints(template1);
-                TemplateManager.getInstance().update(template);
+                templateManager.update(template);
                 menuData.reset();
                 GUIManager.getInstance()
                     .openGUI(
                         new TemplateManageMenu(menuData, template), (Player) event.getWhoClicked());
               });
-      TemplateManager.getInstance().add(template);
+      templateManager.add(template);
       menuData.reset();
       GUIManager.getInstance().openGUI(templatePreloadMenu, (Player) event.getWhoClicked());
     };
@@ -76,7 +81,7 @@ public class TemplatesMenu extends BasicMenu<Template> {
 
   @Override
   public boolean isDuplicate(String id) {
-    return TemplateManager.getInstance().getSet().stream()
+    return templateManager.getSet().stream()
         .anyMatch(template -> template.getId().equalsIgnoreCase(id));
   }
 
@@ -87,7 +92,7 @@ public class TemplatesMenu extends BasicMenu<Template> {
 
   @Override
   public ItemStack getDataButtonDisplayStack(Template data, Player player) {
-    return TemplateManager.getInstance().getTemplateItemStack(data);
+    return templateManager.getTemplateItemStack(data);
   }
 
   @Override
@@ -98,29 +103,26 @@ public class TemplatesMenu extends BasicMenu<Template> {
             .openGUI(new TemplateManageMenu(menuData, data), (Player) event.getWhoClicked());
       } else if (event.isRightClick()) {
         ItemStack centerItem =
-            ItemStackHelper.builder(TemplateManager.getInstance().getTemplateItemStack(data))
+            ItemStackHelper.builder(templateManager.getTemplateItemStack(data))
                 .removeLastLore(2)
                 .build();
         ConfirmMenu confirmMenu =
-            new ConfirmMenu(
-                "Delete Template: " + data.getId(),
-                centerItem,
-                (player) -> {
-                  TemplateManager.getInstance().remove(data);
-                  menuData.reset();
-                  GUIManager.getInstance().openGUI(new TemplatesMenu(menuData), player);
-                },
-                (player) -> {
-                  GUIManager.getInstance().openGUI(new TemplatesMenu(menuData), player);
-                });
+            ConfirmMenu.builder()
+                .prompt("Delete Template: " + data.getId())
+                .centerItem(centerItem)
+                .confirm(
+                    (player) -> {
+                      templateManager.remove(data);
+                      menuData.reset();
+                      GUIManager.getInstance().openGUI(new TemplatesMenu(menuData), player);
+                    })
+                .cancel(
+                    (player) ->
+                        GUIManager.getInstance().openGUI(new TemplatesMenu(menuData), player))
+                .build();
         GUIManager.getInstance().openGUI(confirmMenu, (Player) event.getWhoClicked());
       }
     };
-  }
-
-  @Override
-  public Sound getDenySound() {
-    return Sound.BLOCK_NOTE_BLOCK_BASS;
   }
 
   @Override
@@ -135,10 +137,5 @@ public class TemplatesMenu extends BasicMenu<Template> {
             "Points",
             Comparator.comparingInt((Template template) -> template.getPoints().size())
                 .reversed()));
-  }
-
-  @Override
-  public List<EnumFilter<Template, ?>> getEnumFilters() {
-    return List.of();
   }
 }

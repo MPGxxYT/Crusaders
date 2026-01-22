@@ -39,11 +39,6 @@ public class WorldChoiceMenu extends BasicMenu<World> {
   }
 
   @Override
-  public boolean isDuplicate(String id) {
-    return false;
-  }
-
-  @Override
   public BasicMenu<World> getNewMenuInstance(MenuData menuData, Set<World> dataSet) {
     return new WorldChoiceMenu(title, worldConsumer, currentWorld, menuData);
   }
@@ -56,11 +51,6 @@ public class WorldChoiceMenu extends BasicMenu<World> {
   @Override
   public Consumer<InventoryClickEvent> backButton() {
     return event -> worldConsumer.accept(null);
-  }
-
-  @Override
-  public boolean hasCreateButton() {
-    return false;
   }
 
   @Override
@@ -90,20 +80,5 @@ public class WorldChoiceMenu extends BasicMenu<World> {
   @Override
   public Consumer<InventoryClickEvent> dataButtonClickConsumer(World data, MenuData menuData) {
     return (event) -> worldConsumer.accept(data);
-  }
-
-  @Override
-  public Sound getDenySound() {
-    return Sound.BLOCK_NOTE_BLOCK_BASS;
-  }
-
-  @Override
-  public List<OrderOption<World>> getOrderOptions() {
-    return List.of();
-  }
-
-  @Override
-  public List<EnumFilter<World, ?>> getEnumFilters() {
-    return List.of();
   }
 }

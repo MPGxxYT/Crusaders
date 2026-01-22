@@ -13,7 +13,7 @@ import org.bukkit.entity.Player;
  */
 public class HologramButton {
 
-  private String id;
+  private final String id;
   private HologramLine content;
   private float hitboxWidth;
   private float hitboxHeight;

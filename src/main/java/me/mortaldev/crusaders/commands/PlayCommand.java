@@ -12,6 +12,12 @@ import org.bukkit.entity.Player;
 
 @CommandAlias("play")
 public class PlayCommand extends BaseCommand {
+  LobbyManager lobbyManager;
+
+  public PlayCommand(LobbyManager lobbyManager) {
+    this.lobbyManager = lobbyManager;
+  }
+
   @Default
   public void play(Player player) {
     GUIManager.getInstance().openGUI(new PlayMenu(), player);
@@ -19,16 +25,16 @@ public class PlayCommand extends BaseCommand {
 
   @Subcommand("ctf")
   public void ctf(Player player) {
-    LobbyManager.getInstance().joinLobby(player, Gamemode.CTF);
+    lobbyManager.joinLobby(player, Gamemode.CTF);
   }
 
   @Subcommand("koth")
   public void koth(Player player) {
-    LobbyManager.getInstance().joinLobby(player, Gamemode.KOTH);
+    lobbyManager.joinLobby(player, Gamemode.KOTH);
   }
 
   @Subcommand("tdm")
   public void tdm(Player player) {
-    LobbyManager.getInstance().joinLobby(player, Gamemode.TDM);
+    lobbyManager.joinLobby(player, Gamemode.TDM);
   }
 }

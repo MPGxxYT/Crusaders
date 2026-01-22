@@ -146,7 +146,7 @@ public class CapturePointComponent<T extends Enum<T>, C extends MatchContext>
             .addImage(point.getBuffNameFormatted() + "_perk_neutral")
             .scale(3f)
             .build();
-    HologramManager.getInstance().spawn(hologram);
+    Main.getInstance().getServices().require(HologramManager.class).spawn(hologram);
     holograms.put(point, hologram);
     Main.debugLog(
         "Registered capture point '"

@@ -6,15 +6,6 @@ import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 
 public class SidebarManager {
-  private static class Singleton {
-    private static final SidebarManager INSTANCE = new SidebarManager();
-  }
-
-  public static SidebarManager getInstance() {
-    return Singleton.INSTANCE;
-  }
-
-  private SidebarManager() {}
 
   private final HashMap<Player, SidebarGroup> playerSidebarGroups = new HashMap<>();
 

@@ -7,7 +7,7 @@ import me.mortaldev.crusaders.modules.classes.Classes;
 import me.mortaldev.crusaders.modules.classes.ClassesManager;
 import me.mortaldev.crusaders.modules.match.components.TeamComponent;
 import me.mortaldev.crusaders.modules.match.core.Match;
-import me.mortaldev.crusaders.modules.match.ctf.CTFTeam;
+import me.mortaldev.crusaders.modules.match.BaseTeams;
 import me.mortaldev.crusaders.modules.profile.Profile;
 import me.mortaldev.crusaders.modules.profile.ProfileManager;
 import me.mortaldev.crusaders.modules.spectator.CameraMode;
@@ -32,9 +32,11 @@ import org.bukkit.inventory.meta.SkullMeta;
  */
 public class SpectatorTargetMenu extends InventoryGUI {
 
+  private final SpectatorManager spectatorManager;
   private final Match<?> match;
 
   public SpectatorTargetMenu(Match<?> match) {
+    this.spectatorManager = Main.getInstance().getServices().require(SpectatorManager.class);
     this.match = match;
     // Enable auto-refresh every 10 ticks (0.5 seconds)
     enableAutoRefresh(Main.getInstance(), 10L);
@@ -142,7 +144,7 @@ public class SpectatorTargetMenu extends InventoryGUI {
               boolean isAlive =
                   targetPlayer.isOnline()
                       && !targetPlayer.isDead()
-                      && !SpectatorManager.getInstance().isSpectating(targetPlayer);
+                      && !spectatorManager.isSpectating(targetPlayer);
 
               ItemStack head;
               if (isAlive) {
@@ -187,10 +189,10 @@ public class SpectatorTargetMenu extends InventoryGUI {
 
               if (targetPlayer.isOnline()
                   && !targetPlayer.isDead()
-                  && !SpectatorManager.getInstance().isSpectating(targetPlayer)) {
+                  && !spectatorManager.isSpectating(targetPlayer)) {
                 viewer.closeInventory();
-                SpectatorManager.getInstance().setTarget(viewer, targetPlayer);
-                SpectatorManager.getInstance().setCameraMode(viewer, CameraMode.PLAYER_CAM);
+                spectatorManager.setTarget(viewer, targetPlayer);
+                spectatorManager.setCameraMode(viewer, CameraMode.PLAYER_CAM);
                 viewer.sendMessage(
                     TextUtil.format("&7Now spectating: &e" + targetPlayer.getName()));
               } else {
@@ -215,7 +217,7 @@ public class SpectatorTargetMenu extends InventoryGUI {
             event -> {
               Player viewer = (Player) event.getWhoClicked();
               viewer.closeInventory();
-              SpectatorManager.getInstance().setCameraMode(viewer, CameraMode.FREE_CAM);
+              spectatorManager.setCameraMode(viewer, CameraMode.FREE_CAM);
               viewer.sendMessage(TextUtil.format("&7Switched to &d&lFree Cam &7mode"));
             });
   }
@@ -240,15 +242,15 @@ public class SpectatorTargetMenu extends InventoryGUI {
   }
 
   private String getTeamColor(Object team) {
-    if (team instanceof CTFTeam ctfTeam) {
-      return ctfTeam == CTFTeam.RED ? "&c" : "&9";
+    if (team instanceof BaseTeams ctfTeam) {
+      return ctfTeam == BaseTeams.RED ? "&c" : "&9";
     }
     // Add other team types here as needed
     return "&7";
   }
 
   private String getTeamDisplayName(Object team) {
-    if (team instanceof CTFTeam ctfTeam) {
+    if (team instanceof BaseTeams ctfTeam) {
       return ctfTeam.getDisplayName();
     }
     // Add other team types here as needed
@@ -256,18 +258,19 @@ public class SpectatorTargetMenu extends InventoryGUI {
   }
 
   private Material getTeamBannerMaterial(Object team) {
-    if (team instanceof CTFTeam ctfTeam) {
-      return ctfTeam == CTFTeam.RED ? Material.RED_BANNER : Material.BLUE_BANNER;
+    if (team instanceof BaseTeams ctfTeam) {
+      return ctfTeam == BaseTeams.RED ? Material.RED_BANNER : Material.BLUE_BANNER;
     }
     // Add other team types here as needed
     return Material.WHITE_BANNER;
   }
 
   private String getPlayerClass(Player player) {
-    Profile profile = ProfileManager.getInstance().getByIDCreate(player.getUniqueId().toString());
+    Profile profile =
+        Main.getInstance().getServices().profiles().getByIDCreate(player.getUniqueId().toString());
     if (profile != null && profile.getClassesID() != null) {
       Optional<Classes> classesOptional =
-          ClassesManager.getInstance().getByID(profile.getClassesID());
+          Main.getInstance().getServices().classesManager().getByID(profile.getClassesID());
       if (classesOptional.isEmpty()) {
         return "N/A";
       }

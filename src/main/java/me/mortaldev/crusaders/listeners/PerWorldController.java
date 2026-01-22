@@ -18,9 +18,13 @@ import org.bukkit.plugin.java.JavaPlugin;
 public class PerWorldController implements Listener {
 
   private final JavaPlugin plugin;
+  private final MainDataCRUD mainDataCRUD;
+  private final ExperienceController experienceController;
 
-  public PerWorldController(JavaPlugin plugin) {
+  public PerWorldController(JavaPlugin plugin, MainDataCRUD mainDataCRUD, ExperienceController experienceController) {
     this.plugin = plugin;
+    this.mainDataCRUD = mainDataCRUD;
+    this.experienceController = experienceController;
   }
 
   /**
@@ -51,7 +55,7 @@ public class PerWorldController implements Listener {
     Player joinedPlayer = event.getPlayer();
 
     // Experience Control
-    ExperienceController.getInstance().updateExpBar(joinedPlayer);
+    experienceController.updateExpBar(joinedPlayer);
 
     // Disable locator bar globally for all worlds (1.21+)
     for (World world : Bukkit.getWorlds()) {
@@ -69,11 +73,11 @@ public class PerWorldController implements Listener {
   public void onPlayerChangedWorld(PlayerChangedWorldEvent event) {
     Player changedPlayer = event.getPlayer();
     World world = event.getPlayer().getWorld();
-    if (MainDataCRUD.getInstance().get().getSpawnWorld() == world) {}
+    if (mainDataCRUD.get().getSpawnWorld() == world) {}
 
     // We need to update visibility for the player who changed worlds,
     // as well as for all other online players in relation to that player.
-    ExperienceController.getInstance().updateExpBar(changedPlayer);
+    experienceController.updateExpBar(changedPlayer);
     updatePlayerVisibility(changedPlayer);
   }
 
