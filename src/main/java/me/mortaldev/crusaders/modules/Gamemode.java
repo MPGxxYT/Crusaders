@@ -2,7 +2,7 @@ package me.mortaldev.crusaders.modules;
 
 import java.util.List;
 
-import me.mortaldev.crusaders.CrusadersServices;
+import me.mortaldev.crusaders.PluginServices;
 import me.mortaldev.crusaders.Main;
 import me.mortaldev.crusaders.configs.wrappers.CTFWrapper;
 import me.mortaldev.crusaders.menus.basicmenu.MenuData;
@@ -89,7 +89,7 @@ public enum Gamemode implements MenuData.IDisplayName {
   }
 
   public Match<?> createMatch(Lobby lobby) {
-    CrusadersServices services = Main.getInstance().getServices();
+    PluginServices services = Main.getInstance().getServices();
 
     return switch (this) {
       case CTF -> new CTFMatch(

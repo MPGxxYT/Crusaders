@@ -42,7 +42,7 @@ import java.util.stream.Collectors;
  *
  * <p><b>Thread Safety:</b> This class is thread-safe and can be accessed concurrently.
  */
-public class CrusadersServices {
+public class PluginServices {
 
   /** Thread-safe map of service instances */
   private final Map<Class<?>, Object> services = new ConcurrentHashMap<>();
@@ -69,7 +69,7 @@ public class CrusadersServices {
    * @throws IllegalArgumentException if clazz or instance is null
    * @throws IllegalStateException if a service of this type is already registered
    */
-  public <T> CrusadersServices register(Class<T> clazz, T instance) {
+  public <T> PluginServices register(Class<T> clazz, T instance) {
     if (clazz == null) {
       throw new IllegalArgumentException("Service class cannot be null");
     }
@@ -112,7 +112,7 @@ public class CrusadersServices {
    * @throws IllegalArgumentException if clazz or factory is null
    * @throws IllegalStateException if a service of this type is already registered
    */
-  public <T> CrusadersServices registerLazy(Class<T> clazz, Supplier<T> factory) {
+  public <T> PluginServices registerLazy(Class<T> clazz, Supplier<T> factory) {
     if (clazz == null) {
       throw new IllegalArgumentException("Service class cannot be null");
     }
@@ -140,7 +140,7 @@ public class CrusadersServices {
    * @return This services instance for method chaining
    * @throws IllegalArgumentException if clazz or instance is null
    */
-  public <T> CrusadersServices registerOrReplace(Class<T> clazz, T instance) {
+  public <T> PluginServices registerOrReplace(Class<T> clazz, T instance) {
     if (clazz == null) {
       throw new IllegalArgumentException("Service class cannot be null");
     }

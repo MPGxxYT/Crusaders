@@ -120,7 +120,7 @@ public final class Main extends JavaPlugin {
   // ========== Services ==========
   private ExperienceController experienceController;
   private GearBuilder gearBuilder;
-  private CrusadersServices crusadersServices;
+  private PluginServices pluginServices;
 
   private static final float SOUND_PITCH_ACCEPT = 0.707107f; // F below middle C
   private static final float SOUND_PITCH_DENY = 0.890899f; // A below middle C
@@ -208,8 +208,8 @@ public final class Main extends JavaPlugin {
     return logger;
   }
 
-  public CrusadersServices getServices() {
-    return crusadersServices;
+  public PluginServices getServices() {
+    return pluginServices;
   }
 
   private final List<BukkitTask> taskTracker = new ArrayList<>();
@@ -238,7 +238,7 @@ public final class Main extends JavaPlugin {
   @Override
   public void onEnable() {
     instance = this;
-    crusadersServices = new CrusadersServices();
+    pluginServices = new PluginServices();
 
     // DATA FOLDER
 
@@ -354,10 +354,10 @@ public final class Main extends JavaPlugin {
     experienceController = new ExperienceController(profileManager);
 
     // Register services for DI
-    crusadersServices.register(GearBuilder.class, gearBuilder);
-    crusadersServices.register(LobbyManager.class, lobbyManager);
-    crusadersServices.register(SpectatorManager.class, spectatorManager);
-    crusadersServices.register(SidebarManager.class, sidebarManager);
+    pluginServices.register(GearBuilder.class, gearBuilder);
+    pluginServices.register(LobbyManager.class, lobbyManager);
+    pluginServices.register(SpectatorManager.class, spectatorManager);
+    pluginServices.register(SidebarManager.class, sidebarManager);
   }
 
   private void instantiateCrudManagers() {
@@ -386,14 +386,14 @@ public final class Main extends JavaPlugin {
     classesManager = new ClassesManager(classesCRUD, crudRegistry, logger);
 
     // ========== Service Registry ==========
-    crusadersServices.register(MainDataCRUD.class, mainDataCRUD);
-    crusadersServices.register(MapManager.class, mapManager);
-    crusadersServices.register(HologramManager.class, hologramManager);
-    crusadersServices.register(TemplateManager.class, templateManager);
-    crusadersServices.register(ClassesManager.class, classesManager);
-    crusadersServices.register(ProfileManager.class, profileManager);
-    crusadersServices.register(SkinSetRegistry.class, skinSetRegistry);
-    crusadersServices.register(SkinRegistry.class, skinRegistry);
+    pluginServices.register(MainDataCRUD.class, mainDataCRUD);
+    pluginServices.register(MapManager.class, mapManager);
+    pluginServices.register(HologramManager.class, hologramManager);
+    pluginServices.register(TemplateManager.class, templateManager);
+    pluginServices.register(ClassesManager.class, classesManager);
+    pluginServices.register(ProfileManager.class, profileManager);
+    pluginServices.register(SkinSetRegistry.class, skinSetRegistry);
+    pluginServices.register(SkinRegistry.class, skinRegistry);
 
     crudRegistry.initialize();
   }

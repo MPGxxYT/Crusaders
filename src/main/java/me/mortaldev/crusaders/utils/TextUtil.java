@@ -3,7 +3,6 @@ package me.mortaldev.crusaders.utils;
 import java.util.*;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import me.mortaldev.crusaders.Main;
 import me.mortaldev.crusaders.records.Pair;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.TextComponent;

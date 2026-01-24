@@ -2,6 +2,7 @@ package me.mortaldev.crusaders.menus.basicmenu;
 
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.BiPredicate;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
@@ -68,6 +69,31 @@ public abstract class BasicMenu<T> extends InventoryGUI {
   }
 
   /**
+   * Hook method to preprocess the dataset before filtering, sorting, and display.
+   * Override this to transform the data (e.g., apply visibility filters) before
+   * it's used by the menu system.
+   *
+   * <p><b>Default:</b> Returns the data unchanged.
+   *
+   * <p><b>Example:</b>
+   * <pre>{@code
+   * @Override
+   * protected Set<ShopItem> preprocessData(Set<ShopItem> data) {
+   *   if (adminMode) return data;
+   *   return data.stream()
+   *       .filter(item -> item.isVisible())
+   *       .collect(Collectors.toSet());
+   * }
+   * }</pre>
+   *
+   * @param data The raw dataset.
+   * @return The processed dataset to be used for display.
+   */
+  protected Set<T> preprocessData(Set<T> data) {
+    return data;
+  }
+
+  /**
    * Constructs a new BasicMenu with default configuration (all features enabled).
    *
    * @param menuData The data object that maintains the state of the menu (e.g., page, search).
@@ -96,7 +122,7 @@ public abstract class BasicMenu<T> extends InventoryGUI {
           currentOrderId != null
               && getOrderOptions().stream().anyMatch(opt -> opt.id().equals(currentOrderId));
       if (!orderIdExists) {
-        menuData.setOrderId(getOrderOptions().getFirst().id());
+        menuData.setOrderId(getOrderOptions().get(0).id());
       }
     }
   }
@@ -108,7 +134,7 @@ public abstract class BasicMenu<T> extends InventoryGUI {
 
   /** Calculates the maximum number of pages based on the default search results. */
   private int getMaxPage() {
-    return getMaxPage(applySearch(dataSet));
+    return getMaxPage(applySearch(preprocessData(dataSet)));
   }
 
   private int getMaxPage(Set<T> searchResults) {
@@ -124,7 +150,7 @@ public abstract class BasicMenu<T> extends InventoryGUI {
    * current page.
    */
   private int getSize() {
-    Set<T> searchResults = applySearch(dataSet);
+    Set<T> searchResults = applySearch(preprocessData(dataSet));
     int maxPage = getMaxPage(searchResults);
     if (menuData.getPage() >= maxPage) {
       int totalItems = searchResults.size();
@@ -197,6 +223,51 @@ public abstract class BasicMenu<T> extends InventoryGUI {
   }
 
   /**
+   * Applies predicate-based filters to the dataset. Unlike enum filters which extract properties,
+   * predicate filters test each item against a condition that may depend on the player.
+   *
+   * @param dataSet The set of data to filter.
+   * @param player The player viewing the menu (used for player-context predicates).
+   * @return A new set containing only the items that pass all active predicate filters.
+   */
+  private Set<T> applyPredicateFilters(Set<T> dataSet, Player player) {
+    List<PredicateFilter<T, ?>> predicateFilters = getPredicateFilters();
+    if (predicateFilters == null || predicateFilters.isEmpty()) {
+      return dataSet;
+    }
+    Set<T> filteredData = new HashSet<>(dataSet);
+    for (PredicateFilter<T, ?> filter : predicateFilters) {
+      applySinglePredicateFilter(filteredData, filter, player);
+    }
+    return filteredData;
+  }
+
+  /**
+   * Helper method to apply a single predicate filter to a dataset.
+   *
+   * @param dataToFilter The set of data to be filtered (will be modified).
+   * @param filter The specific {@link PredicateFilter} to apply.
+   * @param player The player viewing the menu.
+   * @param <E> The captured enum type that implements {@link MenuData.IDisplayName}.
+   */
+  @SuppressWarnings("unchecked")
+  private <E extends Enum<E> & MenuData.IDisplayName> void applySinglePredicateFilter(
+      Set<T> dataToFilter, PredicateFilter<T, E> filter, Player player) {
+    menuData
+        .getEnumFilter(filter.filterId())
+        .ifPresent(
+            filterValue -> {
+              // Get the predicate for this filter option
+              BiPredicate<T, Player> predicate =
+                  filter.predicateSupplier().apply((E) filterValue);
+              // If predicate is null, it means "show all" - don't filter
+              if (predicate != null) {
+                dataToFilter.removeIf(data -> !predicate.test(data, player));
+              }
+            });
+  }
+
+  /**
    * Reverses the order of the dataset if the direction in {@link MenuData} is DESCENDING.
    *
    * @param data The ordered set of data to potentially reverse.
@@ -252,8 +323,9 @@ public abstract class BasicMenu<T> extends InventoryGUI {
     }
 
     // Process and display data
-    Set<T> searchFiltered = applySearch(dataSet);
-    Set<T> filtered = applyEnumFilters(searchFiltered);
+    Set<T> searchFiltered = applySearch(preprocessData(dataSet));
+    Set<T> enumFiltered = applyEnumFilters(searchFiltered);
+    Set<T> filtered = applyPredicateFilters(enumFiltered, player);
     int maxPage = getMaxPage(filtered);
     LinkedHashSet<T> ordered = applyOrder(filtered, menuData);
     LinkedHashSet<T> directionApplied = applyDirection(ordered); // This reverses the ordered set
@@ -290,7 +362,11 @@ public abstract class BasicMenu<T> extends InventoryGUI {
     }
 
     List<EnumFilter<T, ?>> enumFilters = getEnumFilters();
-    if (config.isFiltersEnabled() && enumFilters != null && !enumFilters.isEmpty()) {
+    List<PredicateFilter<T, ?>> predicateFilters = getPredicateFilters();
+    int totalFilters =
+        (enumFilters != null ? enumFilters.size() : 0)
+            + (predicateFilters != null ? predicateFilters.size() : 0);
+    if (config.isFiltersEnabled() && totalFilters > 0) {
       addButton(config.getFiltersSlot(), FilterManagerButton());
     }
 
@@ -310,14 +386,10 @@ public abstract class BasicMenu<T> extends InventoryGUI {
    * @param menuData The current menu state.
    * @param dataSet The original, full dataset.
    * @return A new instance of this menu.
-   */
-  /**
-   * A factory method to create a new instance of the concrete menu implementation. This is
-   * essential for refreshing the menu state correctly.
-   *
-   * <p><b>Example:</b>
-   *
-   * <pre>{@code
+   *     <p>A factory method to create a new instance of the concrete menu implementation. This is
+   *     essential for refreshing the menu state correctly.
+   *     <p><b>Example:</b>
+   *     <pre>{@code
    * @Override
    * public BasicMenu<Lobby> getNewInstance(MenuData menuData, Set<Lobby> dataSet) {
    *   return new LobbiesMenu(menuData); // dataSet is implicitly passed in the constructor
@@ -330,13 +402,9 @@ public abstract class BasicMenu<T> extends InventoryGUI {
    * Gets the name to be displayed at the top of the inventory.
    *
    * @return The inventory title.
-   */
-  /**
-   * Gets the name to be displayed at the top of the inventory.
-   *
-   * <p><b>Example:</b>
-   *
-   * <pre>{@code
+   *     <p>Gets the name to be displayed at the top of the inventory.
+   *     <p><b>Example:</b>
+   *     <pre>{@code
    * @Override
    * public String getInventoryName() { return "Available Lobbies"; }
    * }</pre>
@@ -395,8 +463,8 @@ public abstract class BasicMenu<T> extends InventoryGUI {
   }
 
   /**
-   * Called when the create button is clicked and skipCreateAnvil() returns true.
-   * Use this for custom creation flows that don't need an ID input.
+   * Called when the create button is clicked and skipCreateAnvil() returns true. Use this for
+   * custom creation flows that don't need an ID input.
    *
    * <p><b>Default:</b> Does nothing. Override only if skipCreateAnvil() returns true.
    *
@@ -481,8 +549,7 @@ public abstract class BasicMenu<T> extends InventoryGUI {
    * @param data The data item to display.
    * @param player The player viewing the menu.
    * @return The visual representation of the data item.
-   */
-  /**
+   * <p>
    * Creates the {@link ItemStack} used to represent a single data item in the menu.
    *
    * <p><b>Example:</b>
@@ -506,8 +573,7 @@ public abstract class BasicMenu<T> extends InventoryGUI {
    * @param data The data item associated with the clicked button.
    * @param menuData The current menu state.
    * @return A {@link Consumer} for the click event.
-   */
-  /**
+   * <p>
    * Defines the action to be performed when a data item's button is clicked.
    *
    * <p><b>Example:</b>
@@ -527,8 +593,7 @@ public abstract class BasicMenu<T> extends InventoryGUI {
    * Gets the sound to be played when an action is denied (e.g., invalid input).
    *
    * @return The deny {@link Sound}.
-   */
-  /**
+   * <p>
    * Gets the sound to be played when an action is denied (e.g., invalid input).
    *
    * <p><b>Example:</b>
@@ -585,6 +650,34 @@ public abstract class BasicMenu<T> extends InventoryGUI {
    * }</pre>
    */
   public List<EnumFilter<T, ?>> getEnumFilters() {
+    return List.of();
+  }
+
+  /**
+   * Provides the list of available predicate-based filters for this menu. Use predicate filters
+   * when filtering depends on player context (permissions, purchase history, etc.) rather than
+   * extracting a property from the data object.
+   *
+   * <p><b>Default:</b> Returns empty list. Override only if you need player-aware filtering.
+   *
+   * @return A list of {@link PredicateFilter} objects.
+   *     <p><b>Example:</b>
+   *     <pre>{@code
+   * @Override
+   * public List<PredicateFilter<ShopItem, ?>> getPredicateFilters() {
+   *   return List.of(
+   *       new PredicateFilter<>("ownership", "Filter", OwnershipFilter.class, option -> {
+   *           return switch (option) {
+   *               case NONE -> null;
+   *               case OWNED -> (item, player) -> isOwnedByPlayer(item, player);
+   *               case UNOWNED -> (item, player) -> !isOwnedByPlayer(item, player);
+   *           };
+   *       })
+   *   );
+   * }
+   * }</pre>
+   */
+  public List<PredicateFilter<T, ?>> getPredicateFilters() {
     return List.of();
   }
 
@@ -673,12 +766,16 @@ public abstract class BasicMenu<T> extends InventoryGUI {
             });
   }
 
-  /** Creates a single, powerful button to manage all available filters. */
+  /** Creates a single, powerful button to manage all available filters (both enum and predicate). */
   private InventoryButton FilterManagerButton() {
     return new InventoryButton()
         .creator(
             player -> {
-              List<EnumFilter<T, ?>> filters = getEnumFilters();
+              List<EnumFilter<T, ?>> enumFilters =
+                  getEnumFilters() != null ? getEnumFilters() : List.of();
+              List<PredicateFilter<T, ?>> predicateFilters =
+                  getPredicateFilters() != null ? getPredicateFilters() : List.of();
+              int totalFilters = enumFilters.size() + predicateFilters.size();
               int activeIndex = menuData.getActiveFilterIndex();
 
               ItemStackHelper.Builder builder =
@@ -686,13 +783,23 @@ public abstract class BasicMenu<T> extends InventoryGUI {
                       .name("&3&lFilters")
                       .addLore("&7Manage and apply filters to the list.")
                       .addLore("");
-              for (int i = 0; i < filters.size(); i++) {
+
+              // Add enum filters first
+              for (int i = 0; i < enumFilters.size(); i++) {
                 if (i == activeIndex) {
-                  // Add the expanded view for the active filter
-                  addExpandedFilterLore(builder, filters.get(i));
+                  addExpandedFilterLore(builder, enumFilters.get(i));
                 } else {
-                  // Add the collapsed view for inactive filters
-                  addCollapsedFilterLore(builder, filters.get(i));
+                  addCollapsedFilterLore(builder, enumFilters.get(i));
+                }
+              }
+
+              // Add predicate filters after enum filters
+              for (int i = 0; i < predicateFilters.size(); i++) {
+                int combinedIndex = enumFilters.size() + i;
+                if (combinedIndex == activeIndex) {
+                  addExpandedPredicateFilterLore(builder, predicateFilters.get(i));
+                } else {
+                  addCollapsedPredicateFilterLore(builder, predicateFilters.get(i));
                 }
               }
 
@@ -706,14 +813,26 @@ public abstract class BasicMenu<T> extends InventoryGUI {
         .consumer(
             event -> {
               Player player = (Player) event.getWhoClicked();
-              List<EnumFilter<T, ?>> filters = getEnumFilters();
-              if (filters.isEmpty()) return;
+              List<EnumFilter<T, ?>> enumFilters =
+                  getEnumFilters() != null ? getEnumFilters() : List.of();
+              List<PredicateFilter<T, ?>> predicateFilters =
+                  getPredicateFilters() != null ? getPredicateFilters() : List.of();
+              int totalFilters = enumFilters.size() + predicateFilters.size();
+              if (totalFilters == 0) return;
 
               if (event.isRightClick()) {
-                menuData.cycleActiveFilter(filters.size());
+                menuData.cycleActiveFilter(totalFilters);
               } else {
                 // Left-Click logic to cycle the active filter's value
-                cycleActiveFilterValue(filters.get(menuData.getActiveFilterIndex()));
+                int activeIndex = menuData.getActiveFilterIndex();
+                if (activeIndex < enumFilters.size()) {
+                  // It's an enum filter
+                  cycleActiveFilterValue(enumFilters.get(activeIndex));
+                } else {
+                  // It's a predicate filter
+                  int predicateIndex = activeIndex - enumFilters.size();
+                  cycleActivePredicateFilterValue(predicateFilters.get(predicateIndex));
+                }
               }
               // Refresh the menu without resetting the page
               GUIManager.getInstance().openGUI(getNewMenuInstance(menuData, dataSet), player);
@@ -741,8 +860,8 @@ public abstract class BasicMenu<T> extends InventoryGUI {
             + filter.filterName()
             + ": "
             + (currentFilterValue.isEmpty()
-                ? "All"
-                : ((MenuData.IDisplayName) currentFilterValue.get()).getDisplayName()));
+            ? "All"
+            : ((MenuData.IDisplayName) currentFilterValue.get()).getDisplayName()));
 
     // "All" option
     if (currentFilterValue.isEmpty()) {
@@ -764,6 +883,77 @@ public abstract class BasicMenu<T> extends InventoryGUI {
   /** Helper method to cycle through the values of the currently active filter. */
   private <E extends Enum<E> & MenuData.IDisplayName> void cycleActiveFilterValue(
       EnumFilter<T, E> filter) {
+    E[] enumValues = filter.enumClass().getEnumConstants();
+    if (enumValues.length == 0) return;
+
+    Optional<Enum<?>> currentFilterValue = menuData.getEnumFilter(filter.filterId());
+
+    if (currentFilterValue.isEmpty()) {
+      // If current is "All", cycle to the first enum value
+      menuData.setEnumFilter(filter.filterId(), enumValues[0]);
+    } else {
+      // Find the index of the current value in the array of all possible values.
+      int currentIndex = -1;
+      for (int i = 0; i < enumValues.length; i++) {
+        if (enumValues[i].equals(currentFilterValue.get())) {
+          currentIndex = i;
+          break;
+        }
+      }
+      if (currentIndex == -1 || currentIndex == enumValues.length - 1) {
+        // If it's the last enum value, cycle back to "All"
+        menuData.getEnumFilters().remove(filter.filterId());
+      } else {
+        // Cycle to the next enum value
+        menuData.setEnumFilter(filter.filterId(), enumValues[currentIndex + 1]);
+      }
+    }
+  }
+
+  /** Adds the lore for a collapsed (inactive) predicate filter to the builder. */
+  private void addCollapsedPredicateFilterLore(
+      ItemStackHelper.Builder builder, PredicateFilter<T, ?> filter) {
+    String currentSetting =
+        menuData
+            .getEnumFilter(filter.filterId())
+            .map(val -> ((MenuData.IDisplayName) val).getDisplayName())
+            .orElse("All");
+    builder.addLore("&7  " + filter.filterName() + ": &f" + currentSetting);
+  }
+
+  /** Adds the lore for an expanded (active) predicate filter, showing all its options. */
+  private <E extends Enum<E> & MenuData.IDisplayName> void addExpandedPredicateFilterLore(
+      ItemStackHelper.Builder builder, PredicateFilter<T, E> filter) {
+
+    Optional<Enum<?>> currentFilterValue = menuData.getEnumFilter(filter.filterId());
+    builder.addLore(
+        "&f > "
+            + filter.filterName()
+            + ": "
+            + (currentFilterValue.isEmpty()
+            ? "All"
+            : ((MenuData.IDisplayName) currentFilterValue.get()).getDisplayName()));
+
+    // "All" option
+    if (currentFilterValue.isEmpty()) {
+      builder.addLore("  &f > &lAll");
+    } else {
+      builder.addLore("  &7   All");
+    }
+
+    // Enum options
+    for (E enumValue : filter.enumClass().getEnumConstants()) {
+      if (currentFilterValue.isPresent() && currentFilterValue.get().equals(enumValue)) {
+        builder.addLore("  &f > &l" + enumValue.getDisplayName());
+      } else {
+        builder.addLore("  &7   " + enumValue.getDisplayName());
+      }
+    }
+  }
+
+  /** Helper method to cycle through the values of the currently active predicate filter. */
+  private <E extends Enum<E> & MenuData.IDisplayName> void cycleActivePredicateFilterValue(
+      PredicateFilter<T, E> filter) {
     E[] enumValues = filter.enumClass().getEnumConstants();
     if (enumValues.length == 0) return;
 
@@ -996,7 +1186,7 @@ public abstract class BasicMenu<T> extends InventoryGUI {
     getButtonMap().entrySet().removeIf(entry -> entry.getKey() >= 9);
 
     // Re-process data
-    Set<T> searchFiltered = applySearch(dataSet);
+    Set<T> searchFiltered = applySearch(preprocessData(dataSet));
     Set<T> filtered = applyEnumFilters(searchFiltered);
     LinkedHashSet<T> ordered = applyOrder(filtered, menuData);
     LinkedHashSet<T> directionApplied = applyDirection(ordered);
@@ -1108,9 +1298,9 @@ public abstract class BasicMenu<T> extends InventoryGUI {
    *
    * @param menuClass The class of menus to refresh
    */
-  public static void refreshAllMenusOfType(Class<? extends BasicMenu> menuClass) {
+  public static void refreshAllMenusOfType(Class<? extends BasicMenu<?>> menuClass) {
     openMenus.values().stream()
-        .filter(menu -> menuClass.isInstance(menu))
+        .filter(menuClass::isInstance)
         .forEach(BasicMenu::refreshMenu);
   }
 
@@ -1120,9 +1310,9 @@ public abstract class BasicMenu<T> extends InventoryGUI {
    *
    * @param menuClass The class of menus to refresh
    */
-  public static void refreshDataButtonsForType(Class<? extends BasicMenu> menuClass) {
+  public static void refreshDataButtonsForType(Class<? extends BasicMenu<?>> menuClass) {
     openMenus.values().stream()
-        .filter(menu -> menuClass.isInstance(menu))
+        .filter(menuClass::isInstance)
         .forEach(BasicMenu::refreshDataButtons);
   }
 
