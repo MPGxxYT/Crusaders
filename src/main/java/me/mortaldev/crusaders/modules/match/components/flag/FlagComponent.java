@@ -300,19 +300,6 @@ public class FlagComponent<
   }
 
   /**
-   * Sets the status of a team's flag.
-   *
-   * @param team The team
-   * @param status The new status
-   */
-  @Deprecated
-  public void setFlagStatus(T team, FlagStatus status) {
-    // This method is now deprecated - state is managed internally by FlagObject
-    // Kept for backward compatibility
-    Main.warn("setFlagStatus is deprecated - flag status is managed internally");
-  }
-
-  /**
    * Checks if a player is holding a flag.
    *
    * @param player The player to check
@@ -383,12 +370,6 @@ public class FlagComponent<
 
   public void setReturnCallback(FlagReturnCallback<T> callback) {
     this.returnCallback = callback;
-  }
-
-  @Deprecated
-  public void setFlagLocation(T team, Location loc) {
-    // Deprecated - location is managed by FlagObject
-    Main.warn("setFlagLocation is deprecated - location is managed internally");
   }
 
   // ========== Global Tasks ==========

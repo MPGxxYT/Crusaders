@@ -8,11 +8,8 @@ import me.mortaldev.crudapi.CRUD;
 import me.mortaldev.crudapi.CRUDManager;
 import me.mortaldev.crudapi.loading.AutoRegister;
 import me.mortaldev.crudapi.loading.CRUDRegistry;
-import me.mortaldev.crusaders.Main;
 import me.mortaldev.crusaders.modules.gear.GearType;
 import me.mortaldev.crusaders.modules.itemsadder.ItemsAdderAPI;
-import me.mortaldev.crusaders.utils.ItemStackHelper;
-import org.apache.commons.logging.Log;
 import org.bukkit.inventory.ItemStack;
 
 @AutoRegister
@@ -68,16 +65,6 @@ public class SkinRegistry extends CRUDManager<Skin> {
   public ItemStack getAsItemStack(Skin skin) {
     return ItemsAdderAPI.getCustomStack(
         skin.getCustomStackId(), skin.getGearType().getBaseMaterial());
-  }
-
-  @Deprecated
-  public void register(Skin skin) {
-    add(skin);
-  }
-
-  @Deprecated
-  public void unregister(String id) {
-    getByID(id).ifPresent(this::remove);
   }
 
   public boolean exists(String id) {

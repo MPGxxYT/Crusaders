@@ -65,8 +65,7 @@ public class MapsMenu extends BasicMenu<Map> {
 
   @Override
   public boolean isDuplicate(String id) {
-    return mapManager.getSet().stream()
-        .anyMatch(map -> map.getId().equalsIgnoreCase(id));
+    return mapManager.getSet().stream().anyMatch(map -> map.getId().equalsIgnoreCase(id));
   }
 
   @Override
@@ -89,25 +88,21 @@ public class MapsMenu extends BasicMenu<Map> {
         ItemStack mapItemStack = mapManager.getMapItemStack(data);
         mapItemStack = ItemStackHelper.builder(mapItemStack).removeLastLore(2).build();
         ConfirmMenu confirmMenu =
-            new ConfirmMenu(
-                "&7Delete " + data.getId() + "?",
-                mapItemStack,
-                (p2) -> {
-                  mapManager.remove(data);
-                  menuData.reset();
-                  GUIManager.getInstance().openGUI(new MapsMenu(menuData), player);
-                },
-                (p2) -> {
-                  GUIManager.getInstance().openGUI(new MapsMenu(menuData), player);
-                });
+            ConfirmMenu.builder()
+                .prompt("&7Delete " + data.getId() + "?")
+                .centerItem(mapItemStack)
+                .confirm(
+                    player1 -> {
+                      mapManager.remove(data);
+                      menuData.reset();
+                      GUIManager.getInstance().openGUI(new MapsMenu(menuData), player1);
+                    })
+                .cancel(
+                    player1 -> GUIManager.getInstance().openGUI(new MapsMenu(menuData), player1))
+                .build();
         GUIManager.getInstance().openGUI(confirmMenu, player);
       }
     };
-  }
-
-  @Override
-  public Sound getDenySound() {
-    return Sound.BLOCK_NOTE_BLOCK_BASS;
   }
 
   @Override

@@ -42,7 +42,7 @@ import org.bukkit.scheduler.BukkitTask;
  * defining the available sorting and filtering options.
  *
  * @param <T> The type of identifiable data object this menu manages.
- * @version 1.0.6
+ * @version 1.0.7
  */
 public abstract class BasicMenu<T> extends InventoryGUI {
 

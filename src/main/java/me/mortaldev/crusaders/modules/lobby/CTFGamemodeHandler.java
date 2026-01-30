@@ -13,12 +13,13 @@ import org.bukkit.entity.Player;
 import java.util.*;
 
 /**
- * CTF-specific lobby handler.
- * Provides 2-team selection (RED vs BLUE) with team preference tracking.
+ * CTF-specific lobby handler. Provides 2-team selection (RED vs BLUE) with team preference
+ * tracking.
  */
 public class CTFGamemodeHandler implements IGamemodeHandler {
 
-  private final LinkedHashMap<Player, TeamComponent.ITeamData> preferredTeam = new LinkedHashMap<>();
+  private final LinkedHashMap<Player, TeamComponent.ITeamData> preferredTeam =
+      new LinkedHashMap<>();
 
   @Override
   public void registerButtons(ButtonManager buttonManager, Lobby lobby) {
@@ -51,7 +52,8 @@ public class CTFGamemodeHandler implements IGamemodeHandler {
   @Override
   public void handlePlayerJoin(Player player) {
     // Set random team preference on join
-    TeamComponent.ITeamData randomTeam = new Random().nextBoolean() ? BaseTeams.RED : BaseTeams.BLUE;
+    TeamComponent.ITeamData randomTeam =
+        new Random().nextBoolean() ? BaseTeams.RED : BaseTeams.BLUE;
     setTeamPreference(player, randomTeam);
   }
 
@@ -134,12 +136,7 @@ public class CTFGamemodeHandler implements IGamemodeHandler {
                           + " Team.")
                   .addLore("&7Teams will auto balance if uneven.")
                   .addLore("")
-                  .addLore(
-                      "&fPlayers: "
-                          + team.getColorCode()
-                          + teamSize
-                          + "&7/"
-                          + maxPerTeam)
+                  .addLore("&fPlayers: " + team.getColorCode() + teamSize + "&7/" + maxPerTeam)
                   .build();
             })
         .consumer(event -> handleTeamSelection(event.getPlayer(), team, lobby));
@@ -172,7 +169,6 @@ public class CTFGamemodeHandler implements IGamemodeHandler {
     lobby.getButtonManager().updateButton(getTeamButtonId(BaseTeams.BLUE));
   }
 
-
   /**
    * Gets the number of players who have selected a specific team.
    *
@@ -181,9 +177,10 @@ public class CTFGamemodeHandler implements IGamemodeHandler {
    * @return Player count for this team
    */
   private int getTeamPlayerCount(BaseTeams team, Lobby lobby) {
-    return (int) preferredTeam.entrySet().stream()
-        .filter(entry -> lobby.getPlayers().contains(entry.getKey()))
-        .filter(entry -> entry.getValue() == team)
-        .count();
+    return (int)
+        preferredTeam.entrySet().stream()
+            .filter(entry -> lobby.getPlayers().contains(entry.getKey()))
+            .filter(entry -> entry.getValue() == team)
+            .count();
   }
 }

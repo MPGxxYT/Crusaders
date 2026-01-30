@@ -46,8 +46,8 @@
 **Effort**: Low
 
 - [X] `Lobby.java:85-87` - Replace LinkedHashMap with ConcurrentHashMap or synchronize all access
-- [X] `Lobby.java:225` - Verify `handleTeamSelection()` synchronization is sufficient
-- [X] `Lobby.java:252-256` - Fix `getTeamPreferenceCount()` to sync on `this` not `preferredTeam`
+- [X] `Lobby.java:225` - Verify `handleTeamSelection()` synchronization is sufficient *(N/A - method removed; team selection delegated to IGamemodeHandler)*
+- [X] `Lobby.java:252-256` - Fix `getTeamPreferenceCount()` to sync on `this` not `preferredTeam` *(N/A - method removed; team management refactored to IGamemodeHandler)*
 - [X] `Lobby.java:442-473` - Make `startCountdown()` atomic check-and-set for scheduler
 
 **How to Fix**:
@@ -818,7 +818,7 @@ record BlockPosition(int x, int y, int z, String world) {
 **Priority**: LOW
 **Effort**: Low
 
-- [X] `Main.java:73-92` - Move config schema registration to explicit method
+- [X] `Main.java:73-92` - Move config schema registration to explicit method *(Done: registerConfigs() called from onEnable())*
 - [X] Call from onEnable() with proper error handling
 - [ ] Document initialization order
 
@@ -1056,9 +1056,9 @@ try {
     return;
 }
 
-// Preserve interrupt status
+// Preserve interrupt status``
 try {
-    Thread.sleep(1000);
+    Thread.sleep(1000);``
 } catch (InterruptedException e) {
     Thread.currentThread().interrupt(); // IMPORTANT
     Main.warn("Task interrupted");
@@ -1122,12 +1122,34 @@ void testLobbyTeamAssignment() {
 
 - [ ] Add test dependencies (JUnit 5, Mockito, MockBukkit)
 - [ ] Create test directory structure
-- [ ] Write tests for critical business logic:
-  - [ ] Team balancing algorithm
-  - [ ] Score calculation
-  - [ ] Match lifecycle state machine
-  - [ ] Lobby countdown logic
-  - [ ] Flag capture validation
+- [ ] Write tests for critical business logic (see priority tiers below):
+  - **Tier 1 — Pure logic, no Bukkit mocking needed:**
+  - [x] `TeamComponent.sortTeams()` — preference handling, max team size, balancing odd counts, all-prefer-one-team edge case
+  - [ ] `ScoringComponent` — addScore, getTeamWithHighestScore, isTied, resetScores, win threshold
+  - [ ] `CTFScore` — nextScore/previousScore circular progression, asNumber, fromNumber
+  - [ ] `CapturePoint.handleCaptureLogic()` — progress calc, player advantage multiplier, decay, contesting
+  - [ ] `LobbyManager.generateLobbyId()` — 6-char format, uniqueness, collision loop
+  - [ ] `GearBuilder.generateUniqueId()` — ID generation, collision avoidance
+  - [ ] `BuildingComponent` — canPlaceBlock (height limits, whitelist), canBreakBlock (team protection), isProtected
+  - [ ] `Template` — allPointsValid, getPoint cache lookup, rebuildCache, copyPoints deep copy
+  - [ ] `Utils` — clamp, toRoman, sphereAround
+  - [ ] `TextUtil` — fileFormat, removeDecorAndColor, convertLegacyToMiniMessage, deformat, asParam
+  - [ ] `StatsContainer` — add, increment, getGlobal aggregation, getClassStatsGlobal cross-gamemode
+  - [ ] `Profile` — addCoins, addLevel
+  - **Tier 2 — Some Bukkit deps, moderate mocking:**
+  - [ ] `Lobby.lobbyCheck()` — player count thresholds, countdown start/stop triggers
+  - [ ] `LobbyCountdown.announceCountdown()` — frequency logic (every second <= 5, every 10 otherwise)
+  - [ ] `Match.nextPhase()` — phase index progression, end-of-phases handling
+  - [ ] `FlagComponent.getBlockFaceFromYaw()` — yaw-to-BlockFace conversion
+  - [ ] `FlagComponent.getYawFromDirection()` — direction calculation between locations
+  - [ ] `CapturePoint.updateGlassVisualProgress()` — block conversion ratios
+  - [ ] `ExperienceController` — percentProgressNextLevel, expTilNextLevel (needs implementation first)
+  - [ ] `GearBuilder.getArmorSlotGroup()` — GearType to slot mapping
+  - **Tier 3 — Heavy mocking (lower priority):**
+  - [ ] Match start/end component lifecycle ordering
+  - [ ] Lobby join/leave/rejoin state consistency
+  - [ ] Flag pickup/drop/return state machine
+  - [ ] UltimateComponent safe location validation
 - [ ] Set up CI pipeline with test execution
 - [ ] Add code coverage reporting (JaCoCo)
 - [ ] Target 60%+ coverage for business logic
@@ -1275,14 +1297,14 @@ private File getTemplateFile(String templateId) {
 These are low-effort changes with high impact that should be done first:
 
 1. **Add input validation** to all public methods (1-2 hours)
-2. **Fix race condition in Lobby.java** by using ConcurrentHashMap (30 min)
+2. ~~Fix race condition in Lobby.java** by using ConcurrentHashMap (30 min)~~
 3. **Extract magic numbers** to constants (2-3 hours)
 4. **Fix null checks** ordering (1 hour)
-5. **Remove System.out.println** calls (30 min)
+5. ~~Remove System.out.println** calls (30 min)~~
 6. **Add JavaDoc to top 20 most-used public methods** (2-3 hours)
-7. **Fix deprecated method cleanup** (30 min)
+7. ~~**Fix deprecated method cleanup** (30 min)~~
 8. **Add @NotNull/@Nullable annotations** (2-3 hours)
-9. _Fix hardcoded "ideas" world name (15 min)_
+9. ~~Fix hardcoded "ideas" world name (15 min)~~
 10. **Check file deletion return values** (1 hour)
 
 ---
@@ -1324,4 +1346,14 @@ These require significant effort but will greatly improve maintainability:
 ---
 
 ## COMPLETED ITEMS
-- QW: 9. Fix hardcoded "ideas" world name (15 min)
+- #1: Store and cancel world controller task (Main.java taskTracker)
+- #2: Race conditions in Lobby - ConcurrentHashMap, handleTeamSelection (refactored away), getTeamPreferenceCount (refactored away), startCountdown guard fixed
+- #3: Verify all players left before world unload (LobbyManager closeLobby teleports players)
+- #6: Extract sound pitch constants in Main.java
+- #7: Move config schema registration from static block to registerConfigs() method
+- #8/#15: Service locator pattern via PluginServices (partial DI)
+- QW 2: Fix race condition in Lobby.java by using ConcurrentHashMap
+- QW 5: Remove System.out.println calls
+- QW 7: Fix deprecated method cleanup
+- QW 9: Fix hardcoded "ideas" world name
+- LT 4: Introduce dependency injection (PluginServices service locator)

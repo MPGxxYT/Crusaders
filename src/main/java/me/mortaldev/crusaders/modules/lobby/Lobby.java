@@ -21,16 +21,8 @@ import me.mortaldev.crusaders.modules.spawn.SpawnManager;
 import me.mortaldev.crusaders.utils.TextUtil;
 import org.bukkit.*;
 import org.bukkit.entity.Player;
-import org.bukkit.inventory.PlayerInventory;
 
 public class Lobby implements CRUD.Identifiable, ISidebarContext {
-
-  // Constants
-  private static final int SLOT_TEAM_RED = 0;
-  private static final int SLOT_TEAM_BLUE = 1;
-  private static final int SLOT_ULTIMATE_SELECTOR = 3;
-  private static final int SLOT_CLASS_SELECTOR = 4;
-  private static final int SLOT_LEAVE = 8;
 
   // Core lobby data
   private final String id;
@@ -39,9 +31,9 @@ public class Lobby implements CRUD.Identifiable, ISidebarContext {
   private final World world;
 
   // Thread-safe state management
-  private volatile LobbyStatus status = LobbyStatus.LOADING;
+  private LobbyStatus status = LobbyStatus.LOADING;
   private final ConcurrentHashMap<UUID, Profile> profiles = new ConcurrentHashMap<>();
-  private volatile Match<?> match = null;
+  private Match<?> match = null;
 
   // UI components
   private final SidebarGroup sidebarGroup;
@@ -144,49 +136,6 @@ public class Lobby implements CRUD.Identifiable, ISidebarContext {
       return true;
     }
     return false;
-  }
-
-  /**
-   * Gives lobby items to a player. Uses constants for slot positions.
-   *
-   * @param player The player to give items to
-   */
-  public void giveLobbyItems(Player player) {
-    PlayerInventory inventory = player.getInventory();
-    player.closeInventory();
-    inventory.clear();
-
-    String redTeamButtonId = getTeamButtonId(BaseTeams.RED);
-    String blueTeamButtonId = getTeamButtonId(BaseTeams.BLUE);
-    String leaveButtonId = getLeaveButtonId();
-
-    // Team selection buttons
-    inventory.setItem(SLOT_TEAM_RED, buttonManager.getIcon(redTeamButtonId, player));
-    buttonManager.trackButton(player, redTeamButtonId);
-
-    inventory.setItem(SLOT_TEAM_BLUE, buttonManager.getIcon(blueTeamButtonId, player));
-    buttonManager.trackButton(player, blueTeamButtonId);
-
-    // Global selection buttons
-    inventory.setItem(SLOT_ULTIMATE_SELECTOR, buttonManager.getIcon("ultimate_selector", player));
-    buttonManager.trackButton(player, "ultimate_selector");
-
-    inventory.setItem(SLOT_CLASS_SELECTOR, buttonManager.getIcon("class_selector", player));
-    buttonManager.trackButton(player, "class_selector");
-
-    // Leave button
-    inventory.setItem(SLOT_LEAVE, buttonManager.getIcon(leaveButtonId, player));
-    buttonManager.trackButton(player, leaveButtonId);
-  }
-
-  /** Helper method to generate consistent team button IDs */
-  private String getTeamButtonId(BaseTeams team) {
-    return "team_" + team.name().toLowerCase();
-  }
-
-  /** Helper method to generate consistent leave button ID */
-  private String getLeaveButtonId() {
-    return "leave";
   }
 
   public void clearLobbyItems(Player player) {
@@ -310,7 +259,7 @@ public class Lobby implements CRUD.Identifiable, ISidebarContext {
   }
 
   public void startMatch() {
-    lobbyCountdown.shutdownScheduler(); // precaution
+    lobbyCountdown.shutdownCountdown(); // precaution
     lobbyManager.cancelDeleteTimer(this);
     status = LobbyStatus.ACTIVE;
 
@@ -406,16 +355,6 @@ public class Lobby implements CRUD.Identifiable, ISidebarContext {
 
   public ConcurrentHashMap<UUID, Profile> getProfiles() {
     return profiles;
-  }
-
-  /**
-   * Sets the profiles map. WARNING: This replaces the entire thread-safe map. Only use during
-   * initialization.
-   */
-  @Deprecated
-  public void setProfiles(HashMap<UUID, Profile> profiles) {
-    this.profiles.clear();
-    this.profiles.putAll(profiles);
   }
 
   public void broadcast(String message) {

@@ -19,18 +19,18 @@ import org.bukkit.entity.Display;
 import org.bukkit.entity.Player;
 
 /**
- * Represents a hologram that can display text, images, and interactive buttons.
- * Supports per-player visibility and content, auto-updating, and persistence.
+ * Represents a hologram that can display text, images, and interactive buttons. Supports per-player
+ * visibility and content, auto-updating, and persistence.
  */
 public class Hologram implements CRUD.Identifiable {
 
   // Identity and persistence
-  private String id;
+  private final String id;
   private boolean persistent;
 
   // Display properties
   private Location location;
-  private List<HologramRow> rows;
+  private final List<HologramRow> rows;
   private Display.Billboard billboard;
   private float scale;
 
@@ -39,14 +39,10 @@ public class Hologram implements CRUD.Identifiable {
   private Set<UUID> visibleTo; // null = visible to all, empty = visible to none
 
   // Transient runtime fields
-  @JsonIgnore
-  private UUID textDisplayUUID;
-  @JsonIgnore
-  private int updateInterval;
-  @JsonIgnore
-  private Consumer<Hologram> updateConsumer;
-  @JsonIgnore
-  private Map<UUID, List<HologramRow>> playerOverrides; // Per-player content
+  @JsonIgnore private UUID textDisplayUUID;
+  @JsonIgnore private int updateInterval;
+  @JsonIgnore private Consumer<Hologram> updateConsumer;
+  @JsonIgnore private Map<UUID, List<HologramRow>> playerOverrides; // Per-player content
 
   @JsonCreator
   public Hologram(
@@ -79,15 +75,7 @@ public class Hologram implements CRUD.Identifiable {
    */
   public static Hologram create(String id) {
     return new Hologram(
-        id,
-        false,
-        null,
-        new ArrayList<>(),
-        Display.Billboard.VERTICAL,
-        1.0f,
-        false,
-        null
-    );
+        id, false, null, new ArrayList<>(), Display.Billboard.VERTICAL, 1.0f, false, null);
   }
 
   // Row management
@@ -111,8 +99,7 @@ public class Hologram implements CRUD.Identifiable {
   }
 
   /**
-   * Sets a row at a specific index.
-   * STARTS AT 0
+   * Sets a row at a specific index. STARTS AT 0
    *
    * @param index The index
    * @param row The row to set
@@ -166,9 +153,7 @@ public class Hologram implements CRUD.Identifiable {
     }
   }
 
-  /**
-   * Clears all rows from the hologram.
-   */
+  /** Clears all rows from the hologram. */
   public void clearRows() {
     rows.clear();
   }
@@ -304,9 +289,7 @@ public class Hologram implements CRUD.Identifiable {
     this.perPlayer = playerUUIDs != null;
   }
 
-  /**
-   * Makes the hologram visible to all players.
-   */
+  /** Makes the hologram visible to all players. */
   public void setVisibleToAll() {
     this.visibleTo = null;
     this.perPlayer = false;
@@ -349,9 +332,7 @@ public class Hologram implements CRUD.Identifiable {
     this.updateConsumer = updater;
   }
 
-  /**
-   * Clears the auto-update task.
-   */
+  /** Clears the auto-update task. */
   public void clearUpdateTask() {
     this.updateInterval = 0;
     this.updateConsumer = null;
@@ -367,9 +348,7 @@ public class Hologram implements CRUD.Identifiable {
     return updateInterval > 0 && updateConsumer != null;
   }
 
-  /**
-   * Runs the update consumer.
-   */
+  /** Runs the update consumer. */
   public void runUpdate() {
     if (updateConsumer != null) {
       updateConsumer.accept(this);
@@ -379,22 +358,13 @@ public class Hologram implements CRUD.Identifiable {
   // Component generation
 
   /**
-   * Generates the combined component for rendering.
-   * Joins all rows with newlines.
+   * Generates the combined component for rendering. Joins all rows with newlines.
    *
    * @return The combined Component
    */
   @JsonIgnore
   public Component toComponent() {
-    if (rows.isEmpty()) {
-      return Component.empty();
-    }
-
-    Component result = rows.get(0).toComponent();
-    for (int i = 1; i < rows.size(); i++) {
-      result = result.append(Component.newline()).append(rows.get(i).toComponent());
-    }
-    return result;
+    return getComponent(rows);
   }
 
   /**
@@ -406,11 +376,16 @@ public class Hologram implements CRUD.Identifiable {
   @JsonIgnore
   public Component toComponentForPlayer(UUID playerUUID) {
     List<HologramRow> playerRows = getRowsForPlayer(playerUUID);
+    return getComponent(playerRows);
+  }
+
+  @JsonIgnore
+  private Component getComponent(List<HologramRow> playerRows) {
     if (playerRows.isEmpty()) {
       return Component.empty();
     }
 
-    Component result = playerRows.get(0).toComponent();
+    Component result = playerRows.getFirst().toComponent();
     for (int i = 1; i < playerRows.size(); i++) {
       result = result.append(Component.newline()).append(playerRows.get(i).toComponent());
     }
@@ -484,8 +459,8 @@ public class Hologram implements CRUD.Identifiable {
   }
 
   /**
-   * Creates a copy of this hologram with a new ID.
-   * Note: Transient fields (consumers, UUIDs) are not copied.
+   * Creates a copy of this hologram with a new ID. Note: Transient fields (consumers, UUIDs) are
+   * not copied.
    *
    * @param newId The new ID
    * @return A new Hologram copy
@@ -506,7 +481,6 @@ public class Hologram implements CRUD.Identifiable {
         billboard,
         scale,
         perPlayer,
-        copiedVisibleTo
-    );
+        copiedVisibleTo);
   }
 }

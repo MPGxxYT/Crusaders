@@ -261,40 +261,6 @@ public class BuildingComponent<T extends Enum<T>, C extends MatchContext>
   }
 
   /**
-   * Protects a 3x3 horizontal area at a location with adjustable height.
-   *
-   * @param center The center location (base level)
-   * @param height Number of blocks tall to protect (1 = single layer, 2 = two layers, etc.)
-   * @deprecated Use {@link #protectArea(Location, double, double)} instead
-   */
-  @Deprecated
-  public void protect3x3Area(Location center, int height) {
-    protectArea(center, 1.5, height);
-  }
-
-  /**
-   * Protects a 3x3 horizontal area at a location (single layer).
-   *
-   * @param center The center location
-   * @deprecated Use {@link #protectArea(Location, double, double)} instead
-   */
-  @Deprecated
-  public void protect3x3Area(Location center) {
-    protectArea(center, 1.5, 1);
-  }
-
-  /**
-   * Protects a vertical cylinder (2 blocks tall) at a location.
-   *
-   * @param center The center location (base)
-   * @deprecated Use {@link #protectArea(Location, double, double)} instead
-   */
-  @Deprecated
-  public void protect2BlockHeight(Location center) {
-    protectArea(center, 0.5, 2);
-  }
-
-  /**
    * Checks if a location is protected. Compares block coordinates (X, Y, Z) and world, not exact
    * floating point coordinates.
    *

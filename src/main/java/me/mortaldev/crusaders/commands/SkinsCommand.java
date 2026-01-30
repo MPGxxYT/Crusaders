@@ -116,7 +116,7 @@ public class SkinsCommand extends BaseCommand {
     displayName = displayName.substring(0, 1).toUpperCase() + displayName.substring(1);
 
     Skin skin = new Skin(id, displayName, gearType, customStackId);
-    skinRegistry.register(skin);
+    skinRegistry.add(skin);
 
     player.sendMessage(TextUtil.format("&aRegistered skin '&f" + id + "&a' (" + gearType.getDisplayName() + ")"));
     player.sendMessage(TextUtil.format("&7CustomStack ID: &f" + customStackId));
@@ -130,8 +130,7 @@ public class SkinsCommand extends BaseCommand {
       player.sendMessage(TextUtil.format("&7Available skins: " + String.join(", ", skinRegistry.getAllIds())));
       return;
     }
-
-    skinRegistry.unregister(id);
+    skinRegistry.remove(skinRegistry.get(id));
     player.sendMessage(TextUtil.format("&aUnregistered skin '&f" + id + "&a'."));
   }
 

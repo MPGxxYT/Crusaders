@@ -19,7 +19,6 @@ public class ScoringComponent<T extends Enum<T>, C extends MatchContext> extends
   private final Map<T, Integer> scores;
 
   private WinCallback<T> winCallback;
-  private DrawCallback drawCallback;
   private ScoreCallback<T> scoreCallback;
 
   public ScoringComponent(Class<T> teamClass) {
@@ -77,6 +76,9 @@ public class ScoringComponent<T extends Enum<T>, C extends MatchContext> extends
    */
   public boolean addScore(T team, int points) {
     int currentScore = scores.getOrDefault(team, 0);
+    if (points < 0) {
+      points = 0;
+    }
     int newScore = currentScore + points;
     scores.put(team, newScore);
 
@@ -86,7 +88,7 @@ public class ScoringComponent<T extends Enum<T>, C extends MatchContext> extends
     }
 
     // Check for win
-    if (newScore >= ScoringComponentWrapper.Scoring.pointsToWin()) {
+    if (newScore >= getPointsToWin()) {
       if (winCallback != null) {
         winCallback.onWin(team);
       }
@@ -94,6 +96,15 @@ public class ScoringComponent<T extends Enum<T>, C extends MatchContext> extends
     }
 
     return false;
+  }
+
+  /**
+   * Gets the number of points required to win. Override in tests to avoid config dependency.
+   *
+   * @return Points required to win
+   */
+  protected int getPointsToWin() {
+    return ScoringComponentWrapper.Scoring.pointsToWin();
   }
 
   /**
@@ -171,15 +182,6 @@ public class ScoringComponent<T extends Enum<T>, C extends MatchContext> extends
    */
   public void setWinCallback(WinCallback<T> callback) {
     this.winCallback = callback;
-  }
-
-  /**
-   * Sets the callback for when the game ends in a draw.
-   *
-   * @param callback The callback
-   */
-  public void setDrawCallback(DrawCallback callback) {
-    this.drawCallback = callback;
   }
 
   /**

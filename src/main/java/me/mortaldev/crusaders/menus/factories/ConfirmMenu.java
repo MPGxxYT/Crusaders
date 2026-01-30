@@ -25,18 +25,6 @@ public class ConfirmMenu extends InventoryGUI {
     this.prompt = builder.prompt;
   }
 
-  @Deprecated
-  public ConfirmMenu(
-      String prompt,
-      ItemStack centerItem,
-      Consumer<Player> confirmConsumer,
-      Consumer<Player> cancelConsumer) {
-    this.prompt = prompt;
-    this.centerItem = centerItem;
-    this.confirmConsumer = confirmConsumer;
-    this.cancelConsumer = cancelConsumer;
-  }
-
   public static class Builder {
     private Consumer<Player> confirmConsumer;
     private Consumer<Player> cancelConsumer;

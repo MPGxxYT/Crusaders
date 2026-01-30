@@ -4,35 +4,32 @@ import me.mortaldev.crusaders.Main;
 import me.mortaldev.crusaders.configs.wrappers.MainWrapper;
 import me.mortaldev.crusaders.modules.sidebar.Placeholder;
 import org.bukkit.Bukkit;
+import org.bukkit.scheduler.BukkitTask;
 
-import java.util.concurrent.Executors;
-import java.util.concurrent.ScheduledExecutorService;
-import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
 public class LobbyCountdown {
   private static final int COUNTDOWN_FREQUENT_ANNOUNCE_THRESHOLD = 5;
   private final Lobby lobby;
-  private volatile ScheduledExecutorService scheduler;
+  private BukkitTask countdownTask;
 
   public LobbyCountdown(Lobby lobby) {
     this.lobby = lobby;
   }
 
-  /** Starts the countdown to match start. Uses ScheduledExecutorService for timing. */
-  public synchronized void startCountdown() {
+  /** Starts the countdown to match start. */
+  public void startCountdown() {
     // Prevent multiple countdowns
-    if (scheduler != null && !scheduler.isShutdown()) {
+    if (countdownTask != null && !countdownTask.isCancelled()) {
       return;
     }
 
-    scheduler = Executors.newScheduledThreadPool(1);
     AtomicInteger count = new AtomicInteger(MainWrapper.Lobby.countdown());
 
     // Initial announcement
     announceCountdown(count.get());
 
-    Runnable countdownTask =
+    Runnable countdownRunnable =
         () -> {
           try {
             int remaining = count.decrementAndGet();
@@ -41,17 +38,18 @@ public class LobbyCountdown {
               announceCountdown(remaining);
             } else {
               // Countdown finished - start match on main thread
-              shutdownScheduler();
-              Bukkit.getScheduler().scheduleSyncDelayedTask(Main.getInstance(), lobby::startMatch);
+              shutdownCountdown();
+              lobby.startMatch();
             }
           } catch (Exception e) {
             Main.severe("Error during lobby countdown for lobby " + lobby.getId());
             Main.severe(e.toString());
-            shutdownScheduler();
+            shutdownCountdown();
           }
         };
 
-    scheduler.scheduleAtFixedRate(countdownTask, 1, 1, TimeUnit.SECONDS);
+    countdownTask =
+        Bukkit.getScheduler().runTaskTimer(Main.getInstance(), countdownRunnable, 20L, 20L);
   }
 
   /**
@@ -73,24 +71,21 @@ public class LobbyCountdown {
   }
 
   /** Stops the countdown if it's running. Announces cancellation to players. */
-  public synchronized void stopCountdown() {
-    if (scheduler != null && !scheduler.isShutdown()) {
-      shutdownScheduler();
+  public void stopCountdown() {
+    if (countdownTask != null && !countdownTask.isCancelled()) {
+      shutdownCountdown();
       lobby.broadcast("&c&lCountdown Cancelled!&f Not enough players.");
     }
   }
 
   /** Safely shuts down the scheduler with proper cleanup. */
-  public void shutdownScheduler() {
-    if (scheduler != null) {
+  public void shutdownCountdown() {
+    if (countdownTask != null) {
       try {
-        scheduler.shutdown();
-        if (!scheduler.awaitTermination(1, TimeUnit.SECONDS)) {
-          scheduler.shutdownNow();
-        }
-      } catch (InterruptedException e) {
-        scheduler.shutdownNow();
-        Thread.currentThread().interrupt();
+        countdownTask.cancel();
+      } catch (Exception e) {
+        Main.severe("Failed to cancel countdown task for lobby: " + lobby.getId());
+        Main.severe(e.toString());
       }
     }
   }
