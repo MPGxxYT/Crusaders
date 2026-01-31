@@ -3,6 +3,7 @@ package me.mortaldev.crusaders.modules.match.components;
 import java.util.EnumMap;
 import java.util.Map;
 
+import me.mortaldev.crusaders.Main;
 import me.mortaldev.crusaders.configs.components.wrappers.ScoringComponentWrapper;
 import me.mortaldev.crusaders.modules.match.core.AbstractMatchComponent;
 import me.mortaldev.crusaders.modules.match.core.MatchContext;
@@ -13,7 +14,8 @@ import me.mortaldev.crusaders.modules.match.core.MatchContext;
  * @param <T> The team enum type
  * @param <C> The match context type
  */
-public class ScoringComponent<T extends Enum<T>, C extends MatchContext> extends AbstractMatchComponent<C> {
+public class ScoringComponent<T extends Enum<T>, C extends MatchContext>
+    extends AbstractMatchComponent<C> {
 
   private final Class<T> teamClass;
   private final Map<T, Integer> scores;
@@ -155,18 +157,22 @@ public class ScoringComponent<T extends Enum<T>, C extends MatchContext> extends
    *
    * @return true if all teams have the same score
    */
-  public boolean isTied() {
+  public Boolean isTied() {
     if (scores.isEmpty()) {
-      return true;
+      Main.warn("Failed to determine if tied. Scores are empty. (Was this initalized()?)");
+      return null;
+    }
+
+    if (scores.size() == 1) {
+      Main.warn("Scores may have not have been initialized.");
+      return false;
     }
 
     int firstScore = scores.values().iterator().next();
     return scores.values().stream().allMatch(score -> score == firstScore);
   }
 
-  /**
-   * Resets all scores to 0.
-   */
+  /** Resets all scores to 0. */
   public void resetScores() {
     for (T team : teamClass.getEnumConstants()) {
       scores.put(team, 0);
