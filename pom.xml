@@ -76,6 +76,10 @@
 
     <repositories>
         <repository>
+            <id>jitpack.io</id>
+            <url>https://jitpack.io</url>
+        </repository>
+        <repository>
             <id>papermc-repo</id>
             <url>https://repo.papermc.io/repository/maven-public/</url>
         </repository>
@@ -95,10 +99,6 @@
             <id>matteodev</id>
             <url>https://maven.devs.beer/</url>
         </repository>
-        <repository>
-            <id>jitpack.io</id>
-            <url>https://jitpack.io</url>
-        </repository>
     </repositories>
 
     <dependencies>
@@ -116,7 +116,7 @@
         <dependency>
             <groupId>com.github.MPGxxYT</groupId>
             <artifactId>AbstractCRUD</artifactId>
-            <version>v1.0.0</version>
+            <version>master-SNAPSHOT</version>
         </dependency>
         <dependency>
             <groupId>com.github.MPGxxYT</groupId>

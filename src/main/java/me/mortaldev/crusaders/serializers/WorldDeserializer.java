@@ -4,6 +4,8 @@ import com.fasterxml.jackson.core.JsonParser;
 import com.fasterxml.jackson.databind.DeserializationContext;
 import com.fasterxml.jackson.databind.JsonDeserializer;
 import java.io.IOException;
+import java.util.logging.Logger;
+
 import org.bukkit.Bukkit;
 import org.bukkit.World;
 
@@ -15,6 +17,7 @@ public class WorldDeserializer extends JsonDeserializer<World> {
     try {
       return Bukkit.getWorld(worldName);
     } catch (Exception e) {
+      Logger.getLogger("CRUD").severe("Could not find world name by: " + worldName);
       throw new RuntimeException(e);
     }
   }

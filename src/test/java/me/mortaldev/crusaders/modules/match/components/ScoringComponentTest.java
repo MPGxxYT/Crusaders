@@ -184,6 +184,8 @@ class ScoringComponentTest {
   @Test
   void isTied_equal() {
     TestableScoringComponent scoringComponent = new TestableScoringComponent();
+    assertNull(scoringComponent.isTied());
+    scoringComponent.initialize(new MatchContext(mockLobby()));
     assertTrue(scoringComponent.isTied());
     scoringComponent.addScore(TestTeam.RED, 1);
     scoringComponent.addScore(TestTeam.BLUE, 1);

@@ -27,9 +27,7 @@ import me.mortaldev.crusaders.utils.ItemStackHelper;
 import me.mortaldev.crusaders.utils.TextUtil;
 import me.mortaldev.menuapi.GUIManager;
 import net.kyori.adventure.text.Component;
-import org.bukkit.Location;
-import org.bukkit.Material;
-import org.bukkit.Sound;
+import org.bukkit.*;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.EntityType;
 import org.bukkit.entity.Player;
@@ -206,6 +204,14 @@ public class SpawnManager implements ISidebarContext, Listener {
 
   public void teleportSpawn(Player player) {
     Location spawn = mainDataCRUD.get().getSpawn();
+    if (spawn == null) {
+      World world = Bukkit.getWorlds().getFirst();
+      Main.severe("Spawn not found! Choosing random world instead.");
+      if (world == null) {
+        throw new NullPointerException("No bukkit worlds found!");
+      }
+      spawn = new Location(world, 0, 200, 0);
+    }
     player.teleport(spawn);
 
     // Clear team names from scoreboard
@@ -221,7 +227,8 @@ public class SpawnManager implements ISidebarContext, Listener {
   }
 
   private void clearPlayerTeamFormatting(Player player) {
-    org.bukkit.scoreboard.Scoreboard mainScoreboard = org.bukkit.Bukkit.getScoreboardManager().getMainScoreboard();
+    org.bukkit.scoreboard.Scoreboard mainScoreboard =
+        org.bukkit.Bukkit.getScoreboardManager().getMainScoreboard();
 
     // Remove player from any scoreboard team
     org.bukkit.scoreboard.Team currentTeam = mainScoreboard.getPlayerTeam(player);
@@ -462,7 +469,7 @@ public class SpawnManager implements ISidebarContext, Listener {
         });
   }
 
- @Override
+  @Override
   public String getContextId() {
     return "spawn";
   }

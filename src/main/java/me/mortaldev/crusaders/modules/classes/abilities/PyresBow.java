@@ -30,7 +30,7 @@ import org.bukkit.scheduler.BukkitTask;
 
 public class PyresBow extends Ability implements Listen {
 
-  private final LobbyManager lobbyManager;
+  private LobbyManager lobbyManager;
 
   private static class Singleton {
     private static final PyresBow INSTANCE = new PyresBow();
@@ -40,8 +40,13 @@ public class PyresBow extends Ability implements Listen {
     return Singleton.INSTANCE;
   }
 
-  private PyresBow() {
-    this.lobbyManager = Main.getInstance().getServices().lobbyManager();
+  private PyresBow() {}
+
+  private LobbyManager getLobbyManager() {
+    if (lobbyManager == null) {
+      lobbyManager = Main.getInstance().getServices().lobbyManager();
+    }
+    return lobbyManager;
   }
 
   // Lobby-scoped state tracking (prevents memory leaks and reload issues)
@@ -120,7 +125,7 @@ public class PyresBow extends Ability implements Listen {
     }
 
     // Get player's lobby
-    Lobby lobby = lobbyManager.getLobbyByPlayer(player);
+    Lobby lobby = getLobbyManager().getLobbyByPlayer(player);
     if (lobby == null) {
       return;
     }
@@ -201,7 +206,7 @@ public class PyresBow extends Ability implements Listen {
    */
   private void playReadyIndicator(Player player) {
     // Verify player is in a lobby and in the lobby world
-    Lobby lobby = lobbyManager.getLobbyByPlayer(player);
+    Lobby lobby = getLobbyManager().getLobbyByPlayer(player);
     if (lobby == null || !player.getWorld().equals(lobby.getWorld())) {
       return;
     }
@@ -224,7 +229,7 @@ public class PyresBow extends Ability implements Listen {
     if (shooter == null) {
       return;
     }
-    Lobby lobby = lobbyManager.getLobbyByPlayer(shooter);
+    Lobby lobby = getLobbyManager().getLobbyByPlayer(shooter);
     if (lobby == null) {
       return;
     }
@@ -323,7 +328,7 @@ public class PyresBow extends Ability implements Listen {
     UUID playerId = player.getUniqueId();
 
     // Get lobby world for validation
-    Lobby lobby = lobbyManager.getLobbyByPlayer(player);
+    Lobby lobby = getLobbyManager().getLobbyByPlayer(player);
     if (lobby == null) {
       return;
     }

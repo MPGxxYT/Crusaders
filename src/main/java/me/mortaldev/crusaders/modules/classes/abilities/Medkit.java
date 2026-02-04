@@ -47,12 +47,18 @@ public class Medkit extends Ability implements Listen {
   }
 
   private Medkit() {
-    lobbyManager = Main.getInstance().getServices().require(LobbyManager.class);
     lobbyCharges = new ConcurrentHashMap<>();
   }
 
   private final ConcurrentHashMap<Lobby, Map<UUID, Integer>> lobbyCharges;
-  private final LobbyManager lobbyManager;
+  private LobbyManager lobbyManager;
+
+  private LobbyManager getLobbyManager() {
+    if (lobbyManager == null) {
+      lobbyManager = Main.getInstance().getServices().require(LobbyManager.class);
+    }
+    return lobbyManager;
+  }
 
   public ConfigSection getConfig() {
     return ConfigManager.getInstance().getSection("abilities", "medkit");
@@ -152,7 +158,7 @@ public class Medkit extends Ability implements Listen {
       return;
     }
 
-    Lobby lobby = lobbyManager.getLobbyByPlayer(caster);
+    Lobby lobby = getLobbyManager().getLobbyByPlayer(caster);
     if (lobby == null) {
       return;
     }
@@ -193,7 +199,7 @@ public class Medkit extends Ability implements Listen {
       }
 
       // Teammate check
-      Lobby lobby = lobbyManager.getLobbyByPlayer(caster);
+      Lobby lobby = getLobbyManager().getLobbyByPlayer(caster);
       if (lobby == null) {
         return;
       }
@@ -281,7 +287,7 @@ public class Medkit extends Ability implements Listen {
     // Apply the 1-second visual and functional cooldown
     caster.setCooldown(getLoadoutItem().getItemStack().getType(), getCooldown());
 
-    Lobby lobby = lobbyManager.getLobbyByPlayer(caster);
+    Lobby lobby = getLobbyManager().getLobbyByPlayer(caster);
     if (lobby == null) {
       return;
     }

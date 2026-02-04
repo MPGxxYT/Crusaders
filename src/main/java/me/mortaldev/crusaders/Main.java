@@ -272,20 +272,16 @@ public final class Main extends JavaPlugin {
     ConfigManager.init(this);
     ConfigManager.getInstance().loadAll();
 
-    // Managers (Loading data)
-    //  - CRUD & CRUDManagers
-    instantiateCrudManagers();
-
-    // - Other Managers
-    instantiateOtherManagers();
+    // Initialize all services in dependency order
+    instantiateServices();
 
     // Events
     registerBukkitEventListeners();
 
-    // Register trait event listeners (registry was initialized earlier)
-    TraitListeners.register(this, logger);
-
     initializeManagers();
+
+    // Register trait event listeners after registry is initialized
+    TraitListeners.register(this, logger);
 
     // Start world time and weather controller
     startWorldController();
@@ -330,53 +326,35 @@ public final class Main extends JavaPlugin {
     ConfigRegistry.register(UltimateComponentSchema.class);
   }
 
-  private void initializeManagers() {
-    UltimateManager.getInstance().init();
-    TraitRegistry.init();
-    spawnManager.init();
-    hologramManager.respawnPersistent();
-    templateManager.preloadTemplates();
-  }
-
-  /** Ran after CrudManagers */
-  private void instantiateOtherManagers() {
-    guiManager = GUIManager.getInstance();
-    commandManager = new PaperCommandManager(this);
-    dummyEntityManager = new DummyEntityManager();
-    sidebarManager = new SidebarManager();
-    rejoinManager = new RejoinManager();
-    messageManager = new MessageManager();
-    spawnManager = new SpawnManager(profileManager, mainDataCRUD);
-    cameraController = new PlayerCameraController();
-    lobbyManager = new LobbyManager(spawnManager, profileManager, rejoinManager, mapManager);
-    spectatorManager = new SpectatorManager(cameraController, lobbyManager);
-    gearBuilder = new GearBuilder(skinSetRegistry, skinRegistry);
-    experienceController = new ExperienceController(profileManager);
-
-    // Register services for DI
-    pluginServices.register(GearBuilder.class, gearBuilder);
-    pluginServices.register(LobbyManager.class, lobbyManager);
-    pluginServices.register(SpectatorManager.class, spectatorManager);
-    pluginServices.register(SidebarManager.class, sidebarManager);
-  }
-
-  private void instantiateCrudManagers() {
+  /**
+   * Initialization is split into phases to ensure dependencies are available when needed.
+   * <p>
+   * Phase 1: Core infrastructure (Jackson, CRUDRegistry, ProtocolManager)
+   * Phase 2: CRUD objects (no service dependencies)
+   * Phase 3: Managers that wrap CRUD objects
+   * Phase 4: Services needed during CRUD loading (GearBuilder, TraitRegistry)
+   * Phase 5: CRUD initialization (loads data, triggers DefaultClassesHolder)
+   * Phase 6: Runtime managers (LobbyManager, SpectatorManager, etc.)
+   * Phase 7: Post-load initialization (preload templates, respawn holograms)
+   */
+  private void instantiateServices() {
+    // ========== PHASE 1: Core Infrastructure ==========
     jackson = new Jackson();
     crudRegistry = new CRUDRegistry();
     protocolManager = ProtocolLibrary.getProtocolManager();
     registerAdapters();
 
-    // ========== CRUD ==========
-    templateCRUD = new TemplateCRUD(getDataFolder() + "/templates/", jackson);
-    mainDataCRUD = new MainDataCRUD(getDataFolder() + "/data/", jackson);
-    skinCRUD = new SkinCRUD(getDataFolder() + "/skins/", jackson);
-    skinSetCRUD = new SkinSetCRUD(getDataFolder() + "/skinsets/", jackson);
-    profileCRUD = new ProfileCRUD(getDataFolder() + "/profiles/", jackson);
-    mapCRUD = new MapCRUD(getDataFolder() + "/maps/", jackson);
-    hologramCRUD = new HologramCRUD(getDataFolder() + "/holograms/", jackson);
-    classesCRUD = new ClassesCRUD(getDataFolder() + "/classes/", jackson);
+    // ========== PHASE 2: CRUD Objects ==========
+    templateCRUD = new TemplateCRUD(jackson, crudRegistry, getDataFolder() + "/templates/");
+    mainDataCRUD = new MainDataCRUD(getDataFolder() + "/data/", jackson, crudRegistry);
+    skinCRUD = new SkinCRUD(jackson, crudRegistry, getDataFolder() + "/skins/");
+    skinSetCRUD = new SkinSetCRUD(jackson, crudRegistry, getDataFolder() + "/skinsets/");
+    profileCRUD = new ProfileCRUD(jackson, crudRegistry, getDataFolder() + "/profiles/");
+    mapCRUD = new MapCRUD(jackson, crudRegistry, getDataFolder() + "/maps/");
+    hologramCRUD = new HologramCRUD(jackson, crudRegistry, getDataFolder() + "/holograms/");
+    classesCRUD = new ClassesCRUD(jackson, crudRegistry, getDataFolder() + "/classes/");
 
-    // ========== Registries & Managers ==========
+    // ========== PHASE 3: Managers (wrap CRUD, register with CRUDRegistry) ==========
     templateManager = new TemplateManager(templateCRUD, crudRegistry, logger);
     skinRegistry = new SkinRegistry(skinCRUD, crudRegistry, logger);
     skinSetRegistry = new SkinSetRegistry(skinSetCRUD, crudRegistry, logger);
@@ -385,7 +363,14 @@ public final class Main extends JavaPlugin {
     hologramManager = new HologramManager(hologramCRUD, crudRegistry, logger, protocolManager);
     classesManager = new ClassesManager(classesCRUD, crudRegistry, logger);
 
-    // ========== Service Registry ==========
+    // ========== PHASE 4: Services needed during CRUD loading ==========
+    // GearBuilder is needed by DefaultClassesHolder.generateGearSlot()
+    gearBuilder = new GearBuilder(skinSetRegistry, skinRegistry);
+
+    // TraitRegistry must init before ClassesManager loads (classes reference traits)
+    TraitRegistry.init();
+
+    // Register services that may be accessed during CRUD loading
     pluginServices.register(MainDataCRUD.class, mainDataCRUD);
     pluginServices.register(MapManager.class, mapManager);
     pluginServices.register(HologramManager.class, hologramManager);
@@ -394,8 +379,39 @@ public final class Main extends JavaPlugin {
     pluginServices.register(ProfileManager.class, profileManager);
     pluginServices.register(SkinSetRegistry.class, skinSetRegistry);
     pluginServices.register(SkinRegistry.class, skinRegistry);
+    pluginServices.register(GearBuilder.class, gearBuilder);
 
+    // ========== PHASE 5: CRUD Initialization (loads all data) ==========
+    // This triggers ClassesManager.load() -> DefaultClassesHolder.getInstance()
     crudRegistry.initialize();
+
+    // ========== PHASE 6: Runtime Managers ==========
+    // These depend on CRUD data being loaded and are used at runtime by traits/matches
+    guiManager = GUIManager.getInstance();
+    commandManager = new PaperCommandManager(this);
+    dummyEntityManager = new DummyEntityManager();
+    sidebarManager = new SidebarManager();
+    // Registering early for SpawnManager SidebarGroups
+    pluginServices.register(SidebarManager.class, sidebarManager);
+    rejoinManager = new RejoinManager();
+    messageManager = new MessageManager();
+    spawnManager = new SpawnManager(profileManager, mainDataCRUD);
+    cameraController = new PlayerCameraController();
+    lobbyManager = new LobbyManager(spawnManager, profileManager, rejoinManager, mapManager);
+    spectatorManager = new SpectatorManager(cameraController, lobbyManager);
+    experienceController = new ExperienceController(profileManager);
+
+    // Register runtime services (used by traits at runtime, NOT during loading)
+    pluginServices.register(LobbyManager.class, lobbyManager);
+    pluginServices.register(SpectatorManager.class, spectatorManager);
+  }
+
+  /** Phase 7: Post-load initialization */
+  private void initializeManagers() {
+    UltimateManager.getInstance().init();
+    spawnManager.init();
+    hologramManager.respawnPersistent();
+    templateManager.preloadTemplates();
   }
 
   private void registerAdapters() {

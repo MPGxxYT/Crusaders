@@ -17,6 +17,9 @@ public class MainData {
 
   @JsonIgnore
   public World getSpawnWorld() {
+    if (spawn == null) {
+      throw new NullPointerException("Spawn is null!");
+    }
     return spawn.getWorld();
   }
 }

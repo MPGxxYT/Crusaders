@@ -3,6 +3,8 @@ package me.mortaldev.crusaders.modules.holos;
 import me.mortaldev.crudapi.CRUD;
 import me.mortaldev.crudapi.CRUDAdapters;
 import me.mortaldev.crudapi.handlers.Jackson;
+import me.mortaldev.crudapi.interfaces.Handler;
+import me.mortaldev.crudapi.loading.CRUDRegistry;
 
 /**
  * CRUD persistence layer for Holograms.
@@ -11,8 +13,8 @@ import me.mortaldev.crudapi.handlers.Jackson;
 public class HologramCRUD extends CRUD<Hologram> {
   private final String storagePath;
 
-  public HologramCRUD(String storagePath, Jackson handler) {
-    super(handler);
+  public HologramCRUD(Handler handler, CRUDRegistry registry, String storagePath) {
+    super(handler, registry);
     this.storagePath = storagePath;
   }
 

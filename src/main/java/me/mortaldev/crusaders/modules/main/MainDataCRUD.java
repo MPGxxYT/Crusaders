@@ -4,13 +4,13 @@ import me.mortaldev.crudapi.CRUDAdapters;
 import me.mortaldev.crudapi.SingleCRUD;
 import me.mortaldev.crudapi.handlers.Jackson;
 import me.mortaldev.crudapi.loading.AutoRegister;
+import me.mortaldev.crudapi.loading.CRUDRegistry;
 
-@AutoRegister
 public class MainDataCRUD extends SingleCRUD<MainData> {
   private final String storagePath;
 
-  public MainDataCRUD(String storagePath, Jackson jackson) {
-    super(jackson);
+  public MainDataCRUD(String storagePath, Jackson jackson, CRUDRegistry crudRegistry) {
+    super(jackson, crudRegistry);
     this.storagePath = storagePath;
   }
 

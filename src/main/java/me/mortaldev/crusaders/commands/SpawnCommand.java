@@ -6,6 +6,7 @@ import co.aikar.commands.annotation.CommandPermission;
 import co.aikar.commands.annotation.Default;
 import co.aikar.commands.annotation.Subcommand;
 import me.mortaldev.crusaders.modules.lobby.LobbyManager;
+import me.mortaldev.crusaders.modules.main.MainData;
 import me.mortaldev.crusaders.modules.main.MainDataCRUD;
 import me.mortaldev.crusaders.modules.spawn.SpawnManager;
 import org.bukkit.entity.Player;
@@ -32,8 +33,9 @@ public class SpawnCommand extends BaseCommand {
   @Subcommand("set")
   @CommandPermission("crusaders.admin")
   public void setSpawn(Player player) {
-    mainDataCRUD.get().setSpawn(player.getLocation());
-    mainDataCRUD.save(mainDataCRUD.get());
+    MainData mainData = mainDataCRUD.get();
+    mainData.setSpawn(player.getLocation());
+    mainDataCRUD.save(mainData);
     player.sendMessage("Spawn set!");
   }
 }

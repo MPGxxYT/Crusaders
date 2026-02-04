@@ -3,13 +3,15 @@ package me.mortaldev.crusaders.modules.classes;
 import me.mortaldev.crudapi.CRUD;
 import me.mortaldev.crudapi.CRUDAdapters;
 import me.mortaldev.crudapi.handlers.Jackson;
+import me.mortaldev.crudapi.interfaces.Handler;
+import me.mortaldev.crudapi.loading.CRUDRegistry;
 import me.mortaldev.crusaders.Main;
 
 public class ClassesCRUD extends CRUD<Classes> {
   private final String storagePath;
 
-  public ClassesCRUD(String storagePath, Jackson handler) {
-    super(handler);
+  public ClassesCRUD(Handler handler, CRUDRegistry registry, String storagePath) {
+    super(handler, registry);
     this.storagePath = storagePath;
   }
 
